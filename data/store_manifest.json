@@ -1,7 +1,7 @@
 {
   "source_repository": "github.com/Jinzin71/SOXL_Alert",
   "source_commit": "eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00",
-  "synced_at": "2026-11-04T01:24:34+00:00",
+  "synced_at": "2026-11-04T02:20:06+00:00",
   "store_dir": "data/raw/soxl_alert_store",
   "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
   "upstream_market_status": {

@@ -2,7 +2,7 @@
   "source": {
     "source_id": "soxl_store",
     "path": "data/raw/soxl_alert_store/market/SOXL/*.csv",
-    "sha256": "ad4ded4081caea8895e2776dda9053738ca2c044ff7e7e83773c936d6eac9d81",
+    "sha256": "07aaa2bcfab531b54d87a0275001ecfc5a67c1062077b3a9d043cdb7f8ab1c04",
     "origin": "SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo",
     "retrieved": "2026-11-03T20:36:43.347101+00:00",
     "timezone": "America/New_York (dates); available_at in UTC",

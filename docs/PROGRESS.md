@@ -33,7 +33,21 @@
 - [x] SOXX·QQQ·SPY·VIX 동기화·검증 (Phase 2 시장 국면 Feature용)
 - [x] Warm-up 130 거래일을 설정·코드에 반영(`warm` 컬럼), 실측 필요량(최대 54봉) 기록
 
-## Phase 2 — 라벨·Feature (대기: 사용자 승인 후 시작)
+## 데이터 최신화 (2026-11-04) ✅
+- [x] SOXL_Alert 원격 저장소 확인: 최신 커밋 `eb9fce26`(2026-11-03 20:39 UTC)이 그대로이고, 다시 동기화한 결과
+      739개 파일의 체크섬이 동일. SOXL은 2026-11-02 봉까지 확보. 11-03 봉은 장중 수집 시점의 미완성 봉이어서
+      제외했고, 다음 저녁 수집 후 들어온다.
+
+## Phase 2 — 라벨·Feature ✅ (`docs/phase2_labels_features.md`)
+- [x] 최종 OOS 봉인(2024-01-02~), 개발 구간 자동 산출(purge+embargo), 봉인 해제는 최종 평가 토큰으로만
+- [x] 1·3·5거래일 라벨 4종(close/barrier × fixed/vol), up·down 독립 목표, 3분류 + ambiguous, t1 기록
+- [x] 사건 빈도·클래스 불균형·연도별 빈도 보고 (개발 구간만)
+- [x] Feature 74개 + 메타데이터(설명·공식·단위·출처·lookback), `docs/feature_catalog.md` 자동 생성
+- [x] 데이터 확정 시각(available_at ≤ 18:00 ET) 행별 검사: 위반 0건
+- [x] breadth 그룹은 생존자 편향 진단과 함께 비활성
+- [x] purged walk-forward / purged k-fold(embargo) 분할기
+- [x] 누수 테스트(앞부분 불변, 미래 변경 불변, 모듈 분리, 확정 시각, 분할 누수) + 결함 주입 6종 검증
+- [x] 재현성: 출력 SHA-256 기록, 두 번 생성해도 동일
 ## Phase 3 — 기준 모델
 ## Phase 4 — 다중 에이전트 연구
 ## Phase 5 — 최적화·강건성 검증

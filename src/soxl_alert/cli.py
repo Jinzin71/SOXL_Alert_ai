@@ -26,6 +26,10 @@ def main(argv: list[str] | None = None) -> int:
         "--as-of", default=None, help="yyyy-mm-dd for the staleness check (default: today UTC)"
     )
     sub.add_parser("indicator-report", help="compute indicators and write the comparison report")
+    bd = sub.add_parser(
+        "build-dataset", help="Phase 2: features (all dates) + development labels + report"
+    )
+    bd.add_argument("--tests", default=None, help="test summary line to embed in the report")
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
     )
@@ -47,6 +51,19 @@ def main(argv: list[str] | None = None) -> int:
             ok = data_quality.summary_ok(doc)
             print("primary series:", "usable (no ERROR)" if ok else "NOT usable (ERROR present)")
             return 0 if ok else 2
+        if args.command == "build-dataset":
+            from soxl_alert.features.dataset import build_dataset, write_outputs
+            from soxl_alert.reports import phase2_report
+
+            ds = build_dataset(cfg)
+            hashes = write_outputs(ds, PROJECT_ROOT / "data" / "processed")
+            doc = phase2_report.build(ds, hashes, args.tests)
+            for path in phase2_report.write(doc, ds, out, PROJECT_ROOT / "docs"):
+                print(f"wrote {path}")
+            bad = doc["features"]["availability_violations"]
+            rows = doc["periods"]["development_rows"]
+            print(f"development rows {rows}, availability violations {bad}")
+            return 0 if bad == 0 else 2
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store
 

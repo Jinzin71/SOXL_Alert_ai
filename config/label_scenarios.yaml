@@ -1,0 +1,22 @@
+# Label scenarios (plan section 4). Thresholds are initial CANDIDATES, not presumed optimal.
+# They may only be compared on the development period; never on the final OOS period.
+horizons: [1, 3, 5]
+scenarios:
+  close_fixed:        # 1) close-to-close, "at horizon close"
+    kind: close
+    threshold: fixed
+    fixed: {1: 0.05, 3: 0.08, 5: 0.12}
+  barrier_fixed:      # 2) barrier / intrahorizon, "at any time during the horizon"
+    kind: barrier
+    threshold: fixed
+    fixed: {1: 0.05, 3: 0.08, 5: 0.12}
+  close_vol:          # 3) volatility-scaled: k * sigma20 * sqrt(h), at horizon close
+    kind: close
+    threshold: vol
+    vol_k: 2.0
+    vol_window: 20
+  barrier_vol:        # 3') volatility-scaled, any time during the horizon
+    kind: barrier
+    threshold: vol
+    vol_k: 2.0
+    vol_window: 20

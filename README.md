@@ -4,9 +4,10 @@ SOXL 일봉 OHLCV와 보조지표로 급등·급락 가능성을 조기에 탐�
 경보는 확률적 추정이며 매매 지시가 아니다. **주문·계좌 연동 기능은 없고 만들지 않는다.**
 
 - 마스터 계획서: [`docs/SOXL_AI_Alert_ClaudeCode_Plan.md`](docs/SOXL_AI_Alert_ClaudeCode_Plan.md)
-- 진행 상황: [`docs/PROGRESS.md`](docs/PROGRESS.md) — 현재 Phase 0·1과 승인된 보강 완료, Phase 2 대기
+- 진행 상황: [`docs/PROGRESS.md`](docs/PROGRESS.md) — 현재 Phase 0·1·2 완료, Phase 3 대기
 - 데이터 수급: [`docs/data_sources.md`](docs/data_sources.md)
 - 지표 정의: [`docs/indicator_definitions.md`](docs/indicator_definitions.md)
+- 라벨·Feature: [`docs/phase2_labels_features.md`](docs/phase2_labels_features.md), [`docs/feature_catalog.md`](docs/feature_catalog.md)
 - 환경 점검: [`docs/phase0_environment_audit.md`](docs/phase0_environment_audit.md)
 
 ## 설치
@@ -29,6 +30,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/soxl-alert sync-store --from ../SOXL_Alert   # 최신 데이터 동기화 (git pull 후)
 .venv/bin/soxl-alert data-report --as-of 2026-11-04   # 데이터 검증 → reports/data_quality_report.{md,json}
 .venv/bin/soxl-alert indicator-report                 # 지표 계산·비교 → reports/indicator_report.{md,json}
+.venv/bin/soxl-alert build-dataset                    # Phase 2: Feature·개발 라벨 → data/processed/, reports/phase2_report.md
 .venv/bin/python -m pytest -q                         # 테스트
 ruff check src tests && ruff format --check src tests # 린트
 ```
@@ -51,11 +53,16 @@ src/soxl_alert/
   indicators/stochastic.py   Stochastic (ema=차트 / sma_of_k / ratio_of_sums)
   indicators/price_bands.py  E밴드(vendor_e_band = SMA20 ± 15%), envelope, bollinger
   indicators/volume.py       거래량 평균·비율
+  research/periods.py        개발 / 최종 OOS 구간 분리와 봉인
+  labels/events.py           급등·급락 라벨 (close / barrier × fixed / vol)
+  features/build.py          Feature 74개 + 메타데이터, 확정 시각 검사
+  features/dataset.py        Phase 2 데이터셋 생성
+  validation/splits.py       purged walk-forward / purged k-fold
   reports/                   보고서 생성, 차트 스크린샷 대조(vendor_chart_check.py)
   cli.py                     soxl-alert 명령
 tests/                       단위·참조값·look-ahead 테스트 (fixtures/ 에 외부 기준값)
 reports/                     생성된 보고서
 ```
 
-계획서 2절의 나머지 디렉터리(features, labels, models, agents, validation, alert, experiments, artifacts)는
+계획서 2절의 나머지 디렉터리(models, agents, alert, experiments, artifacts)는
 해당 Phase에서 만든다.
