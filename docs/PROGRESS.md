@@ -57,9 +57,12 @@
 - [x] 블록 부트스트랩 90% 구간, 실험 로그(`experiments/experiment_log.csv`)·실행 결과 파일
 - [x] Random Forest / LightGBM / XGBoost 추가 (승인·설치 2026-11-04, CPU 전용 xgboost-cpu, `requirements-lock.txt`)
 - [x] Phase 0~3 완료 점검 (`docs/phase1_3_verification.md`): 새 가상환경 테스트, 보고서 바이트 동일 재생성, 재실행 동일
-## Phase 4 — 다중 에이전트 연구 (진행 중, `docs/phase4_agents.md`)
+## Phase 4 — 다중 에이전트 연구 ✅ (`docs/phase4_agents.md`, `reports/phase4_report.md`)
 - [x] 실행 방식 결정: Claude Code 하위 에이전트, API 호출·비용 없음 (사용자 2026-11-04)
 - [x] 역할·스키마·브리핑·라운드 프롬프트·원문 기록·결정적 후보 선정·Python 판정 구현 + 테스트
+- [x] 토론 `D4-20261104T035227Z`: 3라운드 12회 호출 기록(2라운드 사용량 한도 사고 1건 기록 후 재실행), 제안 12 → 비판 134건 → 철회 2 → 후보 8
+- [x] Python 판정(개발 구간만, 2회 실행 동일): 8개 중 3개 통과(regime-2, critic-1, critic-2) — Phase 5 검증 대상일 뿐 채택 아님
+- [ ] 에이전트가 요청한 통제 8가지(`docs/phase4_agents.md` 5절)를 Phase 5 계획에 넣을지 사용자 확인
 ## Phase 5 — 최적화·강건성 검증
 ## Phase 6 — 경보 엔진
 ## Phase 7 — 최종 감사·문서

@@ -6,6 +6,18 @@ import json
 from pathlib import Path
 
 
+def holm(pvalues: list[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order (information only)."""
+    m = len(pvalues)
+    order = sorted(range(m), key=lambda i: pvalues[i])
+    out = [0.0] * m
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * pvalues[i]))
+        out[i] = running
+    return out
+
+
 def to_markdown(debate_dir: Path) -> str:
     m = json.loads((debate_dir / "manifest.json").read_text(encoding="utf-8"))
     sl = json.loads((debate_dir / "shortlist.json").read_text(encoding="utf-8"))
@@ -61,7 +73,8 @@ def to_markdown(debate_dir: Path) -> str:
         "Δ 90% CI | years better | ECE | checks | PASS |",
         "|---|---|---|---:|---|---:|---:|---:|---|---:|---:|---|---|",
     ]
-    for r in adj["results"]:
+    results = adj["results"]
+    for r in results:
         checks = ", ".join(
             f"{k}={'ok' if v else 'fail'}" for k, v in r["checks"].items() if v is not None
         )
@@ -76,7 +89,27 @@ def to_markdown(debate_dir: Path) -> str:
         "",
         f"**{adj['n_passed']} of {adj['n_candidates']} candidates passed their own criterion.**",
         "",
+        "## Context (information only; does not change PASS)",
+        "",
+        "Each candidate chose its own baseline. The table below also compares it with the best "
+        "Phase 3 model for its target, and adjusts the bootstrap probability that it is no "
+        "better than its own baseline (P(Δ≤0)) for the number of candidates tried (Holm). "
+        "P(Δ≤0) comes from 500 block-bootstrap replicates, so 0.000 means below 1/500.",
+        "",
+        "| candidate | best Phase 3 | best Phase 3 PR | candidate PR | Δ vs best Phase 3 | "
+        "P(Δ≤0) | Holm-adjusted |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
+    adjusted = holm([r["p_delta_le_0"] for r in results])
+    for r, h in zip(results, adjusted, strict=True):
+        best_pr = r.get("best_phase3_pr_auc")
+        vs_best = "n/a" if best_pr is None else f"{r['candidate']['pr_auc'] - best_pr:+.3f}"
+        best_txt = "n/a" if best_pr is None else f"{best_pr:.3f}"
+        o.append(
+            f"| `{r['id']}` | {r['best_phase3']} | {best_txt} | {r['candidate']['pr_auc']:.3f} | "
+            f"{vs_best} | {r['p_delta_le_0']:.3f} | {h:.3f} |"
+        )
+    o.append("")
     return "\n".join(o)
 
 

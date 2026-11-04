@@ -1,0 +1,479 @@
+{
+  "n_candidates": 8,
+  "n_passed": 3,
+  "multiple_testing_note": "8 candidates were tested on the same development folds; with this many tries some pass by chance. Passing here qualifies a candidate for Phase 5 robust validation, not for use.",
+  "results": [
+    {
+      "id": "technical-1",
+      "role": "technical",
+      "target": "barrier_vol__h3__up",
+      "model_family": "lightgbm",
+      "n_features": 27,
+      "baseline": "lightgbm",
+      "best_phase3": "lightgbm",
+      "candidate": {
+        "pr_auc": 0.10178639636618124,
+        "roc_auc": 0.6965528324628365,
+        "brier_skill_vs_naive": -0.005267932048913959,
+        "ece": 0.024121425451826228
+      },
+      "baseline_pr_auc": 0.12542604922920908,
+      "best_phase3_pr_auc": 0.12542604922920908,
+      "rule_vol_pr_auc": 0.07417792343415955,
+      "prevalence": 0.05227454110135674,
+      "delta": -0.02363965286302784,
+      "delta_ci90": [
+        -0.0527994215783347,
+        -0.004039393901242903
+      ],
+      "p_delta_le_0": 0.978,
+      "years_better": 3,
+      "alerts": {
+        "n_alerts": 104,
+        "alert_rate": 0.041500399042298484,
+        "tp": 14,
+        "fp": 90,
+        "fn": 117,
+        "tn": 2285,
+        "precision": 0.1346153846153846,
+        "recall": 0.10687022900763359,
+        "f1": 0.11914893617021277,
+        "lead_time_mean": 2.642857142857143,
+        "lead_time_median": 3.0,
+        "after_alert_max_up_median": 0.06430069755325729,
+        "after_alert_max_down_median": -0.04464627443193081
+      },
+      "checks": {
+        "min_delta": false,
+        "ci_above_zero": false,
+        "max_ece": true,
+        "min_years_better": null
+      },
+      "passed": false,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.005,
+        "require_ci_above_zero": true,
+        "max_ece": 0.03,
+        "min_years_better": null
+      },
+      "n_test": 2506,
+      "test_events": 131,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "technical-3",
+      "role": "technical",
+      "target": "barrier_fixed__h3__up",
+      "model_family": "logreg",
+      "n_features": 20,
+      "baseline": "logreg_all",
+      "best_phase3": "logreg_all",
+      "candidate": {
+        "pr_auc": 0.4977662388368518,
+        "roc_auc": 0.684048622761843,
+        "brier_skill_vs_naive": 0.09390878475056019,
+        "ece": 0.0418371389588509
+      },
+      "baseline_pr_auc": 0.508505481639292,
+      "best_phase3_pr_auc": 0.508505481639292,
+      "rule_vol_pr_auc": 0.4204569873757517,
+      "prevalence": 0.3068635275339186,
+      "delta": -0.010739242802440208,
+      "delta_ci90": [
+        -0.0291806537250329,
+        0.005731082317410471
+      ],
+      "p_delta_le_0": 0.834,
+      "years_better": 6,
+      "alerts": {
+        "n_alerts": 897,
+        "alert_rate": 0.35794094173982444,
+        "tp": 410,
+        "fp": 487,
+        "fn": 359,
+        "tn": 1250,
+        "precision": 0.45707915273132665,
+        "recall": 0.5331599479843954,
+        "f1": 0.4921968787515006,
+        "lead_time_mean": 1.7341463414634146,
+        "lead_time_median": 2.0,
+        "after_alert_max_up_median": 0.07203393243687595,
+        "after_alert_max_down_median": -0.0628051967088894
+      },
+      "checks": {
+        "min_delta": false,
+        "ci_above_zero": null,
+        "max_ece": true,
+        "min_years_better": null
+      },
+      "passed": false,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "logreg_all",
+        "min_delta": -0.01,
+        "require_ci_above_zero": false,
+        "max_ece": 0.05,
+        "min_years_better": null
+      },
+      "n_test": 2506,
+      "test_events": 769,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "quant-1",
+      "role": "quant",
+      "target": "barrier_fixed__h3__up",
+      "model_family": "lightgbm",
+      "n_features": 74,
+      "baseline": "logreg_all",
+      "best_phase3": "logreg_all",
+      "candidate": {
+        "pr_auc": 0.4785924463059499,
+        "roc_auc": 0.6836338754245732,
+        "brier_skill_vs_naive": 0.07646199689743627,
+        "ece": 0.07189520606116805
+      },
+      "baseline_pr_auc": 0.508505481639292,
+      "best_phase3_pr_auc": 0.508505481639292,
+      "rule_vol_pr_auc": 0.4204569873757517,
+      "prevalence": 0.3068635275339186,
+      "delta": -0.02991303533334211,
+      "delta_ci90": [
+        -0.05619692253629834,
+        -0.004299441436577075
+      ],
+      "p_delta_le_0": 0.97,
+      "years_better": 4,
+      "alerts": {
+        "n_alerts": 791,
+        "alert_rate": 0.31564245810055863,
+        "tp": 376,
+        "fp": 415,
+        "fn": 393,
+        "tn": 1322,
+        "precision": 0.47534766118836913,
+        "recall": 0.4889466840052016,
+        "f1": 0.482051282051282,
+        "lead_time_mean": 1.75,
+        "lead_time_median": 2.0,
+        "after_alert_max_up_median": 0.0755878324193826,
+        "after_alert_max_down_median": -0.06214100203467399
+      },
+      "checks": {
+        "min_delta": false,
+        "ci_above_zero": false,
+        "max_ece": false,
+        "min_years_better": false
+      },
+      "passed": false,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.01,
+        "require_ci_above_zero": true,
+        "max_ece": 0.06,
+        "min_years_better": 6
+      },
+      "n_test": 2506,
+      "test_events": 769,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "quant-2",
+      "role": "quant",
+      "target": "close_fixed__h1__up",
+      "model_family": "logreg",
+      "n_features": 12,
+      "baseline": "logreg_all",
+      "best_phase3": "logreg_all",
+      "candidate": {
+        "pr_auc": 0.2989055877676297,
+        "roc_auc": 0.7041395555383931,
+        "brier_skill_vs_naive": 0.05521089857433237,
+        "ece": 0.0354061867093661
+      },
+      "baseline_pr_auc": 0.30887703173937064,
+      "best_phase3_pr_auc": 0.30887703173937064,
+      "rule_vol_pr_auc": 0.22243590720525241,
+      "prevalence": 0.1564245810055866,
+      "delta": -0.009971443971740934,
+      "delta_ci90": [
+        -0.030220790383933112,
+        0.011165541344394379
+      ],
+      "p_delta_le_0": 0.76,
+      "years_better": 6,
+      "alerts": {
+        "n_alerts": 440,
+        "alert_rate": 0.17557861133280128,
+        "tp": 134,
+        "fp": 306,
+        "fn": 258,
+        "tn": 1808,
+        "precision": 0.30454545454545456,
+        "recall": 0.34183673469387754,
+        "f1": 0.3221153846153846,
+        "lead_time_mean": 1.0,
+        "lead_time_median": 1.0,
+        "after_alert_max_up_median": 0.04871213682203601,
+        "after_alert_max_down_median": -0.03648207230889866
+      },
+      "checks": {
+        "min_delta": true,
+        "ci_above_zero": null,
+        "max_ece": false,
+        "min_years_better": null
+      },
+      "passed": false,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "logreg_all",
+        "min_delta": -0.01,
+        "require_ci_above_zero": false,
+        "max_ece": 0.035,
+        "min_years_better": null
+      },
+      "n_test": 2506,
+      "test_events": 392,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "regime-1",
+      "role": "regime",
+      "target": "barrier_vol__h3__up",
+      "model_family": "lightgbm",
+      "n_features": 15,
+      "baseline": "lightgbm",
+      "best_phase3": "lightgbm",
+      "candidate": {
+        "pr_auc": 0.13310272617397517,
+        "roc_auc": 0.6872961028525512,
+        "brier_skill_vs_naive": 0.022018126087292256,
+        "ece": 0.019942571254392128
+      },
+      "baseline_pr_auc": 0.12542604922920908,
+      "best_phase3_pr_auc": 0.12542604922920908,
+      "rule_vol_pr_auc": 0.07417792343415955,
+      "prevalence": 0.05227454110135674,
+      "delta": 0.007676676944766092,
+      "delta_ci90": [
+        -0.019908114082894033,
+        0.03914767112517362
+      ],
+      "p_delta_le_0": 0.336,
+      "years_better": 5,
+      "alerts": {
+        "n_alerts": 65,
+        "alert_rate": 0.025937749401436554,
+        "tp": 13,
+        "fp": 52,
+        "fn": 118,
+        "tn": 2323,
+        "precision": 0.2,
+        "recall": 0.09923664122137404,
+        "f1": 0.1326530612244898,
+        "lead_time_mean": 2.4615384615384617,
+        "lead_time_median": 3.0,
+        "after_alert_max_up_median": 0.08088251082990827,
+        "after_alert_max_down_median": -0.044494634124644494
+      },
+      "checks": {
+        "min_delta": false,
+        "ci_above_zero": false,
+        "max_ece": true,
+        "min_years_better": false
+      },
+      "passed": false,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.01,
+        "require_ci_above_zero": true,
+        "max_ece": 0.03,
+        "min_years_better": 6
+      },
+      "n_test": 2506,
+      "test_events": 131,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "regime-2",
+      "role": "regime",
+      "target": "barrier_fixed__h3__down",
+      "model_family": "logreg",
+      "n_features": 7,
+      "baseline": "rule_vol",
+      "best_phase3": "random_forest",
+      "candidate": {
+        "pr_auc": 0.4044530783704942,
+        "roc_auc": 0.6458334820398247,
+        "brier_skill_vs_naive": 0.05561504134556772,
+        "ece": 0.048960930089026224
+      },
+      "baseline_pr_auc": 0.3582776107357814,
+      "best_phase3_pr_auc": 0.39502813342052556,
+      "rule_vol_pr_auc": 0.3582776107357814,
+      "prevalence": 0.27813248204309654,
+      "delta": 0.04617546763471281,
+      "delta_ci90": [
+        0.0035089650933060436,
+        0.08265983449964176
+      ],
+      "p_delta_le_0": 0.028,
+      "years_better": 9,
+      "alerts": {
+        "n_alerts": 832,
+        "alert_rate": 0.3320031923383879,
+        "tp": 342,
+        "fp": 490,
+        "fn": 355,
+        "tn": 1319,
+        "precision": 0.4110576923076923,
+        "recall": 0.49067431850789095,
+        "f1": 0.4473512099411379,
+        "lead_time_mean": 1.6988304093567252,
+        "lead_time_median": 2.0,
+        "after_alert_max_up_median": 0.0770069929733348,
+        "after_alert_max_down_median": -0.06287806916273403
+      },
+      "checks": {
+        "min_delta": true,
+        "ci_above_zero": true,
+        "max_ece": true,
+        "min_years_better": true
+      },
+      "passed": true,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "rule_vol",
+        "min_delta": 0.02,
+        "require_ci_above_zero": true,
+        "max_ece": 0.05,
+        "min_years_better": 6
+      },
+      "n_test": 2506,
+      "test_events": 697,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "critic-1",
+      "role": "critic",
+      "target": "barrier_vol__h3__up",
+      "model_family": "logreg",
+      "n_features": 8,
+      "baseline": "lightgbm",
+      "best_phase3": "lightgbm",
+      "candidate": {
+        "pr_auc": 0.1621178875363684,
+        "roc_auc": 0.7303752511048613,
+        "brier_skill_vs_naive": 0.049819587168569934,
+        "ece": 0.017395001760312168
+      },
+      "baseline_pr_auc": 0.12542604922920908,
+      "best_phase3_pr_auc": 0.12542604922920908,
+      "rule_vol_pr_auc": 0.07417792343415955,
+      "prevalence": 0.05227454110135674,
+      "delta": 0.03669183830715933,
+      "delta_ci90": [
+        -0.0013427121335757245,
+        0.10050828015028797
+      ],
+      "p_delta_le_0": 0.054,
+      "years_better": 9,
+      "alerts": {
+        "n_alerts": 95,
+        "alert_rate": 0.03790901835594573,
+        "tp": 26,
+        "fp": 69,
+        "fn": 105,
+        "tn": 2306,
+        "precision": 0.2736842105263158,
+        "recall": 0.1984732824427481,
+        "f1": 0.23008849557522124,
+        "lead_time_mean": 2.269230769230769,
+        "lead_time_median": 2.0,
+        "after_alert_max_up_median": 0.06452079430069713,
+        "after_alert_max_down_median": -0.04030816132228787
+      },
+      "checks": {
+        "min_delta": true,
+        "ci_above_zero": null,
+        "max_ece": true,
+        "min_years_better": null
+      },
+      "passed": true,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": -0.01,
+        "require_ci_above_zero": false,
+        "max_ece": 0.03,
+        "min_years_better": null
+      },
+      "n_test": 2506,
+      "test_events": 131,
+      "test_rows_end": "2023-12-14"
+    },
+    {
+      "id": "critic-2",
+      "role": "critic",
+      "target": "close_fixed__h1__up",
+      "model_family": "logreg",
+      "n_features": 70,
+      "baseline": "rule_vol",
+      "best_phase3": "logreg_all",
+      "candidate": {
+        "pr_auc": 0.3035202813515744,
+        "roc_auc": 0.6942600834089548,
+        "brier_skill_vs_naive": 0.052814924208884784,
+        "ece": 0.03155223118239862
+      },
+      "baseline_pr_auc": 0.22243590720525241,
+      "best_phase3_pr_auc": 0.30887703173937064,
+      "rule_vol_pr_auc": 0.22243590720525241,
+      "prevalence": 0.1564245810055866,
+      "delta": 0.08108437414632197,
+      "delta_ci90": [
+        0.05283635907308198,
+        0.10910260077671365
+      ],
+      "p_delta_le_0": 0.0,
+      "years_better": 10,
+      "alerts": {
+        "n_alerts": 545,
+        "alert_rate": 0.2174780526735834,
+        "tp": 166,
+        "fp": 379,
+        "fn": 226,
+        "tn": 1735,
+        "precision": 0.30458715596330277,
+        "recall": 0.42346938775510207,
+        "f1": 0.35432230522945574,
+        "lead_time_mean": 1.0,
+        "lead_time_median": 1.0,
+        "after_alert_max_up_median": 0.04757177614968744,
+        "after_alert_max_down_median": -0.0351719973336434
+      },
+      "checks": {
+        "min_delta": true,
+        "ci_above_zero": true,
+        "max_ece": true,
+        "min_years_better": true
+      },
+      "passed": true,
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "rule_vol",
+        "min_delta": 0.04,
+        "require_ci_above_zero": true,
+        "max_ece": 0.035,
+        "min_years_better": 8
+      },
+      "n_test": 2506,
+      "test_events": 392,
+      "test_rows_end": "2023-12-14"
+    }
+  ]
+}

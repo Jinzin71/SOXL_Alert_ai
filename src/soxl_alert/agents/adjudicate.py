@@ -97,13 +97,12 @@ def adjudicate_one(ds, cfg: dict, phase3_results: dict, p: dict) -> dict:
         "role": p["role"],
         "target": key,
         "model_family": p["model_family"],
-        "n_features": len(ladder["logreg_all"].columns)
-        if p["features"] == "all"
-        else len(p["features"]),
+        "n_features": len(ds.specs) if p["features"] == "all" else len(p["features"]),
         "baseline": base_name,
         "best_phase3": best,
         "candidate": {k: cand[k] for k in ("pr_auc", "roc_auc", "brier_skill_vs_naive", "ece")},
         "baseline_pr_auc": r["models"][base_name]["pr_auc"],
+        "best_phase3_pr_auc": r["models"][best]["pr_auc"],
         "rule_vol_pr_auc": r["models"]["rule_vol"]["pr_auc"],
         "prevalence": r["test_prevalence"],
         "delta": float(delta),

@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
                 from soxl_alert.agents.debate import Debate
                 from soxl_alert.reports import phase4_report
 
-                print(phase4_report.write(Debate(PROJECT_ROOT, args.debate).dir, out))
+                print(phase4_report.write(Debate(PROJECT_ROOT, args.debate).dir, Path(args.out)))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store

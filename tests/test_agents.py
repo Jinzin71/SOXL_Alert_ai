@@ -164,3 +164,11 @@ def test_briefing_contains_no_oos_period_dates():
     dates = re.findall(r"20(2[4-9])-\d\d-\d\d", text)
     assert dates == ["24"]  # only the sealed OOS start itself is mentioned
     assert "2024-01-02 is sealed" in text
+
+
+def test_holm_adjustment_matches_hand_computation():
+    from soxl_alert.reports.phase4_report import holm
+
+    # sorted p: 0.01, 0.02, 0.04 -> 3*0.01, max(0.03, 2*0.02), max(0.04, 1*0.04)
+    assert holm([0.04, 0.01, 0.02]) == pytest.approx([0.04, 0.03, 0.04])
+    assert holm([0.6, 0.9]) == pytest.approx([1.0, 1.0])

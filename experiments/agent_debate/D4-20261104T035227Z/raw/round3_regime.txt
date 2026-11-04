@@ -1,0 +1,134 @@
+```json
+{
+ "role": "regime",
+ "revisions": [
+  {
+   "proposal_id": "regime-1",
+   "status": "revised",
+   "responses": [
+    {"from": "technical", "issue": "overfit: CI 없는 +0.01, best_phase3 동률 처리 미지정", "response": "받아들인다. require_ci_above_zero=true로 바꾼다. min_delta 0.01은 유지하되 CI 조건이 함께 걸리므로 잡음 통과는 막힌다. best_phase3가 RF와 lightgbm의 동률(0.125)이므로, 연도별 비교와 CI 계산에는 풀링 ECE가 더 낮은 random_forest(ECE 0.014)를 기준으로 쓴다고 사전에 고정한다."},
+    {"from": "technical", "issue": "mechanism: 임계값 분모 효과와 조기경보 정보 구분 불가", "response": "받아들인다. 'rv_20이 눌리면 임계값이 작아진다'는 라벨 구성 효과임을 인정하고 가설을 다시 쓴다. critic-1의 변동성 전용 logreg를 공식 대조로 묶어, 국면·추세·VIX Feature가 그 대조 대비 PR-AUC를 얼마나 더하는지 필수 보고한다. 통과하더라도 변동성 전용 대조를 넘지 못하면 '라벨 스케일 효과일 뿐 조기경보 정보 아님'으로 기록한다는 해석 규칙을 사전에 적는다. 차트 Feature(sto_k, rsi_minus_signal, dist_e_lower)를 더한 변형도 보조 런으로 보고한다."},
+    {"from": "technical", "issue": "calibration: max_ece 0.03의 정보량, 국면 혼합", "response": "받아들인다. vol 3분위별 ECE와 상위 10분위의 평균 예측 대 관측을 필수 보고 항목으로 고정한다. 판정 문턱 max_ece는 Phase 3과 같은 정의로 0.03을 유지한다."},
+    {"from": "quant", "issue": "selection_bias: technical-1, critic-1과 같은 타깃", "response": "받아들인다. 세 후보를 한 묶음으로 보고하고 Holm 보정 대상에 넣는다. 파라미터 차이(num_leaves 7 vs 8)는 의미가 없다고 보므로, technical-1의 파라미터로 내 Feature 집합을 돌린 런을 함께 보고해 Feature 집합 차이만 비교되게 한다. 주 판정은 사전 고정한 아래 파라미터로 한다."},
+    {"from": "quant", "issue": "sample_size: CI 없는 0.01, high_vol 국면 약 17건", "response": "받아들인다. CI 조건을 켰다. high_vol 국면의 0.014 vs 0.146 비교는 근거에서 '진단 참고'로 낮추고, 국면별 결과에는 이벤트 수와 부트스트랩 구간을 붙이며 이벤트 30건 미만 국면은 판정·해석에 쓰지 않는다."},
+    {"from": "quant", "issue": "calibration: ECE 기준 약함, Phase 3 lightgbm BSS 음수", "response": "받아들인다. naive 대비 BSS > 0 여부를 보조 결과로 보고한다. BSS가 음수면 PR-AUC가 통과해도 '확률 경보로는 부적합'으로 기록한다."},
+    {"from": "critic", "issue": "sample_size(blocking): CI 없는 +0.01", "response": "받아들인다. require_ci_above_zero=true로 바꿨다."},
+    {"from": "critic", "issue": "selection_bias: technical-1과 같은 메커니즘, 국면 근거가 pooled 테스트 행", "response": "받아들인다. Holm 보정 묶음에 넣고, 같은 크기(15개)의 무작위 Feature 부분집합으로 같은 파라미터 LightGBM을 여러 번 돌린 대조 분포를 보고한다. 내 Feature 집합이 그 분포 상단에 있지 않으면 '국면 Feature 선택의 이득 없음'으로 기록한다. 국면표가 pooled 테스트 행에서 왔다는 점은 한계로 명시한다."},
+    {"from": "critic", "issue": "sample_size: high_vol 십수 건 비교", "response": "받아들인다. 위와 같이 30건 미만 국면은 판정에 쓰지 않는다."},
+    {"from": "critic", "issue": "label: VIX 괴리 주장과 라벨 효과 구분", "response": "받아들인다. 반증 런 두 가지를 필수로 등록한다: (1) 같은 설정의 barrier_vol h3 down 런 — 하락 쪽에서도 같은 크기의 이득이 나면 방향 정보가 아니라 변동성 확장 일반으로 해석한다. (2) vix, vix_rank_252, vix_chg_5를 뺀 ablation — PR-AUC 차이가 CI 안이면 'VIX 괴리' 기제 주장을 철회한다."},
+    {"from": "critic", "issue": "leakage: VIX 16:15 ET 종가", "response": "받아들인다. 경보 생성 시각을 16:15 ET 이후로 명시하고, vix·vix_rank_252·vix_chg_5를 1일 지연한 민감도 런을 함께 보고한다."}
+   ],
+   "proposal": {
+    "id": "regime-1",
+    "role": "regime",
+    "hypothesis": "변동성 스케일 상승 터치(barrier_vol h3 up)의 예측력 일부는 임계값이 sigma20에 비례하는 라벨 구성 효과다. 이를 넘어서는 조기경보 정보가 '변동성 압축 + 시장 공포(VIX) + 장기 추세 위치' 국면 조합에 있다면, 이 국면 Feature만 쓰고 강하게 정규화한 LightGBM은 best_phase3(동률 시 random_forest 0.125)보다 PR-AUC가 0.01 이상 높고 그 차이의 90% 블록 부트스트랩 구간이 0보다 크며, 10개 테스트 연도 중 6개 이상에서 낫다. 또한 변동성 전용 대조(critic-1)보다 높아야 '조기경보 정보'로 해석한다.",
+    "target": {"scenario": "barrier_vol", "horizon": 3, "direction": "up"},
+    "features": ["rv_20", "rv_60", "rv_ratio", "rv_20_rank_252", "atr14_pct", "soxx_rv_20", "vix", "vix_rank_252", "vix_chg_5", "close_vs_ma200", "drawdown_252", "rise_252", "spy_vs_ma50", "qqq_vs_ma200", "ret_10"],
+    "model_family": "lightgbm",
+    "parameters": {"n_estimators": 400, "learning_rate": 0.02, "num_leaves": 8, "min_child_samples": 120, "reg_lambda": 10.0},
+    "expected_mechanism": "임계값이 2.0 x sigma20 x sqrt(h)라서 rv_20이 rv_60보다 눌려 있으면 임계값이 작아져 변동성 평균회귀만으로도 이벤트가 생긴다(라벨 효과). 이 부분은 변동성 전용 대조가 이미 잡으므로, 이 제안의 추가 가치는 VIX가 높은데 SOXL 자체 변동성이 낮은 괴리, 그리고 200일선 대비 위치·낙폭 같은 추세 국면과의 비선형 상호작용에서 나와야 한다. Feature 수를 줄이고 리프 최소 표본을 키워 이벤트 131건의 소표본 과적합과 연도별 편차를 줄인다.",
+    "failure_modes": [
+     "CI 조건 때문에 이벤트 131건에서 +0.01이 통과하지 못할 가능성이 크다",
+     "Phase 3 RF/lightgbm이 이미 rv_ratio·rv_20 신호를 쓰므로 Feature 축소가 정보를 늘리지 않을 수 있다",
+     "이득이 변동성 전용 대조와 같거나 하락 쪽(barrier_vol h3 down)에서도 같은 크기로 나면 방향 없는 라벨 스케일 효과로 판정된다",
+     "VIX ablation에서 차이가 없으면 VIX 괴리 기제는 근거를 잃는다",
+     "2022~2023년 lift 저하처럼 국면 구조가 바뀌었으면 6/10 연도 조건을 못 채운다"
+    ],
+    "validation_plan": "Phase 3과 같은 연 단위 walk-forward(2014~2023, 이전 개발 구간 전체로 학습, purge), 하이퍼파라미터 고정(튜닝 없음). 경보 시각은 16:15 ET 이후로 명시. 판정: best_phase3(동률이므로 random_forest로 고정) 대비 풀링 PR-AUC 차이, 90% 블록 부트스트랩 구간, 연도별 승수(차이 0.005 이내는 승리로 세지 않음), Phase 3 정의의 ECE. 필수 보고: (a) critic-1 변동성 전용 logreg 대비 PR-AUC 차이와 구간, (b) technical-1 파라미터로 같은 Feature 집합을 돌린 런, (c) 같은 크기 무작위 Feature 부분집합 대조 분포, (d) VIX 3개 제거 ablation, (e) vix 계열 1일 지연 민감도, (f) 같은 설정의 barrier_vol h3 down 반증 런, (g) 차트 Feature(sto_k, rsi_minus_signal, dist_e_lower) 추가 변형, (h) vol 3분위별 PR-AUC·ECE·상위 10분위 예측 대 관측(이벤트 수와 구간 포함, 30건 미만 국면은 판정 제외), (i) naive 대비 BSS. technical-1, critic-1과 함께 Holm 보정한다.",
+    "acceptance_criterion": {"metric": "pr_auc", "baseline": "best_phase3", "min_delta": 0.01, "require_ci_above_zero": true, "max_ece": 0.03, "min_years_better": 6},
+    "evidence": [
+     "barrier_vol__h3__up: rule_vol 0.074, random_forest 0.125 (ECE 0.014), lightgbm 0.125 (ECE 0.031, BSS -0.010), 유병률 0.052",
+     "국면별 유병률: low_vol 0.09 vs high_vol 0.02 — 압축 국면에 이벤트 집중(high_vol 비교는 이벤트 수가 적어 진단 참고용)",
+     "logreg 계수: rv_ratio -1.58, rv_20 -1.23, vix +1.13; LightGBM gain 1위 rv_ratio 0.109",
+     "close_vol/barrier_vol 상승 목표 전반에서 같은 변동성 압축 패턴 — 라벨 구성 효과일 가능성을 반증 런으로 분리해야 함"
+    ]
+   }
+  },
+  {
+   "proposal_id": "regime-2",
+   "status": "revised",
+   "responses": [
+    {"from": "technical", "issue": "mechanism: 200일선 Feature 중복과 선형 모델의 상호작용 한계", "response": "받아들인다. 200일선 관련 Feature는 close_vs_ma200 하나만 남기고 soxx_vs_ma200, qqq_vs_ma200을 뺀다. 해석 규칙을 사전에 적는다: 선형 모델이 rule_vol 대비 +0.02(CI>0)를 못 넘고 아래 국면 칸 대조가 넘는다면, random_forest 0.395와의 차이는 '하락추세 x 고변동' 상호작용 때문으로 해석한다."},
+    {"from": "technical", "issue": "calibration: 유병률 이동에 의한 ECE 실패", "response": "받아들인다. 연도별 실제 유병률과 평균 예측값을 나란히 보고해, ECE 실패가 모델 탓인지 유병률 이동 탓인지 구분한다."},
+    {"from": "technical", "issue": "sample_size: 연도별 rule_vol 난이도 미상, 동률 처리", "response": "받아들인다. 연도별 rule_vol PR-AUC를 먼저 계산해 보고하고, 차이 0.005 이내는 승리로 세지 않는다고 사전에 정한다."},
+    {"from": "quant", "issue": "other: rule_vol 통과를 채택으로 오독할 위험", "response": "받아들인다. best_phase3(random_forest 0.395) 대비 차이와 CI를 보조 지표로 보고하고, best_phase3보다 0.02 넘게 낮으면 통과해도 '해석용 기준 모델'로만 분류한다고 미리 적는다."},
+    {"from": "quant", "issue": "mechanism: C=0.01이 국면 기준율 차이를 압축", "response": "부분적으로 받아들인다. 상관 Feature를 줄였으므로 부호 뒤집힘 위험이 작아져, C를 0.1로 완화해 국면 간 기준율 차이(0.23 vs 0.38)를 재현할 여지를 준다. 결과를 보기 전의 사전 변경이다. 국면별 평균 예측과 관측 유병률 표를 필수 보고한다."},
+    {"from": "quant", "issue": "sample_size: 2022-2023 절편 이탈", "response": "받아들인다. 연도별 PR-AUC 차이와 함께 연도별 평균 예측 대 관측 유병률을 보고한다. 이 이탈이 6/10 연도 조건 실패의 원인일 수 있음을 실패 모드에 적었다."},
+    {"from": "critic", "issue": "mechanism: 국면 칸별 경험적 이벤트율 대조 필요", "response": "받아들인다. 가설의 핵심 주장('국면 기준율을 잘 내놓는 단순 모델이 최선')을 직접 시험하는 대조다. 학습 fold에서 vol 3분위(rv_20_rank_252) x 추세(close_vs_ma200 부호) 6칸의 이벤트율을 예측값으로 쓰는 비모수 대조를 필수 보고하고, 제안 모델이 이를 넘지 못하면 '선형 모델의 추가 가치 없음, 국면 칸 기준율로 충분'으로 기록한다."},
+    {"from": "critic", "issue": "calibration: 고정 임계값 라벨의 유병률 변동", "response": "받아들인다. 연도별 평균 예측 대 실측과 신뢰도 곡선을 보고한다. 판정용 max_ece는 Python이 Phase 3과 같은 정의로 계산하고, 분위수 10구간 ECE를 추가로 보고한다."},
+    {"from": "critic", "issue": "late_signal: t+1 시가 갭으로 충족된 이벤트", "response": "받아들인다. 갭만으로 충족된 이벤트 비율과, 그 이벤트를 뺀 PR-AUC를 보고한다. 갭 비중이 크면 종가 경보의 실용성을 낮게 평가한다."},
+    {"from": "critic", "issue": "reproducibility: rule_vol 정의, 블록 길이, 252일 창 초기 처리", "response": "받아들인다. 세 가지를 실행 전에 기록하도록 검증 계획에 넣었다. 내 쪽에서 새 정의를 만들지 않고 Phase 3의 것을 그대로 쓴다."}
+   ],
+   "proposal": {
+    "id": "regime-2",
+    "role": "regime",
+    "hypothesis": "고정 임계값 하락 터치(barrier_fixed h3 down)의 예측력은 대부분 '어느 국면에 있는가'(변동성 수준·순위, 200일선 위/아래, 낙폭, VIX)에서 나온다. 중복을 뺀 국면 Feature만 쓴 정규화 로지스틱 회귀는 rule_vol(0.358)보다 PR-AUC가 0.02 이상 높고(90% 블록 부트스트랩 구간 > 0), ECE ≤ 0.05, 10개 테스트 연도 중 6개 이상에서 낫다. 통과해도 best_phase3보다 0.02 넘게 낮으면 해석용 기준 모델로만 분류한다.",
+    "target": {"scenario": "barrier_fixed", "horizon": 3, "direction": "down"},
+    "features": ["rv_20", "rv_20_rank_252", "atr14_pct", "close_vs_ma200", "drawdown_252", "vix", "vix_rank_252"],
+    "model_family": "logreg",
+    "parameters": {"C": 0.1},
+    "expected_mechanism": "하락 터치의 유병률은 하락추세 0.38 vs 상승추세 0.23, 고변동성 0.34 vs 저변동성 0.23으로 국면에 따라 크게 달라지지만, 같은 국면 안에서는 어떤 모델도 기준율보다 크게 낫지 않다. 따라서 국면별 기준율을 보정해 내놓는 단순 모델이 최선에 가깝고, 변동성만 보는 rule_vol보다 추세·낙폭·VIX를 더하면 이득이 있다. 200일선 Feature를 하나로 줄여 공선성에 의한 반대 부호를 막고, C=0.1의 중간 정규화로 과신을 줄이면서 국면 간 기준율 차이는 재현되게 한다.",
+    "failure_modes": [
+     "random_forest(0.395)가 이미 국면 상호작용을 잡아, rule_vol은 넘어도 best_phase3보다 0.02 넘게 낮아 '해석용'에 그칠 가능성이 크다",
+     "선형 모델이 '하락추세 x 고변동' 상호작용을 표현하지 못해 rule_vol 대비 +0.02에 못 미칠 수 있다",
+     "국면 칸별 경험적 이벤트율 대조를 넘지 못하면 회귀 모델의 추가 가치가 없다",
+     "2022년처럼 긴 하락장에서 학습 기간과 기준율이 달라 절편이 틀어지면 ECE와 연도 조건을 함께 못 채운다",
+     "하락 터치 상당수가 t+1 시가 갭으로 충족되면 종가 경보로서 실행 가능성이 낮다"
+    ],
+    "validation_plan": "Phase 3과 같은 연 단위 walk-forward, Feature는 학습 fold 통계로 표준화, C=0.1 고정. 실행 전 기록: Phase 3의 rule_vol 정의, 부트스트랩 블록 길이, 252일 창 Feature의 초기 처리. 판정: rule_vol 대비 풀링 PR-AUC 차이, 90% 블록 부트스트랩 구간, 연도별 승수(연도별 rule_vol PR-AUC를 먼저 보고, 차이 0.005 이내는 승리 아님), Phase 3 정의 ECE. 필수 보고: (a) 학습 fold의 vol 3분위 x 추세 6칸 이벤트율 비모수 대조와의 비교, (b) best_phase3(random_forest 0.395) 대비 차이와 구간 — 0.02 넘게 낮으면 해석용 기준 모델로 분류, (c) 연도별·국면별 평균 예측 대 관측 유병률, 신뢰도 곡선, 분위수 10구간 ECE, (d) 갭만으로 충족된 이벤트 비율과 그것을 뺀 PR-AUC, (e) uptrend/downtrend, vol 3분위별 PR-AUC(이벤트 수와 구간 포함). 해석 규칙: 선형 모델이 실패하고 칸 대조가 rule_vol을 넘으면 RF와의 차이는 상호작용 때문으로 기록한다.",
+    "acceptance_criterion": {"metric": "pr_auc", "baseline": "rule_vol", "min_delta": 0.02, "require_ci_above_zero": true, "max_ece": 0.05, "min_years_better": 6},
+    "evidence": [
+     "barrier_fixed__h3__down: rule_vol 0.358 (ECE 0.073), logreg_all 0.367 (BSS -0.010, ECE 0.088), random_forest 0.395 (ECE 0.037), 유병률 0.278",
+     "국면별 유병률: downtrend 0.38 / uptrend 0.23, high_vol 0.34 / low_vol 0.23",
+     "국면 안 이득 작음: downtrend rule_vol 0.458 / logreg_all 0.469 vs 유병률 0.38; uptrend 0.279/0.298 vs 0.23",
+     "logreg_all의 close_vs_ma200 +0.64와 soxx_vs_ma200 -0.77의 반대 부호 — 공선성 산물로 보고 하나만 남김",
+     "random_forest 연도별 lift 1.0~1.6으로 안정적이나 작음"
+    ]
+   }
+  },
+  {
+   "proposal_id": "regime-3",
+   "status": "revised",
+   "responses": [
+    {"from": "technical", "issue": "overfit: CI 없는 +0.005", "response": "받아들인다. require_ci_above_zero=true로 바꾸고 min_delta를 0.01로 올린다. 통과 가능성이 낮다는 점을 가설에 명시한다. 동시에 '하락추세 국면에서 붕괴하지 않음'을 필수 진단 항목으로 둔다."},
+    {"from": "technical", "issue": "mechanism: 추세 전환 Feature 부재", "response": "받아들인다. 단기 추세 전환을 나타내는 ma5_vs_ma20과 e_center_slope_5를 추가한다. 기제 설명도 '장기 국면 위치 + 변동성 압축 + 단기 추세 꺾임'으로 맞춘다."},
+    {"from": "technical", "issue": "label: 핵심 진단이 판정에 없음", "response": "받아들인다. 국면별 결과는 판정이 아닌 필수 보고 항목임을 명시하고, downtrend 국면 PR-AUC가 rule_vol보다 낮으면 풀링 판정 통과와 무관하게 '국면 붕괴 미해결'로 기록한다는 규칙을 사전에 적는다."},
+    {"from": "quant", "issue": "sample_size: +0.005 무의미, downtrend 약 30건", "response": "받아들인다. CI 조건을 켜고 min_delta 0.01로 올렸다(0.02는 이 타깃에서 사실상 도달 불가로 보아 0.01 + CI로 절충). downtrend 국면 대 rule_vol 비교는 이벤트 수와 부트스트랩 구간을 붙인 보조 판정으로 미리 등록한다."},
+    {"from": "quant", "issue": "reproducibility: Phase 3 RF 기본값 미기재", "response": "받아들인다. 내가 Phase 3 기본값을 알지 못하므로 실행자가 그 값을 기록하게 하고, 같은 Feature 집합을 Phase 3 RF 파라미터로 돌린 대조를 필수로 넣어 Feature 축소 효과와 규제(깊이 5, 리프 80) 효과를 분리한다."},
+    {"from": "quant", "issue": "mechanism: 상승추세 설명 vs 하락추세 안정성 가설 불일치", "response": "받아들인다. 사전에 하나로 정한다: 풀링 이득은 uptrend 국면(이벤트 다수, 기제가 설명하는 곳)에서 나와야 가설이 지지되며, downtrend 국면은 '이득' 주장이 아니라 'rule_vol 대비 붕괴하지 않음'이라는 안정성 조건으로만 본다."},
+    {"from": "critic", "issue": "sample_size(blocking): CI 없는 +0.005", "response": "받아들인다. require_ci_above_zero=true, min_delta 0.01로 바꿨다."},
+    {"from": "critic", "issue": "sample_size: downtrend 수십 건, '붕괴' 주장의 신뢰성", "response": "받아들인다. 국면별 비교에 이벤트 수와 부트스트랩 구간을 붙이고, Phase 3 lightgbm(0.063)과 rule_vol(0.145)의 구간이 재계산에서 겹치면 '부스팅의 하락추세 붕괴' 주장을 철회하고 그 경우 이 제안의 동기도 약해졌음을 기록한다."},
+    {"from": "critic", "issue": "label: 장중 Low 대 종가 sigma20 임계값의 기계적 설명", "response": "받아들인다. 같은 설정으로 close_vol h3 down을 돌리는 반증 런을 필수로 등록한다. 이득이 barrier에서만 나고 close에서 사라지면 '장중 변동 구성 효과'로 해석한다."},
+    {"from": "critic", "issue": "mechanism: qqq_vs_ma50 / spy_vs_ma50 반대 부호 해석", "response": "받아들인다. 'QQQ 강·SPY 약' 조건을 기제 설명에서 뺀다. 두 Feature는 트리 모델 입력으로만 남기고, 학습 fold에서 둘의 차이의 단변량 이벤트율을 확인하기 전에는 메커니즘으로 쓰지 않는다."},
+    {"from": "critic", "issue": "selection_bias: Feature·국면 근거가 pooled 테스트 행", "response": "받아들인다. Holm 보정 대상에 넣고, 같은 크기 무작위 Feature 부분집합 RF 대조 분포를 보고한다. 근거가 pooled 테스트 행 국면표에서 나왔다는 점을 한계로 명시한다."}
+   ],
+   "proposal": {
+    "id": "regime-3",
+    "role": "regime",
+    "hypothesis": "변동성 스케일 하락 터치(barrier_vol h3 down)의 이벤트는 '장기 국면 위치 + 변동성 압축 + 단기 추세 꺾임'의 단순한 조건 조합에서 주로 생긴다. 이 Feature만 쓰고 얕은 깊이·큰 리프로 제한한 random_forest는 best_phase3(random_forest 0.136)보다 PR-AUC가 0.01 이상 높고 90% 블록 부트스트랩 구간이 0보다 크며, ECE ≤ 0.03, 10년 중 6년 이상에서 낫다. 이득은 uptrend 국면에서 나와야 하고, downtrend 국면에서는 rule_vol보다 낮지 않아야 한다(필수 진단). 통과 가능성은 낮다고 본다.",
+    "target": {"scenario": "barrier_vol", "horizon": 3, "direction": "down"},
+    "features": ["rv_20", "rv_60", "rv_ratio", "rv_20_rank_252", "soxx_rv_20", "atr14_pct", "close_vs_ma200", "soxx_vs_ma200", "qqq_vs_ma50", "spy_vs_ma50", "drawdown_252", "vix_rank_252", "vol_ratio_20", "ma5_vs_ma20", "e_center_slope_5"],
+    "model_family": "random_forest",
+    "parameters": {"n_estimators": 600, "min_samples_leaf": 80, "max_depth": 5},
+    "expected_mechanism": "하락 임계값이 sigma20에 비례하므로 이벤트는 변동성이 낮게 눌린 상태(rv_20 낮음, rv_ratio 낮음)에서, 장기적으로는 200일선 위에 있던 가격의 단기 추세가 꺾일 때(ma5_vs_ma20 하락 전환, e_center_slope_5 둔화) 생긴다. 이는 소수 변수의 조건 조합이라 얕은 트리로 충분하고, 리프를 크게 잡으면 표본이 적은 downtrend 국면에서 과적합된 분기(Phase 3 부스팅의 저조 원인으로 추정, 단 표본이 작아 미확정)를 피할 수 있다. qqq_vs_ma50과 spy_vs_ma50의 대비는 학습 fold 확인 전까지 기제로 쓰지 않는다.",
+    "failure_modes": [
+     "이벤트 174건에서 CI 조건을 붙인 +0.01은 도달하기 어렵다",
+     "downtrend 국면 이벤트가 약 30건이라 '붕괴 없음' 진단 자체가 구간이 넓어 결론이 나지 않을 수 있다",
+     "Phase 3 RF 파라미터로 같은 Feature를 돌린 대조와 차이가 없으면 규제 효과는 없고 Feature 축소 효과만 남는다",
+     "close_vol h3 down에서 이득이 사라지면 장중 변동 구성에 의한 기계적 효과로 판정된다",
+     "2022년(lift 0.7)·2023년(1.2)의 약세가 반복되면 6/10 연도 조건이 어렵다",
+     "Feature를 줄이면 Phase 3 RF가 쓰던 보조 신호가 빠져 오히려 하락할 수 있다"
+    ],
+    "validation_plan": "Phase 3과 같은 연 단위 walk-forward, 하이퍼파라미터 고정. 실행 전 기록: Phase 3 RF의 기본 파라미터. 판정: best_phase3(random_forest 0.136) 대비 풀링 PR-AUC 차이, 90% 블록 부트스트랩 구간, 연도별 승수(차이 0.005 이내는 승리 아님), Phase 3 정의 ECE. 필수 보고: (a) uptrend/downtrend 각각의 PR-AUC를 rule_vol·Phase 3 lightgbm과 비교(이벤트 수, 구간 포함) — downtrend에서 rule_vol보다 낮으면 '국면 붕괴 미해결'로 기록, Phase 3 lightgbm과 rule_vol의 구간이 겹치면 '붕괴' 주장 철회, (b) 같은 Feature 집합을 Phase 3 RF 파라미터로 돌린 대조, (c) 같은 설정의 close_vol h3 down 반증 런, (d) 같은 크기 무작위 Feature 부분집합 대조 분포, (e) 학습 fold에서 qqq_vs_ma50 - spy_vs_ma50의 단변량 이벤트율. Holm 보정 묶음에 포함한다.",
+    "acceptance_criterion": {"metric": "pr_auc", "baseline": "best_phase3", "min_delta": 0.01, "require_ci_above_zero": true, "max_ece": 0.03, "min_years_better": 6},
+    "evidence": [
+     "barrier_vol__h3__down: rule_vol 0.128, random_forest 0.136 (ECE 0.016), lightgbm 0.117, 유병률 0.069",
+     "국면별: downtrend rule_vol 0.145 / logreg_all 0.080 / lightgbm 0.063 (이벤트 수십 건, 구간 미확인); uptrend lightgbm 0.133 ≈ rule_vol 0.129",
+     "logreg 계수: close_vs_ma200 +1.03, soxx_rv_20 -0.93, rv_20 -0.85 (qqq_vs_ma50 +0.96 / spy_vs_ma50 -0.96은 공선성 가능성으로 해석 보류)",
+     "random_forest 연도별 lift: 2022년 0.7, 2023년 1.2로 최근 약화"
+    ]
+   }
+  }
+ ]
+}
+```

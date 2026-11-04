@@ -1,0 +1,407 @@
+{
+  "role": "technical",
+  "revisions": [
+    {
+      "proposal_id": "technical-1",
+      "status": "revised",
+      "responses": [
+        {
+          "from": "quant",
+          "issue": "sample_size: 이벤트 131건에서 min_delta 0.005를 CI 없이 판정",
+          "response": "수용. require_ci_above_zero=true로 바꾼다. 90% 블록 부트스트랩의 블록 길이는 10(2h=6 이상, 변동성 군집 반영), 재표본 1000회, seed 고정으로 사전 명시한다."
+        },
+        {
+          "from": "quant",
+          "issue": "selection_bias: Phase 3 테스트 행 결과로 Feature를 고르고 같은 행으로 재판정",
+          "response": "수용. 표본 내 선택임을 결과에 명시한다. 같은 파라미터의 features=all 대조를 판정에 필수로 넣는다. 토론 전체 후보와 묶어 Holm 보정 후 통과만 인정한다."
+        },
+        {
+          "from": "quant",
+          "issue": "calibration: 유병률 5%에서는 상수 예측도 ECE 0.03 미만",
+          "response": "수용. ECE는 예측 분위수 10구간으로 고정한다. BSS>0을 보조 조건으로 함께 보고하며, BSS가 0 이하이면 보정이 좋다고 쓰지 않는다."
+        },
+        {
+          "from": "quant",
+          "issue": "reproducibility: best_phase3가 lightgbm/random_forest 동률",
+          "response": "수용. 소수점 넷째 자리까지 PR-AUC로 기준 모델 하나를 정하고, 그래도 같으면 ECE가 낮은 쪽(현재 수치로는 random_forest, ECE 0.014)을 쓴다는 규칙을 사전 기록한다."
+        },
+        {
+          "from": "quant",
+          "issue": "sample_size: 연간 이벤트 약 13건이라 6/10 연도 기준이 잡음",
+          "response": "수용. min_years_better는 판정에서 빼고(null), 연도별 승수와 부호 검정 p값, 연도별 이벤트 수를 보조로만 보고한다."
+        },
+        {
+          "from": "regime",
+          "issue": "mechanism: pooled PR-AUC가 저변동 레짐 식별(분모 효과)에서 나올 수 있음",
+          "response": "수용. vol 3분위별 PR-AUC를 각 분위 유병률·naive와 함께 보고한다. '차트 반전+거래량' 메커니즘 주장은 low_vol 분위 안에서 변동성 Feature만 쓴 같은 파라미터 LightGBM 대조를 넘을 때만 한다. pooled 통과만으로는 메커니즘을 주장하지 않는다."
+        },
+        {
+          "from": "regime",
+          "issue": "sample_size: CI 미요구, 연도 기준이 레짐 구성에 좌우",
+          "response": "수용. CI 조건을 켰고 연도 기준은 보조로 내렸다. 연도별 표에 그 해의 vol 분위 비중과 이벤트 수를 함께 적는다."
+        },
+        {
+          "from": "regime",
+          "issue": "calibration: pooled ECE가 레짐 간 상쇄로 작아질 수 있음",
+          "response": "수용. vol 분위별 신뢰도 표(평균 예측 대 실측)를 함께 보고한다."
+        },
+        {
+          "from": "regime",
+          "issue": "selection_bias: 테스트 행에서 고른 Feature",
+          "response": "수용. 결과에 '테스트 행 근거로 고른 Feature'라고 명시하고, features=all 동일 파라미터 대조를 판정에 함께 낸다."
+        },
+        {
+          "from": "critic",
+          "issue": "sample_size(blocking): +0.005 점추정 판정은 우연과 구분 불가",
+          "response": "수용. require_ci_above_zero=true, 블록 길이 10, 재표본 1000, seed 고정. min_delta 0.005는 점추정 최소 요건으로만 남긴다."
+        },
+        {
+          "from": "critic",
+          "issue": "selection_bias: 다중비교와 Feature 선택 효과",
+          "response": "수용. 전체 제안에 Holm 보정을 사전 적용한다. 같은 크기(27개)의 무작위 Feature 부분집합 20회를 같은 파라미터로 돌려, 제안 모델이 그 90% 분위를 넘을 때만 Feature 선택 효과를 인정한다. regime-1과 같은 타깃이므로 둘 다 보정 대상에 넣는다."
+        },
+        {
+          "from": "critic",
+          "issue": "label: 장중 High 판정과 낮은 σ20 임계값 때문에 방향 없는 변동성 확장이 이벤트가 될 수 있음",
+          "response": "수용, 타당한 지적이다. 같은 Feature·파라미터로 barrier_vol h3 down과 close_vol h3 up을 반증 실험으로 돌린다. 하락 방향에서도 비슷한 lift가 나오면 '급등 경보'가 아니라 '변동성 확장 경보'로 결론을 낮춘다. 상위 10% 경보 행의 실제 절대 임계값(%) 분포도 보고한다."
+        },
+        {
+          "from": "critic",
+          "issue": "sample_size: min_years_better=6의 판별력 부족",
+          "response": "수용. 판정은 pooled CI로 하고, 연도 승수는 부호 검정 p값·연도별 이벤트 수와 함께 보조로만 보고한다."
+        },
+        {
+          "from": "critic",
+          "issue": "calibration: ECE 구간 방식 미정",
+          "response": "수용. 분위수 10구간 ECE로 정의하고 연도별 calibration-in-the-large와 보정 기울기를 함께 보고한다."
+        },
+        {
+          "from": "critic",
+          "issue": "mechanism: '차트·변동성·거래량만'인데 vix 등 포함",
+          "response": "수용. vix를 Feature에서 뺀다. drawdown_252·rise_252는 SOXL 자신의 가격에서 나온 값이라 남기되, 가설 문구를 '가격·차트·변동성·거래량'으로 고친다. vix를 추가한 변형을 ablation 대조로 돌려 정보 손실을 따로 보인다."
+        }
+      ],
+      "proposal": {
+        "id": "technical-1",
+        "role": "technical",
+        "hypothesis": "변동성 수축(rv_ratio 낮음) 상태에서 차트 모멘텀이 막 돌아서는 신호(Sto %K-%D 교차·RSI 1일 변화 양전환, E밴드 중심 기울기 둔화)와 거래량 증가가 겹치면 변동성 조정 상승 배리어(barrier_vol h3 up) 확률이 높아진다. SOXL 자신의 가격·차트·변동성·거래량만 쓴 강하게 규제된 LightGBM이 Phase 3 최고 모델을 블록 부트스트랩 구간 기준으로 넘는지 검정한다. 메커니즘 주장은 저변동 레짐 내부 비교와 하락 방향 반증 실험을 통과할 때만 한다.",
+        "target": {
+          "scenario": "barrier_vol",
+          "horizon": 3,
+          "direction": "up"
+        },
+        "features": [
+          "rv_ratio",
+          "rv_20",
+          "rv_60",
+          "rv_20_rank_252",
+          "atr14_pct",
+          "range",
+          "e_center_slope_1",
+          "e_center_slope_5",
+          "dist_e_upper",
+          "dist_e_center",
+          "dist_e_lower",
+          "ma5_vs_ma20",
+          "close_vs_ma5",
+          "rsi",
+          "rsi_chg_1",
+          "rsi_minus_signal",
+          "sto_k",
+          "sto_k_minus_d",
+          "sto_k_chg_3",
+          "sto_cross",
+          "vol_ratio_5",
+          "vol_ratio_20",
+          "clv_vol_20",
+          "ret_1",
+          "ret_10",
+          "drawdown_252",
+          "rise_252"
+        ],
+        "model_family": "lightgbm",
+        "parameters": {
+          "n_estimators": 400,
+          "learning_rate": 0.02,
+          "num_leaves": 7,
+          "min_child_samples": 120,
+          "reg_lambda": 10.0
+        },
+        "expected_mechanism": "vol 라벨의 임계값은 2σ20√h라서 σ20이 낮을 때 임계값도 낮다. 수축 구간 뒤의 확장(스퀴즈 돌파)은 차트에서 밴드 중심 기울기 정체 후 오실레이터 반전과 거래량 증가로 먼저 보일 수 있다. 다만 같은 구조가 방향 없는 변동성 확장도 이벤트로 만들 수 있으므로(장중 High 판정), 하락 방향 반증 실험으로 '급등' 신호인지 '확장' 신호인지 구분한다. 잎을 작게 하고 min_child_samples를 키워 희소 이벤트에서의 과적합을 줄인다.",
+        "failure_modes": [
+          "이벤트 131건이라 CI 조건을 켜면 통과 가능성이 낮다. 대등한 성능이어도 실패로 판정된다",
+          "vix를 빼서 생기는 정보 손실(logreg 계수 vix +1.13)이 규제 이득보다 클 수 있다",
+          "이득이 저변동 레짐 식별(분모 효과)에서만 나와 메커니즘 주장은 기각될 수 있다",
+          "barrier_vol h3 down에서도 비슷한 lift가 나오면 급등 경보가 아니라 변동성 확장 경보에 그친다",
+          "2022-2023 lift 하락(2.5, 1.3)이 이어진다",
+          "Feature가 Phase 3 테스트 행 결과를 보고 골라졌으므로 Holm 보정 후에는 통과가 더 어렵다"
+        ],
+        "validation_plan": "Phase 3와 같은 연도별 walk-forward(2014-2023 테스트, 이전 개발 행 학습, purge h=3), 하이퍼파라미터 사전 고정. 기준 모델은 소수점 넷째 자리 PR-AUC로 하나를 정하고, 같으면 ECE가 낮은 쪽을 쓴다. 차이의 90% 블록 부트스트랩 구간(블록 10, 재표본 1000, seed 고정)으로 판정하고, 토론 전체 후보에 Holm 보정을 적용한다. 필수 대조: (a) 같은 파라미터 features=all, (b) 변동성 Feature만 쓴 같은 LightGBM, (c) 같은 크기 무작위 Feature 부분집합 20회, (d) vix 추가 ablation. 반증: 같은 설정으로 barrier_vol h3 down, close_vol h3 up. 보고: vol 3분위별 PR-AUC·유병률·naive·신뢰도 표, 분위수 10구간 ECE, BSS, 연도별 calibration-in-the-large와 보정 기울기, 연도별 승수·부호 검정 p값·이벤트 수·vol 분위 비중, 상위 10% 경보의 절대 임계값 분포. Feature 목록은 Phase 3 테스트 행을 보고 골랐다고 명시한다.",
+        "acceptance_criterion": {
+          "metric": "pr_auc",
+          "baseline": "best_phase3",
+          "min_delta": 0.005,
+          "require_ci_above_zero": true,
+          "max_ece": 0.03,
+          "min_years_better": null
+        },
+        "evidence": [
+          "barrier_vol__h3__up: lightgbm/random_forest 0.125, rule_vol 0.074, 유병률 0.052",
+          "logreg_all 계수 rv_ratio -1.58, rv_20 -1.23; LightGBM gain rv_ratio 0.109 1위",
+          "barrier_vol__h1__up logreg에서 e_center_slope_5 -0.83, sto_k_minus_d -0.79, rsi_chg_1 +0.74, sto_k_chg_3 +0.66",
+          "유병률 low_vol 0.09, mid_vol 0.05, high_vol 0.02 (레짐 분모 효과 위험)",
+          "연도별 lift 2014 7.0 → 2023 1.3 (최근 약화)"
+        ]
+      }
+    },
+    {
+      "proposal_id": "technical-2",
+      "status": "withdrawn",
+      "responses": [
+        {
+          "from": "quant",
+          "issue": "mechanism: 깊이 4·잎 100 RF는 희소 소진 Feature로 분기하지 못하고 국면 변수만 학습",
+          "response": "수용. 지적이 맞다. 희소 Feature를 쓰려고 잎을 작게 하면 과적합 위험이 커지고, 지금 설정으로는 가설을 검정할 수 없다. 이 모순을 이 라운드에서 해결할 수 없어 철회한다."
+        },
+        {
+          "from": "quant",
+          "issue": "label: close_fixed h3 임계값 미명시",
+          "response": "수용. 철회하지만, 다른 고정 라벨 제안에도 Phase 3의 horizon별 임계값 매핑을 판정 스크립트와 보고서에 명시해야 한다는 데 동의한다."
+        },
+        {
+          "from": "quant",
+          "issue": "sample_size: rule_vol 자체가 naive를 유의하게 넘지 못함",
+          "response": "수용. rule_vol을 넘어도 신호 존재로 해석할 수 없다. 기준선 설정이 약했던 것이 철회 이유 중 하나다."
+        },
+        {
+          "from": "quant",
+          "issue": "selection_bias: Phase 3 결과로 고른 Feature를 같은 행으로 판정",
+          "response": "수용. 다중비교 부담을 줄이기 위해서도 철회가 맞다."
+        },
+        {
+          "from": "regime",
+          "issue": "mechanism: 소진 Feature는 uptrend에서 켜지는데 이벤트는 downtrend·high_vol이 지배",
+          "response": "수용. uptrend 안에서는 모든 모델이 naive에 가깝다(rule_vol 0.130, 유병률 0.11). pooled 판정으로는 소진 가설을 검정할 수 없고, 허용된 acceptance_criterion은 레짐 내부 판정을 표현하지 못한다."
+        },
+        {
+          "from": "regime",
+          "issue": "sample_size: 희소 Feature의 0 아닌 행이 적어 분기가 생기지 않음",
+          "response": "수용. 희소 Feature의 비영 행·이벤트 수를 먼저 세어 보는 것이 순서다. 그 집계 없이 모델 판정으로 가는 것은 이르다."
+        },
+        {
+          "from": "regime",
+          "issue": "other: rule_vol 기준선이 naive보다 유의하지 않음",
+          "response": "수용. naive와 rule_vol을 둘 다 넘어야 신호라는 해석에 동의하며, 이 타깃에서 그 가능성은 낮다고 본다."
+        },
+        {
+          "from": "critic",
+          "issue": "selection_bias: 모든 모델이 실패한 타깃을 같은 행에서 재시도하면 거짓 양성 위험이 가장 큼",
+          "response": "수용. 9개 제안 중 거짓 양성 위험이 가장 큰 후보라는 데 동의해 철회한다."
+        },
+        {
+          "from": "critic",
+          "issue": "mechanism: rsi/rsi_minus_signal 반대 부호는 공선성 상쇄일 뿐",
+          "response": "수용. 계수 부호를 메커니즘 근거로 쓴 것은 잘못이었다(알려진 한계와 같은 내용)."
+        },
+        {
+          "from": "critic",
+          "issue": "label: 고정 8% 임계값의 유병률이 변동성 수준에 따라 달라짐",
+          "response": "수용. 순위 개선이 변동성 수준만 반영할 위험이 크다."
+        },
+        {
+          "from": "critic",
+          "issue": "reproducibility: rule_vol 정의 미기록",
+          "response": "수용. rule_vol의 정의와 PR-AUC 계산 방식, 블록 길이를 다른 제안의 판정에 사전 기록해야 한다는 점은 공통 요구로 남긴다."
+        }
+      ],
+      "proposal": {
+        "id": "technical-2",
+        "role": "technical",
+        "hypothesis": "(철회) 과열 소진 패턴과 MA5 대비 이격이 함께 나타나면 3일 종가 기준 급락 확률이 오른다. 희소 소진 Feature를 얕은 RF가 쓸 수 없다는 점, 이벤트가 downtrend·high_vol에 몰려 pooled 판정으로 소진 가설을 검정할 수 없다는 점, 이미 모든 모델이 실패한 타깃이라 거짓 양성 위험이 크다는 점 때문에 철회한다.",
+        "target": {
+          "scenario": "close_fixed",
+          "horizon": 3,
+          "direction": "down"
+        },
+        "features": [
+          "rsi",
+          "rsi_chg_3",
+          "rsi_minus_signal",
+          "rsi_ob_days",
+          "bear_div_20",
+          "sto_k",
+          "sto_k_minus_d",
+          "sto_ob_days",
+          "dist_e_upper",
+          "dist_e_center",
+          "above_e_upper_days",
+          "ma5_vs_ma20",
+          "close_vs_ma5",
+          "ret_1_lag1",
+          "ret_5",
+          "ret_20",
+          "drawdown_252",
+          "close_vs_ma200",
+          "rv_20",
+          "atr14_pct",
+          "vol_ratio_5",
+          "obv_chg_10",
+          "soxx_vs_ma200"
+        ],
+        "model_family": "random_forest",
+        "parameters": {
+          "n_estimators": 600,
+          "min_samples_leaf": 100,
+          "max_depth": 4
+        },
+        "expected_mechanism": "(철회) 3배 레버리지 ETF의 단기 과열 후 되돌림. 그러나 근거로 든 계수 부호는 공선성 상쇄일 수 있어 메커니즘 근거가 되지 않는다.",
+        "failure_modes": [
+          "모든 모델이 naive를 유의하게 넘지 못한 타깃",
+          "희소 소진 Feature가 얕은 RF에서 분기되지 않아 국면 변수 모델로 수렴",
+          "uptrend 내부에서는 모든 모델이 naive 수준"
+        ],
+        "validation_plan": "철회. 다시 시도한다면 먼저 각 소진 Feature의 비영 행 수와 그중 이벤트 수를 학습 fold별로 집계하고, uptrend 내부에서 소진 Feature를 뺀 대조와 비교하는 레짐 내부 판정이 정의된 뒤에 한다.",
+        "acceptance_criterion": {
+          "metric": "pr_auc",
+          "baseline": "rule_vol",
+          "min_delta": 0.01,
+          "require_ci_above_zero": true,
+          "max_ece": 0.05,
+          "min_years_better": 6
+        },
+        "evidence": [
+          "close_fixed__h3__down: naive 0.161, rule_vol 0.180(비유의), random_forest 0.168",
+          "uptrend 유병률 0.11에서 rule_vol 0.130, logreg_all 0.126, lightgbm 0.121",
+          "rule_vol 연도별 lift 0.8~1.2"
+        ]
+      }
+    },
+    {
+      "proposal_id": "technical-3",
+      "status": "revised",
+      "responses": [
+        {
+          "from": "quant",
+          "issue": "other: min_delta 0·CI 없음은 판별력 기준으로 무의미하고, 주장(대등+보정 개선)을 검정하지 못함",
+          "response": "수용. 비열등성으로 다시 정의한다: min_delta -0.01(점추정), max_ece 0.05(logreg_all 0.105 대비 실질 개선). BSS가 logreg_all(+0.047)보다 높은지와 차이의 90% CI 하한이 -0.03보다 높은지를 보조로 함께 보고한다."
+        },
+        {
+          "from": "quant",
+          "issue": "calibration: 과신이 class_weight 때문일 수 있음",
+          "response": "수용. Phase 3 logreg의 class_weight와 기본 C를 확인해 보고한다. 같은 class_weight에서 C만 0.05로 바꾼 logreg_all 런을 대조로 두어 규제 효과와 Feature 축소 효과를 분리한다."
+        },
+        {
+          "from": "quant",
+          "issue": "selection_bias: 폴드 평균 계수로 고른 21개 Feature",
+          "response": "수용. Feature 목록을 이 라운드에서 메커니즘 근거로 고정했다고 기록하고 Holm 보정에 포함한다."
+        },
+        {
+          "from": "regime",
+          "issue": "calibration: 선형 모델이 raw vix·atr14_pct 극단값에서 외삽해 과신, pooled ECE가 레짐 간 희석",
+          "response": "수용, 본안에 반영한다. raw vix를 범위가 제한된 vix_rank_252로 바꾸고, rv_20·rv_60(반대 부호 쌍)을 rv_ratio로 대체한다. raw vix 버전은 사전 고정 대조로 둔다. vol 분위별·추세별 ECE와 상위 decile 예측 대 실측을 보고한다."
+        },
+        {
+          "from": "regime",
+          "issue": "other: 기준이 비열등성 목적과 어긋남",
+          "response": "수용. min_delta -0.01로 바꾸고, 보정 개선(max_ece 0.05, BSS가 logreg_all보다 높음)을 주 판정으로 삼는다."
+        },
+        {
+          "from": "regime",
+          "issue": "mechanism: logreg_all 우위가 high_vol·downtrend에 몰려 있어 축소 시 그 레짐에서 손실",
+          "response": "수용. 레짐별 PR-AUC를 logreg_all과 나란히 보고해 어디서 판별력을 잃었는지 밝힌다."
+        },
+        {
+          "from": "critic",
+          "issue": "calibration: 사후 보정(Platt/isotonic)으로 같은 ECE가 나오면 Feature 축소는 의미 없음",
+          "response": "수용. 학습 fold 내부의 시간순 분할로 적합한 Platt 보정 logreg_all을 대조로 둔다. 제안 모델이 이 대조보다 ECE와 PR-AUC 모두에서 나쁘지 않을 때만 'Feature 축소가 보정에 유익하다'고 쓴다. 대조가 이기면 결론은 '사후 보정으로 충분'이다."
+        },
+        {
+          "from": "critic",
+          "issue": "sample_size: 0.509 대비 동전 던지기 판정",
+          "response": "수용. 비열등성 여유 -0.01로 바꿨다. 허용된 기준 형식으로는 CI 하한 조건을 직접 표현할 수 없으므로, 차이의 90% CI 하한이 -0.01 이상인지와 ECE 차이의 부트스트랩 구간을 함께 보고하고 해석에 쓴다."
+        },
+        {
+          "from": "critic",
+          "issue": "leakage: soxx_ret_1의 강한 음의 계수가 정렬 오류일 수 있음",
+          "response": "부분 수용. SOXL ret_1과 SOXX ret_1은 거의 3배 관계라 함께 넣으면 계수가 공선성으로 갈릴 수 있으므로 계수 부호 자체가 누수 증거는 아니다. 그래도 감사는 한다: SOXL·SOXX 날짜 정렬과 휴장일 처리를 확인하고, soxl_vs_3x_soxx_5 괴리 상위 1% 날짜를 원자료와 대조하며, soxx_ret_1을 1일 지연값으로 바꾼 반증 런을 둔다. 성능이 크게 무너지면 정렬 문제를 의심하고 결과를 보류한다."
+        },
+        {
+          "from": "critic",
+          "issue": "selection_bias: pooled 테스트 계수로 Feature 선택",
+          "response": "수용. 각 fold 학습 행 안에서만 상위 |계수| 20개를 고르는 중첩 선택 버전을 함께 돌려 차이를 보고한다."
+        },
+        {
+          "from": "critic",
+          "issue": "mechanism: 상관 Feature가 여전히 남음",
+          "response": "부분 수용. rv_20/rv_60을 rv_ratio로, vix를 vix_rank_252로 바꿔 줄였다. 남은 ret_1·intraday_ret·clv_vol_20 등에 대해서는 fold별 계수 부호 안정성과 VIF를 보고한다."
+        },
+        {
+          "from": "critic",
+          "issue": "late_signal: t+1 시가 갭으로 이미 실현된 이벤트",
+          "response": "수용. 양성 중 t+1 시가 갭만으로 임계값을 넘은 비율과, 그 행을 뺀 PR-AUC를 함께 보고한다. 갭 비율이 크면 조기경보 가치는 그만큼 낮다고 쓴다."
+        }
+      ],
+      "proposal": {
+        "id": "technical-3",
+        "role": "technical",
+        "hypothesis": "barrier_fixed h3 up에서, 상관된 Feature를 대표값(rv_ratio, vix_rank_252 등 범위가 제한된 값)으로 줄이고 C를 낮춘 로지스틱 회귀는 logreg_all 대비 PR-AUC를 0.01 이내로 유지(비열등)하면서 과신(ECE 0.105)을 0.05 이하로 줄인다. 이 개선은 logreg_all에 학습 fold 내부 Platt 보정을 붙인 대조보다 나쁘지 않아야 의미가 있다.",
+        "target": {
+          "scenario": "barrier_fixed",
+          "horizon": 3,
+          "direction": "up"
+        },
+        "features": [
+          "rsi",
+          "rsi_minus_signal",
+          "rsi_chg_1",
+          "sto_k",
+          "sto_k_minus_d",
+          "dist_e_lower",
+          "dist_e_center",
+          "e_center_slope_5",
+          "close_vs_ma5",
+          "ma5_vs_ma20",
+          "ret_1",
+          "ret_1_lag1",
+          "soxx_ret_1",
+          "soxx_ret_20",
+          "spy_ret_20",
+          "intraday_ret",
+          "clv_vol_20",
+          "atr14_pct",
+          "rv_ratio",
+          "vix_rank_252"
+        ],
+        "model_family": "logreg",
+        "parameters": {
+          "C": 0.05
+        },
+        "expected_mechanism": "상승 배리어 터치는 변동성 수준과 단기 평균회귀가 대부분을 설명한다. logreg_all의 과신은 (1) 같은 정보를 담은 상관 Feature들의 반대 부호 계수, (2) 학습에서 드문 raw vix·변동성 극단값에서의 선형 외삽, (3) 클래스 가중 설정 중 하나 이상에서 올 수 있다. 대표 Feature와 순위형 변수로 바꾸고 C를 낮추면 (1)(2)가 줄어든다. (3)은 class_weight 대조와 Platt 보정 대조로 분리한다.",
+        "failure_modes": [
+          "Feature 축소로 PR-AUC가 0.509에서 0.01 넘게 떨어질 수 있다(시장 Feature 몫, high_vol·downtrend에서 주로 손실)",
+          "과신 원인이 class_weight라면 C·Feature를 바꿔도 ECE가 0.05 아래로 내려가지 않는다",
+          "Platt 보정 logreg_all이 같은 ECE를 내면 Feature 축소의 의미가 없다",
+          "soxx_ret_1 신호가 날짜 정렬 문제로 드러나면 결과 전체를 보류해야 한다",
+          "양성 다수가 t+1 시가 갭으로 실현된 것이면 조기경보 가치는 작다",
+          "2022-2023 lift 1.3으로 최근 우위가 작다"
+        ],
+        "validation_plan": "Phase 3와 같은 walk-forward, purge h=3, 표준화는 각 fold 학습 행에서만 적합. C=0.05와 Feature 목록은 이 라운드에서 사전 고정하며, Phase 3 테스트 행을 근거로 골랐다고 명시하고 Holm 보정에 포함한다. Phase 3 logreg의 class_weight와 기본 C를 확인해 같은 class_weight를 쓴다. 대조: (a) 같은 설정에서 C만 0.05로 바꾼 logreg_all, (b) 학습 fold 내부 시간순 분할로 Platt 보정한 logreg_all, (c) raw vix·rv_20·rv_60 버전, (d) fold 학습 행 안에서 상위 |계수| 20개를 고른 중첩 선택 버전, (e) soxx_ret_1을 1일 지연값으로 바꾼 반증 런. 감사: SOXL·SOXX 날짜 정렬·휴장일 처리, soxl_vs_3x_soxx_5 괴리 상위 1% 날짜의 원자료 대조. 보고: logreg_all 대비 PR-AUC 차이와 90% 블록 부트스트랩 구간(블록 10, 재표본 1000, seed 고정; 하한이 -0.01, -0.03 위인지), 분위수 10구간 ECE와 그 차이의 구간, BSS, 상위 decile 예측 대 실측, vol 분위별·추세별 PR-AUC·ECE를 logreg_all과 나란히, fold별 계수 부호 안정성과 VIF, t+1 갭만으로 충족된 양성 비율과 그를 뺀 PR-AUC. 판정 해석: 기준 통과 + BSS가 logreg_all보다 높음 + Platt 대조보다 ECE·PR-AUC 모두 나쁘지 않음일 때만 'Feature 축소로 보정 개선'이라고 쓴다.",
+        "acceptance_criterion": {
+          "metric": "pr_auc",
+          "baseline": "logreg_all",
+          "min_delta": -0.01,
+          "require_ci_above_zero": false,
+          "max_ece": 0.05,
+          "min_years_better": null
+        },
+        "evidence": [
+          "barrier_fixed__h3__up: logreg_all 0.509(최고), random_forest 0.494, logreg_chart 0.438, naive 0.373",
+          "logreg_all ECE 0.105, BSS +0.047; random_forest ECE 0.054",
+          "logreg 계수 soxx_ret_1 -0.69, rsi_minus_signal -0.63, rsi +0.57, rv_20 -0.53, rv_60 +0.53 (상관 Feature 반대 부호)",
+          "레짐별 logreg_all: high_vol 0.598(rule_vol 0.449), downtrend 0.619(rule_vol 0.513)",
+          "알려진 한계: logreg_all 과신(상위 decile 예측 >> 관측), 상관 Feature 반대 부호 계수"
+        ]
+      }
+    }
+  ]
+}
