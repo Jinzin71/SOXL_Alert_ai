@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     p5.add_argument("--run", default=None, help="existing run id to resume")
     p5.add_argument("--stages", default="search,agents,controls,summary,report")
     p5.add_argument("--targets", default=None, help="comma-separated target ids (search stage)")
+    p6 = sub.add_parser("phase6", help="Phase 6-2..6-4: alert-rate study (development only)")
+    p6.add_argument("--no-invariance", action="store_true", help="skip the OOS-perturbation re-run")
+    p6.add_argument("--report", default=None, help="only (re)write the report of this run id")
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
     )
@@ -154,6 +157,24 @@ def main(argv: list[str] | None = None) -> int:
 
                 print(phase5_report.write(ph.dir, out))
                 print(phase5_report.log_experiment(ph.dir, PROJECT_ROOT))
+            return 0
+        if args.command == "phase6":
+            from soxl_alert.reports import phase6_report
+
+            if args.report:
+                run_dir = PROJECT_ROOT / "experiments" / "phase6" / args.report
+            else:
+                from soxl_alert.alerting.run6 import run as run6
+                from soxl_alert.features.dataset import build_dataset
+
+                run_dir = run6(
+                    PROJECT_ROOT,
+                    cfg,
+                    build_dataset(cfg),
+                    invariance=not args.no_invariance,
+                    log=lambda m: print(m, flush=True),
+                )
+            print(phase6_report.write(run_dir, out))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store
