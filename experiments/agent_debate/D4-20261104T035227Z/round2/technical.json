@@ -1,0 +1,230 @@
+{
+  "role": "technical",
+  "critiques": [
+    {
+      "proposal_id": "quant-1",
+      "issues": [
+        {
+          "category": "overfit",
+          "severity": "major",
+          "detail": "min_delta 0.005에 require_ci_above_zero=false라서, 사건 769건이 겹치는 라벨(유효 표본 약 n/3)에서는 0.005 차이가 부트스트랩 잡음보다 훨씬 작다. 통과해도 실제 개선인지 우연인지 가릴 수 없다.",
+          "requested_change": "require_ci_above_zero=true로 바꾸거나 min_delta를 0.02 이상으로 올린다. 아니면 이 후보를 'PR-AUC는 같고 보정만 좋아진다'는 비열등성 가설로 다시 쓰고(min_delta -0.01, max_ece 0.06), 판정 기준을 보정에 둔다."
+        },
+        {
+          "category": "selection_bias",
+          "severity": "major",
+          "detail": "16개 Feature를 Phase 3 계수와 gain 상위에서 골랐다. 이 순위는 같은 2014-2023 테스트 연도의 fold들을 평균해 만든 것이고, 같은 풀링 테스트 행에서 다시 판정한다. 본인도 failure_modes에 적었지만 판정 기준에는 반영되지 않았다.",
+          "requested_change": "fold마다 그 fold의 학습 구간에서만 상위 Feature를 다시 고르는 nested 선택으로 바꾼다. 아니면 같은 하이퍼파라미터로 features='all'인 대조 모델을 함께 돌려 두 결과를 나란히 보고한다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "minor",
+          "detail": "첫 fold(2014)의 학습 행은 약 830개다. min_child_samples 150, num_leaves 7이면 트리당 분기가 두세 번에 그쳐, 초기 연도에서는 사실상 국면 평균만 출력한다. 그러면 min_years_better 6의 판정이 초기 연도에서 구조적으로 불리해진다.",
+          "requested_change": "fold별 실제 리프 수와 예측값 분포를 보고한다. min_child_samples를 학습 행 수의 비율(예: 5%)로 정의하는 방안을 미리 고정해 두는 것도 검토한다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "상호작용의 근거로 든 high_vol 0.598 / downtrend 0.619는 국면별 유병률이 0.38 / 0.44로 높은 데서 나온 값이다. 국면 안에서의 lift는 전체보다 크지 않다. 그래서 '트리가 상호작용을 잡는다'는 주장을 이 수치가 뒷받침하지 못한다.",
+          "requested_change": "국면별 PR-AUC를 유병률로 나눈 lift로 비교한다. high_vol·downtrend 안에서 logreg_all 대비 lift가 개선되는지를 보조 진단으로 미리 지정한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "quant-2",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "상관 Feature를 걷어냈다고 하지만 ret_1과 soxx_ret_1(SOXL ≈ 3×SOXX), spy_ret_20과 soxx_ret_20(+0.56/-0.42로 이미 반대 부호), ret_1과 intraday_ret·range·clv_vol_20이 함께 남아 있다. 가설이 없애겠다는 반대 부호 계수 구조가 그대로다. soxx_ret_1 -0.77은 SOXL 자체 수익률과 같이 들어가서 생긴 추적오차 효과일 가능성이 크다.",
+          "requested_change": "ret_1과 soxx_ret_1 중 하나만 남기고, 추적 괴리는 soxl_vs_3x_soxx_5로 대신한다. 20일 시장 수익률도 하나만 남긴다. fold별 계수 부호의 안정성(10개 fold 중 부호가 같은 fold 수)을 보고 항목에 넣는다."
+        },
+        {
+          "category": "calibration",
+          "severity": "major",
+          "detail": "핵심 주장이 보정인데 지표는 pr_auc이고 baseline 대비 min_delta 0.0, CI 조건이 없다. 강한 수축은 예측을 기준율 쪽으로 눌러 ECE를 기계적으로 낮춘다. 유병률이 연도마다 다른 상황에서는 ECE 개선이 계수 정리가 아니라 수축에서 올 수 있다. 가설 문장('-0.005 이내가 아니라 기준선 이상')도 자기모순이다.",
+          "requested_change": "가설을 'PR-AUC 비열등(min_delta -0.01) + max_ece 0.035'로 정리한다. 보조로 Brier skill > 0과 상위 decile의 예측 대비 관측 비율을 보고하도록 고정한다."
+        },
+        {
+          "category": "leakage",
+          "severity": "minor",
+          "detail": "vix와 vix_chg_1은 VIX 종가(16:15 ET 확정)를 쓴다. 1일 타깃에서는 SOXL 16:00 종가 이후 15분의 정보가 섞일 수 있다.",
+          "requested_change": "critic-2의 대조 실험처럼 VIX 계열을 하루 지연한 버전을 함께 돌려, 성과가 크게 줄면 그 사실을 판정 보고에 명시한다."
+        },
+        {
+          "category": "selection_bias",
+          "severity": "minor",
+          "detail": "critic-2와 같은 타깃(close_fixed h1 up)이고, 둘 다 강한 정규화 logreg다. 같은 테스트 행에서 두 번 판정하면 다중비교가 늘어난다.",
+          "requested_change": "두 후보 중 하나를 사전에 주 가설로 지정하거나, 둘의 결과를 함께 보고하고 다중비교 보정(Holm 등)을 적용한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "quant-3",
+      "issues": [
+        {
+          "category": "sample_size",
+          "severity": "major",
+          "detail": "사건 159건, h=5 중첩으로 유효 표본은 약 500행이다. 초기 fold에는 학습 사건이 수십 건뿐인데 min_samples_leaf 120, max_depth 4이면 거의 상수 예측이 되어 초기 연도에서 승리가 어렵다. CI>0과 6/10 연도 조건을 함께 요구하면 검정력이 매우 낮다.",
+          "requested_change": "fold별 학습 사건 수와 실효 리프 수를 보고한다. 연도 조건 대신 최소 사건 수를 넘는 연도만 세도록 사전 정의하거나, min_years_better를 5로 낮추고 그 이유를 기록한다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "'변동성이 장기 대비 낮고 200일선 위일 때 하락 사건이 잦다'는 설명은 라벨 임계값 2σ20√h의 분모 효과다. 하락 위험을 예측하는 것과 다르다. rule_vol도 같은 축을 쓰므로, RF가 이겨도 방향 정보가 늘었다는 근거가 되지 않는다.",
+          "requested_change": "변동성 Feature만 쓴 같은 RF를 대조로 돌린다. 추세·시장 체제 Feature를 넣었을 때 그 대조보다 개선되는지를 함께 보고한다."
+        },
+        {
+          "category": "selection_bias",
+          "severity": "minor",
+          "detail": "rule_vol이 모든 ML을 이긴 타깃을 테스트 결과를 보고 골랐다. 사후 선택이라 평균회귀(승자의 저주)로 baseline 우위가 줄어들 수 있다.",
+          "requested_change": "보고서에 이 타깃이 Phase 3 결과를 보고 선택됐다는 사실을 명시한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "regime-1",
+      "issues": [
+        {
+          "category": "overfit",
+          "severity": "major",
+          "detail": "best_phase3 0.125 대비 min_delta 0.01에 CI 조건이 없다. 사건 131건(유효 약 n/3)에서 0.01은 잡음 범위다. best_phase3가 RF와 lightgbm의 동률(0.125)이라 어느 쪽과 연도별로 비교할지도 정해져 있지 않다.",
+          "requested_change": "require_ci_above_zero=true로 바꾸거나 min_delta를 0.02로 올린다. baseline 동률일 때 쓸 모델(예: 풀링 ECE가 더 낮은 RF)을 사전에 지정한다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "설명한 기제(rv_20이 눌려 있으면 임계값이 작아진다)는 라벨 구성의 분모 효과다. '급등 조기경보'로서의 정보와 구분되지 않는다. critic-1이 같은 타깃에서 바로 이것을 반증 가설로 세웠다.",
+          "requested_change": "critic-1의 변동성 전용 logreg를 공식 대조로 묶는다. 국면·추세 Feature가 그 대조 대비 PR-AUC를 얼마나 더하는지를 함께 판정 보고한다. 차트 Feature(예: sto_k, rsi_minus_signal, dist_e_lower) 한두 개를 넣은 변형도 보고해, 방향 정보가 있는지를 확인한다."
+        },
+        {
+          "category": "calibration",
+          "severity": "minor",
+          "detail": "max_ece 0.03은 Phase 3 lightgbm의 ECE 0.031과 거의 같아 통과 문턱으로서 정보가 적다. 국면별 유병률(0.09 대 0.02)이 크게 달라 풀링 ECE가 국면 혼합에 좌우된다.",
+          "requested_change": "vol 3분위별 ECE(또는 상위 decile의 예측 대비 관측)를 보고 항목으로 고정한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "regime-2",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "close_vs_ma200과 soxx_vs_ma200은 logreg_all에서 이미 반대 부호(+0.64/-0.77)였고, 둘 다 다시 들어갔다. 선형 모델은 '하락추세 × 고변동'을 표현할 수 없다고 본인이 썼는데, 그 상호작용이 rule_vol 대비 +0.02의 주요 원천이라는 것이 가설의 전제다.",
+          "requested_change": "200일선 관련 Feature는 하나(close_vs_ma200)만 남긴다. 상호작용 항을 Feature 목록에 추가할 수 없으므로, 대신 '선형으로 +0.02가 안 되면 RF 0.395와의 차이가 상호작용 때문'이라는 해석 규칙을 사전에 적는다."
+        },
+        {
+          "category": "calibration",
+          "severity": "minor",
+          "detail": "2022년처럼 하락추세가 길게 이어지면 국면별 기준율 자체가 학습 기간과 달라진다. 고정 C=0.01 logreg로 ECE 0.05를 넘을 가능성이 크고, 그 원인은 모델이 아니라 유병률 이동이다.",
+          "requested_change": "연도별 실제 유병률과 평균 예측값을 나란히 보고해, ECE 실패가 유병률 이동 때문인지 구분한다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "minor",
+          "detail": "연도별 lift가 1.0~1.6으로 작은 타깃에서 rule_vol 대비 6/10 연도 승리를 요구한다. 연도별 rule_vol PR-AUC는 브리핑에 없어 난이도를 미리 알 수 없다.",
+          "requested_change": "연도별 rule_vol PR-AUC를 먼저 계산해 보고하고, 승리를 동률(차이 0.005 이내) 제외로 셀지 사전에 정한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "regime-3",
+      "issues": [
+        {
+          "category": "overfit",
+          "severity": "major",
+          "detail": "best_phase3 0.136 대비 min_delta 0.005에 CI 조건이 없다. 사건 174건에서 본인도 '사실상 잡음'이라고 인정했으므로, 이 기준으로는 통과든 실패든 결론을 내릴 수 없다.",
+          "requested_change": "require_ci_above_zero=true로 바꾸거나 min_delta를 0.015 이상으로 올린다. 아니면 이 후보를 '하락추세 국면에서 붕괴하지 않는다'는 진단으로 다시 정의하고, 그 조건을 판정 보고의 필수 항목으로 둔다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "기제는 '추세가 꺾일 때'인데 Feature에는 장기 위치(close_vs_ma200, soxx_vs_ma200, qqq_vs_ma50, spy_vs_ma50)만 있다. 단기 추세 전환을 나타내는 Feature(ma5_vs_ma20, e_center_slope_5, close_vs_ma5, rsi_minus_signal)가 하나도 없어서 가설과 모델이 맞지 않는다.",
+          "requested_change": "ma5_vs_ma20, e_center_slope_5, close_vs_ma5 중 1-2개를 추가하거나, 기제 설명을 '장기 국면 + 변동성 압축'으로 바꾼다."
+        },
+        {
+          "category": "label",
+          "severity": "minor",
+          "detail": "핵심 진단(하락추세에서 rule_vol 0.145 유지)이 acceptance_criterion에 들어가 있지 않아, Python 판정은 풀링 PR-AUC만 보게 된다.",
+          "requested_change": "국면별 결과는 판정이 아닌 필수 보고 항목임을 명시하고, 하락추세에서 rule_vol보다 낮으면 '국면 붕괴 미해결'로 기록하는 규칙을 사전에 적는다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "critic-1",
+      "issues": [
+        {
+          "category": "other",
+          "severity": "major",
+          "detail": "주장은 '같다(동등)'인데 기준은 min_delta -0.01, CI 조건 없음이다. 사건 131건에서는 구간이 넓어 거의 항상 통과하므로, 통과를 '추가 정보가 거의 없다'는 증거로 쓸 수 없다. require_ci_above_zero=true로 바꾸면 '0보다 크다'가 되어 동등 주장과 맞지 않는다.",
+          "requested_change": "판정 보고에 차이의 90% 구간 하한이 -0.01 이상인지(비열등)와 구간 폭을 함께 적는다. 구간 폭이 0.02를 넘으면 '판정 불가'로 기록하는 규칙을 사전에 정한다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "best_phase3(트리, 모든 Feature)와 비교하면 모델 용량과 Feature 집합이 동시에 바뀐다. 차이가 나도 원인이 가격·추세 정보인지 비선형 용량인지 분리되지 않는다.",
+          "requested_change": "같은 C=0.05 logreg에 차트·가격 Feature(rsi, rsi_minus_signal, sto_k_minus_d, dist_e_center, ret_5, ma5_vs_ma20)를 더한 nested 모델을 보조로 돌려, 방향 정보의 증분을 직접 측정한다."
+        },
+        {
+          "category": "label",
+          "severity": "minor",
+          "detail": "대조 (b)의 sigma60 라벨은 허용된 네 시나리오에 없어 acceptance_criterion으로 판정할 수 없다.",
+          "requested_change": "(b)는 보조 진단임을 명시하고, 결과가 판정에 영향을 주지 않는다고 적는다."
+        },
+        {
+          "category": "reproducibility",
+          "severity": "minor",
+          "detail": "best_phase3가 RF와 lightgbm의 동률(0.125)이라 baseline이 모호하다.",
+          "requested_change": "동률일 때 쓸 모델을 사전에 고정한다(예: RF)."
+        }
+      ]
+    },
+    {
+      "proposal_id": "critic-2",
+      "issues": [
+        {
+          "category": "leakage",
+          "severity": "major",
+          "detail": "features='all'에 vix, vix_chg_1, vix_chg_5, vix_rank_252가 들어 있다. VIX 종가는 16:15 ET에 확정되므로, h=1 타깃에서 SOXL 16:00 종가 이후 정보가 섞일 수 있다. 제안된 대조 (a)는 보고만 하고 판정과 연결되지 않았다.",
+          "requested_change": "대조 (a)를 판정 조건으로 올린다. VIX 계열을 하루 지연한 모델이 rule_vol 대비 +0.04를 유지해야 통과로 보고, 지연 전후의 차이를 함께 보고한다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "soxx_ret_1 -0.77은 SOXL ret_1·ret_1_lag1과 함께 들어가서 생긴 추적오차(종가 시각·종가 경매 불일치) 효과일 수 있다. C=0.01이어도 'all'에는 이런 공선 쌍이 그대로 남는다.",
+          "requested_change": "ret_1과 soxx_ret_1을 soxl_vs_3x_soxx_5로 바꾼 변형을 보조로 돌려, 우위가 추적 괴리에서 오는지 확인한다."
+        },
+        {
+          "category": "selection_bias",
+          "severity": "minor",
+          "detail": "quant-2와 같은 타깃·같은 모델 계열이라 같은 테스트 행을 두 번 판정한다. logreg_all이 이미 rule_vol보다 +0.087이라 +0.04는 거의 확실히 통과하고, 실질적인 판정은 max_ece 0.035 하나다.",
+          "requested_change": "가설 문장에 실질 검정이 보정(ECE)임을 명시하고, quant-2와 함께 다중비교 보정을 적용한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "critic-3",
+      "issues": [
+        {
+          "category": "leakage",
+          "severity": "major",
+          "detail": "다음 날 저가 -5% 터치는 장 마감 후 뉴스와 갭에 크게 좌우된다. 'all'의 VIX 계열(16:15 확정)은 h=1에서 마감 후 15분 정보를 담을 수 있다. 제안된 대조 (b)는 미래 이동을 보는 것이지, 현재 정렬의 미세한 누수를 확인하는 검사가 아니다.",
+          "requested_change": "critic-2처럼 VIX 계열을 하루 지연한 변형을 추가하고, 그 변형에서도 rule_vol 대비 +0.02와 CI>0이 유지되는지를 판정 보고에 넣는다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "minor",
+          "detail": "첫 fold 학습 행은 약 830개다. min_samples_leaf 100, max_depth 6이면 초기 연도의 트리는 얕은 국면 분할에 가깝다. 이렇게 되면 2014-2016 승리가 모델 용량 부족 때문에 줄어들 수 있다.",
+          "requested_change": "fold별 학습 행 수와 평균 리프 수를 보고한다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "high_vol 국면 안에서는 이미 rule_vol = logreg_all이다. 풀링 우위는 국면 식별일 가능성이 크고, 이 경우 연도별 승리와 국면 내 우위가 함께 사라진다.",
+          "requested_change": "대조 (d)의 high_vol 국면 PR-AUC를 rule_vol 대비 필수 보고 항목으로 고정하고, 국면 내 우위가 없으면 '국면 식별 효과'로 해석한다는 규칙을 사전에 적는다."
+        }
+      ]
+    }
+  ]
+}

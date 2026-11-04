@@ -97,6 +97,86 @@
         "duration_ms": 69445
       },
       "delivery": "prompt file read by the sub-agent (Read tool only); reply taken from its hand-back message with the harness indentation removed"
+    },
+    {
+      "round": 2,
+      "role": "technical",
+      "prompt_sha256": "0b519e71fb6f075ae2ea09d91ea344c891db1b2bb0ea767c3a889a34a391cc03",
+      "reply_sha256": "13803c6d40237e692c75de59eb16df46835500796a12da10ccfe2c9cd0966e65",
+      "raw_file": "raw/round2_technical.txt",
+      "parsed": true,
+      "validation_errors": [],
+      "agent_type": "general-purpose",
+      "agent_id": "a777011e46ba619c1",
+      "model": "claude-opus-5-5 (inherited from session)",
+      "started": "2026-11-04T06:15:55Z",
+      "finished": "2026-11-04T06:21:32Z (recorded)",
+      "usage": {
+        "subagent_tokens": 242484,
+        "tool_uses": 3,
+        "duration_ms": 118319
+      },
+      "delivery": "prompt file read by the sub-agent (Read tool only); reply taken from its hand-back message with the harness indentation removed"
+    },
+    {
+      "round": 2,
+      "role": "quant",
+      "prompt_sha256": "f01d1d87ce6a5b42b4ea8436223b18e5d63dedd0e96c0579f7f32ae3f3f2851b",
+      "reply_sha256": "6c9bf53c8f55133245c3ae615eb6aec650ba95d8177ce8d910dd090e421c3d2d",
+      "raw_file": "raw/round2_quant.txt",
+      "parsed": true,
+      "validation_errors": [],
+      "agent_type": "general-purpose",
+      "agent_id": "a58c26912ecd2c2bd",
+      "model": "claude-opus-5-5 (inherited from session)",
+      "started": "2026-11-04T06:15:55Z",
+      "finished": "2026-11-04T06:21:32Z (recorded)",
+      "usage": {
+        "subagent_tokens": 243302,
+        "tool_uses": 3,
+        "duration_ms": 120725
+      },
+      "delivery": "prompt file read by the sub-agent (Read tool only); reply taken from its hand-back message with the harness indentation removed"
+    },
+    {
+      "round": 2,
+      "role": "regime",
+      "prompt_sha256": "da134114b56577edda3ff824a5b4c0be68a801d232c542c63d0db496d97a4a03",
+      "reply_sha256": "7c05581bdaede6322d3790d8ce7c2fa9133af7f0d9b03885cf5b59d638703155",
+      "raw_file": "raw/round2_regime.txt",
+      "parsed": true,
+      "validation_errors": [],
+      "agent_type": "general-purpose",
+      "agent_id": "a43b66146ddfba425",
+      "model": "claude-opus-5-5 (inherited from session)",
+      "started": "2026-11-04T06:15:55Z",
+      "finished": "2026-11-04T06:21:32Z (recorded)",
+      "usage": {
+        "subagent_tokens": 241544,
+        "tool_uses": 3,
+        "duration_ms": 107379
+      },
+      "delivery": "prompt file read by the sub-agent (Read tool only); reply taken from its hand-back message with the harness indentation removed"
+    },
+    {
+      "round": 2,
+      "role": "critic",
+      "prompt_sha256": "ec30b0a113dfac6cec3e8cfb30175887417bb098a0c14bfb9d45afbd8d0dbfad",
+      "reply_sha256": "e70476ca8e7f91450c5a5823e8a7712dab1add786c24e6da69d9016aa9f725ba",
+      "raw_file": "raw/round2_critic.txt",
+      "parsed": true,
+      "validation_errors": [],
+      "agent_type": "general-purpose",
+      "agent_id": "a259ec5d831dbca8b",
+      "model": "claude-opus-5-5 (inherited from session)",
+      "started": "2026-11-04T06:15:55Z",
+      "finished": "2026-11-04T06:21:32Z (recorded)",
+      "usage": {
+        "subagent_tokens": 248826,
+        "tool_uses": 3,
+        "duration_ms": 172747
+      },
+      "delivery": "prompt file read by the sub-agent (Read tool only); reply taken from its hand-back message with the harness indentation removed"
     }
   ],
   "incidents": [

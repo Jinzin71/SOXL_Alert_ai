@@ -1,0 +1,218 @@
+{
+  "role": "regime",
+  "critiques": [
+    {
+      "proposal_id": "technical-1",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "barrier_vol h3 up의 유병률은 low_vol 0.09, mid_vol 0.05, high_vol 0.02로 변동성 레짐에 따라 4배 넘게 달라진다. pooled PR-AUC의 상당 부분은 '지금 저변동 레짐인가'를 맞히는 데서 나온다(분모 효과). 이 Feature 집합에도 rv_20·rv_ratio·rv_20_rank_252·atr14_pct가 들어 있다. 그래서 best_phase3를 넘더라도 '차트 반전 + 거래량' 메커니즘이 기여했다는 증거가 되지 않는다.",
+          "requested_change": "vol 3분위별 PR-AUC(각 분위의 유병률·naive와 함께)를 보고한다. 특히 low_vol 분위 안에서 차트·거래량 Feature가 있는 모델이 변동성 Feature만 쓴 같은 LightGBM(대조)보다 나은지 보인다. 메커니즘 주장은 레짐 내부 차이로만 판정한다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "major",
+          "detail": "이벤트는 131건, 유효 표본은 약 n/3이다. high_vol 분위에는 이벤트가 사실상 10여 건뿐이다. min_delta 0.005에 CI를 요구하지 않으면 잡음만으로 통과할 수 있다. min_years_better 6도 연도마다 이벤트 수와 레짐 구성이 크게 달라(2022년 같은 고변동 하락 연도는 이벤트가 적다) 판정이 레짐 구성에 좌우된다.",
+          "requested_change": "require_ci_above_zero를 true로 하거나, min_delta를 0.01 이상으로 올린다. 연도별 결과에는 그 해의 레짐 구성(vol 분위 비중)과 이벤트 수를 함께 적는다."
+        },
+        {
+          "category": "calibration",
+          "severity": "minor",
+          "detail": "pooled ECE 0.03은 저변동 레짐의 높은 확률과 고변동 레짐의 낮은 확률이 섞여 상쇄될 수 있다.",
+          "requested_change": "vol 분위별 신뢰도 표(예측 평균 대 실측)를 함께 보고한다."
+        },
+        {
+          "category": "selection_bias",
+          "severity": "minor",
+          "detail": "Feature를 Phase 3 pooled 테스트 행의 계수·gain에서 골랐다.",
+          "requested_change": "결과에 '테스트 행에서 고른 Feature'라고 적고, 같은 파라미터의 features=all 대조를 반드시 함께 낸다(계획에 있는 대조를 판정에도 쓴다)."
+        }
+      ]
+    },
+    {
+      "proposal_id": "technical-2",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "과열 소진 Feature(rsi_ob_days, above_e_upper_days, bear_div_20, sto_ob_days)는 주로 uptrend·저변동 구간에서 켜진다. 그런데 close_fixed h3 down의 유병률은 uptrend 0.11로 downtrend 0.21의 절반이다. uptrend 안에서는 rule_vol 0.130, logreg_all 0.126, lightgbm 0.121로 모두 naive에 가깝다. pooled 이벤트는 downtrend·high_vol 행이 지배하므로, pooled에서 이겨도 그 이득은 소진 패턴이 아니라 하락 추세·고변동 식별에서 왔을 가능성이 크다.",
+          "requested_change": "추세(uptrend/downtrend)별, vol 분위별 PR-AUC를 각 레짐의 유병률과 함께 보고한다. 소진 가설은 uptrend 안에서 '소진 Feature를 뺀 대조 RF'보다 나은지로 판정한다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "major",
+          "detail": "rsi_ob_days·above_e_upper_days·bear_div_20은 0이 아닌 행이 드물다. min_samples_leaf 100, max_depth 4인 RF에서는 이런 분기가 거의 만들어지지 않는다. 결국 rv_20·drawdown_252 같은 레짐 변수만 쓰는 모델이 되어 rule_vol과 같아질 위험이 크다.",
+          "requested_change": "각 소진 Feature가 0이 아닌 행 수와 그중 이벤트 수를 fold별로 먼저 보고한다. 계획한 레짐 Feature 전용 대조 RF와의 차이를 판정 보조지표로 명시한다."
+        },
+        {
+          "category": "other",
+          "severity": "minor",
+          "detail": "기준선 rule_vol(0.180)도 naive보다 유의하지 않다. rule_vol을 넘는 것만으로는 신호가 있다고 말할 수 없다.",
+          "requested_change": "naive 대비 CI도 함께 보고하고, 둘 다 넘을 때만 '신호 존재'로 해석한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "technical-3",
+      "issues": [
+        {
+          "category": "calibration",
+          "severity": "major",
+          "detail": "logreg_all의 과신은 레짐에 따라 다르게 나타날 가능성이 크다. barrier_fixed h3 up의 유병률은 high_vol 0.38, low_vol 0.24로 다르다. 선형 모델은 raw vix·atr14_pct가 극단인 고변동 구간(학습에서 드문 값)에서 확률을 외삽해 과신한다. pooled ECE 0.06은 고변동 분위의 큰 과신을 저변동 분위가 희석한 결과일 수 있다.",
+          "requested_change": "vol 분위별·추세별 ECE와 상위 decile 예측 대 실측을 보고한다. 외삽을 줄이도록 raw vix 대신(또는 함께) 범위가 제한된 vix_rank_252·rv_20_rank_252를 넣은 변형을 사전 고정 대조로 둔다."
+        },
+        {
+          "category": "other",
+          "severity": "major",
+          "detail": "가설은 '판별력을 유지하면서 보정 개선'인데, min_delta 0.0과 CI 미요구는 logreg_all의 점추정 이상을 요구한다. 그 결과 본래 목적(비열등성)과 기준이 어긋난다. 실패 모드에서 0.48~0.49로 떨어질 수 있다고 스스로 예상하므로, 결과가 우연한 점추정에 좌우된다.",
+          "requested_change": "min_delta를 -0.01(비열등성 여유)로 바꾸고, 보정 개선을 주 판정으로 삼는다(max_ece와 함께 BSS가 logreg_all보다 높을 것)."
+        },
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "logreg_all의 우위는 high_vol(0.598 대 rule_vol 0.449)과 downtrend(0.619 대 0.513)에 몰려 있다. Feature를 줄이면 이 레짐에서 성능이 주로 줄 것이다.",
+          "requested_change": "레짐별 PR-AUC를 logreg_all과 나란히 보고해 어느 레짐에서 판별력을 잃었는지 밝힌다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "quant-1",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "'변동성×추세 상호작용을 잡는다'는 주장의 근거로 든 high_vol 0.598·downtrend 0.619는 logreg_all의 값이다. 같은 레짐에서 기본 lightgbm은 0.535·0.551로 오히려 약하다. 즉 이 타깃의 레짐 내부 순위는 선형 모델이 이미 더 잘 잡는다. 얕은 트리가 상호작용으로 이긴다는 근거가 없다.",
+          "requested_change": "레짐별(vol 분위, 추세) PR-AUC를 logreg_all·기본 lightgbm과 함께 보고하고, 이득이 어느 레짐에서 났는지 명시한다. 상호작용 주장은 high_vol∩downtrend 같은 교차 셀의 결과로만 판정한다(표본이 작으면 그 사실을 적는다)."
+        },
+        {
+          "category": "selection_bias",
+          "severity": "major",
+          "detail": "16개 Feature는 Phase 3 pooled 테스트 행의 gain·계수 상위에서 골랐다. 같은 행으로 다시 평가하므로 낙관 편향이 있다. 레짐 구성이 연도마다 다르니, 고변동 연도(2020·2022)에 중요했던 Feature가 다른 연도에서는 쓸모없을 수 있다.",
+          "requested_change": "각 fold의 학습 행에서만 계산한 중요도로 Feature를 고르는 중첩 선택 변형을 대조로 두거나, 결과에 선택 편향을 명시하고 features=all 같은 파라미터 대조를 함께 낸다."
+        },
+        {
+          "category": "late_signal",
+          "severity": "minor",
+          "detail": "vix 종가(16:15)와 SOXL 종가(16:00)의 시각 차이가 있다. barrier h3에서는 영향이 작겠지만 vix가 gain 1위다.",
+          "requested_change": "vix·vix_rank_252를 하루 지연시킨 대조를 함께 보고한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "quant-2",
+      "issues": [
+        {
+          "category": "other",
+          "severity": "major",
+          "detail": "가설은 '보정 개선, PR-AUC 개선은 기대하지 않음'인데 기준은 logreg_all 점추정 이상(min_delta 0.0)이다. 스스로 예상한 결과(0.309 미만)면 보정이 좋아져도 기각된다. 가설과 판정이 맞지 않는다.",
+          "requested_change": "min_delta를 -0.01로 바꾸어 비열등성을 판정하고, max_ece 0.035와 BSS 개선(logreg_all +0.006보다 높음)을 주 판정으로 둔다."
+        },
+        {
+          "category": "calibration",
+          "severity": "major",
+          "detail": "close_fixed h1 up의 유병률은 high_vol 0.20, downtrend 0.22, uptrend 0.13으로 다르다. logreg_all의 과신은 고변동·하락 구간 상위 decile에서 주로 생길 가능성이 크다. pooled ECE가 0.035를 넘지 않아도 고변동 레짐 안의 과신은 남을 수 있다.",
+          "requested_change": "vol 분위별·추세별 ECE와 상위 decile 예측 대 실측을 보고한다."
+        },
+        {
+          "category": "leakage",
+          "severity": "minor",
+          "detail": "h1 타깃에서 vix·vix_chg_1은 16:15 확정이라 SOXL 종가보다 15분 늦다. 성과가 조금 부풀려질 수 있다.",
+          "requested_change": "vix·vix_chg_1을 하루 지연시킨 대조를 함께 보고한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "quant-3",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "barrier_vol h5 down의 레짐 표에서 rule_vol은 downtrend(0.131 대 logreg 0.096, lightgbm 0.106), mid_vol(0.125), low_vol(0.092)에서 ML보다 낫다. ML이 이기는 곳은 유병률 0.04인 high_vol(lightgbm 0.095 대 0.057)뿐이다. 깊이 4인 RF가 같은 변동성 Feature로 rule_vol을 0.01 넘으려면 이득이 high_vol 소수 이벤트에서 나와야 하므로 매우 불안정하다. 추세 축(close_vs_ma200 등)을 더해도 downtrend에서 rule_vol을 넘는다는 근거는 없다.",
+          "requested_change": "레짐별 PR-AUC를 rule_vol과 나란히 보고하고, 이득이 어느 레짐에서 나왔는지 명시한다. 이득이 high_vol에만 있으면 '레짐 의존 우위'로 기록하고 일반 우위로 해석하지 않는다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "major",
+          "detail": "이벤트 159건에 h=5라 유효 이벤트는 약 32건이다. 연도당 이벤트는 10~20건이고 그해 레짐 구성에 따라 크게 달라진다. min_years_better 6과 CI 요구, delta 0.01을 함께 걸면 효과가 있어도 거의 통과할 수 없다(검정력 부족).",
+          "requested_change": "사전 검정력 메모(이 delta를 검출할 수 있는지)를 남기고, 실패 시 '효과 없음'이 아니라 '판정 불가'로 기록한다. 블록 길이는 2h 이상으로 한다."
+        },
+        {
+          "category": "label",
+          "severity": "minor",
+          "detail": "vol 라벨은 임계값이 sigma20에 비례한다. 이 Feature 집합(rv_20, rv_ratio, rv_20_rank_252)은 임계값 자체를 예측하는 분모 효과를 직접 담는다.",
+          "requested_change": "critic-1의 sigma60 민감도 라벨 대조를 이 후보에도 적용해, 우위가 분모 효과인지 확인한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "critic-1",
+      "issues": [
+        {
+          "category": "other",
+          "severity": "major",
+          "detail": "'best_phase3와 같다'는 동등성 주장인데 기준은 CI 없이 점추정 차이 -0.01 이상이다. 이벤트 131건에서는 점추정이 -0.01 안에 들어와도 실제 차이가 -0.03일 수 있다. 통과해도 'ML 추가 정보 없음'의 증거가 약하다.",
+          "requested_change": "판정 외 보고로 차이의 90% 블록 부트스트랩 구간 전체를 내고, 하한이 -0.02보다 높을 때만 '동등'으로 해석한다고 사전에 적는다."
+        },
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "분모 효과 검증 설계(sigma60 라벨, 레짐별 PR-AUC)는 레짐 관점에서 타당하다. 다만 vol 분위 자체가 rv_20 순위로 정의되어 Feature와 겹친다. 분위 내부에서는 rv 계열의 변동 폭이 작아져 vol 전용 모델이 naive로 떨어지는 것이 당연하다.",
+          "requested_change": "분위 내부 결과를 '변동성 정보가 소진된 뒤 남는 순위 정보'로 해석하고, 같은 분위 안에서 best_phase3와 vol 전용 모델의 차이를 보고한다. 그 차이가 가격·추세 Feature의 순수 기여다."
+        },
+        {
+          "category": "calibration",
+          "severity": "minor",
+          "detail": "raw vix는 고변동 연도에 학습 범위를 벗어나 선형 외삽이 생긴다. 유병률이 낮은 high_vol(0.02)에서 과대예측이 생길 수 있다.",
+          "requested_change": "vol 분위별 신뢰도 표를 보고한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "critic-2",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "minor",
+          "detail": "레짐 표는 이 가설을 지지한다. logreg_all이 low_vol(0.253 대 0.193), mid_vol(0.293 대 0.205), high_vol(0.366 대 0.249), uptrend(0.276 대 0.182), downtrend(0.367 대 0.278) 모든 레짐에서 rule_vol보다 높다. 따라서 우위가 레짐 식별만은 아니다. 다만 C=0.01로 강하게 수축하면 레짐 내부 순위 정보부터 잃고 레짐 식별만 남을 수 있다.",
+          "requested_change": "계획한 레짐 내부 PR-AUC 대조를 판정 보조지표로 명시한다. 모든 레짐에서 rule_vol보다 높아야 '견고'로 해석한다."
+        },
+        {
+          "category": "sample_size",
+          "severity": "minor",
+          "detail": "min_years_better 8은 연도별 레짐 구성의 영향을 받는다. 2022처럼 고변동 하락 연도는 유병률이 높아 rule_vol 자체가 강해진다(lift 1.3).",
+          "requested_change": "연도별 결과에 그해 vol 분위·추세 비중과 이벤트 수를 함께 적어, 실패가 모델 때문인지 레짐 구성 때문인지 구분한다."
+        },
+        {
+          "category": "calibration",
+          "severity": "minor",
+          "detail": "pooled ECE 0.035는 고변동 레짐 상위 decile의 과신을 가릴 수 있다.",
+          "requested_change": "레짐별 ECE를 함께 보고한다."
+        }
+      ]
+    },
+    {
+      "proposal_id": "critic-3",
+      "issues": [
+        {
+          "category": "mechanism",
+          "severity": "major",
+          "detail": "레짐 표에서 barrier_fixed h1 down의 ML 이득은 mid_vol(logreg 0.354 대 rule_vol 0.273)과 low_vol(0.307 대 0.277)에 있다. high_vol에서는 rule_vol 0.429 = logreg 0.429 > lightgbm 0.409로 이득이 없다. 2022-2023의 lift 저하(1.0/1.1)는 모델 붕괴라기보다 그해 고변동 비중이 커서 생긴 것일 수 있다. 그렇다면 min_years_better 7 실패는 레짐 구성에 대한 판정이 되고, 과적합 판정이 아니게 된다.",
+          "requested_change": "연도×vol 분위 PR-AUC 표를 보고하고, 연도별 실패를 레짐 구성으로 설명할 수 있는지 확인한다. 과적합 여부는 레짐 내부(low/mid vol) 이득이 얕은 RF에서도 유지되는지로 판정한다."
+        },
+        {
+          "category": "label",
+          "severity": "minor",
+          "detail": "barrier h1 down은 다음 날 시가 갭 하락만으로도 터치된다. 갭은 야간 외생 충격(아시아 반도체, 실적)에 좌우되며 고변동 레짐에서 잦다.",
+          "requested_change": "시가 갭으로 터치한 이벤트와 장중 터치 이벤트의 비율을 레짐별로 보고한다."
+        },
+        {
+          "category": "leakage",
+          "severity": "minor",
+          "detail": "누수 대조 설계는 적절하다. 다만 vix(16:15 확정)를 쓰는 'all' Feature는 h1 타깃에서 영향을 받을 수 있다.",
+          "requested_change": "vix 계열을 하루 지연시킨 대조를 함께 보고한다."
+        }
+      ]
+    }
+  ]
+}
