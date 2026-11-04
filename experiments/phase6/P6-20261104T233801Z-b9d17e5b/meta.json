@@ -1,0 +1,62 @@
+{
+ "run_id": "P6-20261104T233801Z-b9d17e5b",
+ "created_utc": "2026-11-04T23:38:01+00:00",
+ "git_commit": "b51bd9fe35e2037ee3c7a723b9c7f00e9543616d",
+ "config_sha256": "b9d17e5bcb6a8505c5020a7a7d143b4a1e4a2edccbf6bf0426d3549f40f01b57",
+ "phase6_config": {
+  "phase5_run": "P5-20261104T124536Z-07ec318b",
+  "primary": "T7",
+  "secondary": "T8",
+  "alert_rates": [
+   0.05,
+   0.1,
+   0.15
+  ],
+  "rate_rule": {
+   "min_precision_lift": 2.0,
+   "ci_above_base_rate": true,
+   "min_years_above_base": 6,
+   "min_regime_events": 30
+  },
+  "tiers": {
+   "high_alert": 0.5,
+   "warning": 1.0,
+   "watch": 2.0
+  },
+  "t8_gate": {
+   "min_precision_lift": 1.5,
+   "ci_above_base_rate": true,
+   "min_years_above_base": 6,
+   "beats_vol_rank_ci": true
+  },
+  "freeze": {
+   "inner_years": [
+    2021,
+    2022,
+    2023
+   ],
+   "seed": 20261105
+  },
+  "abstain": {
+   "max_stale_sessions": 0,
+   "support_quantiles": [
+    0.005,
+    0.995
+   ],
+   "max_out_of_support": 5
+  },
+  "degraded_ece": 0.05,
+  "fingerprint_dates": 50,
+  "bootstrap_reps": 2000,
+  "bootstrap_block": 20,
+  "bootstrap_seed": 20261105,
+  "bonferroni_m": 6,
+  "episodes": {
+   "primary": "dedup",
+   "split_at_fold": true,
+   "abstain_breaks": true
+  }
+ },
+ "final_oos_start": "2024-01-02",
+ "oos_evaluated": false
+}

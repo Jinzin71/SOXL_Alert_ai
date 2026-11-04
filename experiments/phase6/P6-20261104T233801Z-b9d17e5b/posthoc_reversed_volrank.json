@@ -1,0 +1,240 @@
+{
+ "T7": {
+  "0.05": {
+   "low_vol_day": {
+    "days": 2002,
+    "events": 239,
+    "base_rate": 0.11938061938061938,
+    "alert_rate": 0.07442557442557443,
+    "alert_days": 149,
+    "precision": 0.26174496644295303,
+    "recall": 0.16317991631799164,
+    "f1": 0.20103092783505155,
+    "tiers": {
+     "WATCH": {
+      "days": 115,
+      "precision": 0.2782608695652174
+     },
+     "WARNING": {
+      "days": 55,
+      "precision": 0.2
+     },
+     "HIGH ALERT": {
+      "days": 94,
+      "precision": 0.2978723404255319
+     }
+    },
+    "lead_mean": 2.282051282051282,
+    "after_alert_max_up_median": 0.05108369790727885,
+    "after_alert_max_down_median": -0.04201620316263455
+   },
+   "low_vol_precision_ci": {
+    "lo": 0.16911246893123447,
+    "hi": 0.35940625,
+    "lo_bonferroni": 0.13346445862676054
+   },
+   "model_minus_low_vol_ci": {
+    "lo": -0.061121472775790615,
+    "hi": 0.21431108354944184,
+    "lo_bonferroni": -0.13802876984126985
+   }
+  },
+  "0.1": {
+   "low_vol_day": {
+    "days": 2002,
+    "events": 239,
+    "base_rate": 0.11938061938061938,
+    "alert_rate": 0.13186813186813187,
+    "alert_days": 264,
+    "precision": 0.2689393939393939,
+    "recall": 0.29707112970711297,
+    "f1": 0.2823061630218688,
+    "tiers": {
+     "WATCH": {
+      "days": 232,
+      "precision": 0.125
+     },
+     "WARNING": {
+      "days": 115,
+      "precision": 0.2782608695652174
+     },
+     "HIGH ALERT": {
+      "days": 149,
+      "precision": 0.26174496644295303
+     }
+    },
+    "lead_mean": 2.2253521126760565,
+    "after_alert_max_up_median": 0.05362138472851141,
+    "after_alert_max_down_median": -0.040689641760059736
+   },
+   "low_vol_precision_ci": {
+    "lo": 0.19927094379639448,
+    "hi": 0.34260582010582014,
+    "lo_bonferroni": 0.16773879408418657
+   },
+   "model_minus_low_vol_ci": {
+    "lo": -0.04718214379183393,
+    "hi": 0.0999307714192464,
+    "lo_bonferroni": -0.0953493917736026
+   }
+  },
+  "0.15": {
+   "low_vol_day": {
+    "days": 2002,
+    "events": 239,
+    "base_rate": 0.11938061938061938,
+    "alert_rate": 0.1958041958041958,
+    "alert_days": 392,
+    "precision": 0.23469387755102042,
+    "recall": 0.38493723849372385,
+    "f1": 0.29160063391442154,
+    "tiers": {
+     "WATCH": {
+      "days": 317,
+      "precision": 0.11356466876971609
+     },
+     "WARNING": {
+      "days": 188,
+      "precision": 0.1702127659574468
+     },
+     "HIGH ALERT": {
+      "days": 204,
+      "precision": 0.29411764705882354
+     }
+    },
+    "lead_mean": 2.2717391304347827,
+    "after_alert_max_up_median": 0.04923451221521247,
+    "after_alert_max_down_median": -0.04507352805161757
+   },
+   "low_vol_precision_ci": {
+    "lo": 0.1766297972180325,
+    "hi": 0.28432676261994155,
+    "lo_bonferroni": 0.14950515052209967
+   },
+   "model_minus_low_vol_ci": {
+    "lo": 0.001983102178468757,
+    "hi": 0.09959865496278021,
+    "lo_bonferroni": -0.02188745047428984
+   }
+  }
+ },
+ "T8": {
+  "0.05": {
+   "low_vol_day": {
+    "days": 2002,
+    "events": 635,
+    "base_rate": 0.31718281718281716,
+    "alert_rate": 0.07392607392607392,
+    "alert_days": 148,
+    "precision": 0.2905405405405405,
+    "recall": 0.06771653543307087,
+    "f1": 0.10983397190293742,
+    "tiers": {
+     "WATCH": {
+      "days": 115,
+      "precision": 0.24347826086956523
+     },
+     "WARNING": {
+      "days": 54,
+      "precision": 0.2222222222222222
+     },
+     "HIGH ALERT": {
+      "days": 94,
+      "precision": 0.32978723404255317
+     }
+    },
+    "lead_mean": 1.0,
+    "after_alert_max_up_median": 0.02475023568427881,
+    "after_alert_max_down_median": -0.022654697988107653
+   },
+   "low_vol_precision_ci": {
+    "lo": 0.2247130925914799,
+    "hi": 0.3589868060741847,
+    "lo_bonferroni": 0.194748816891154
+   },
+   "model_minus_low_vol_ci": {
+    "lo": 0.11413326840065335,
+    "hi": 0.33872059670380006,
+    "lo_bonferroni": 0.06294550779280919
+   }
+  },
+  "0.1": {
+   "low_vol_day": {
+    "days": 2002,
+    "events": 635,
+    "base_rate": 0.31718281718281716,
+    "alert_rate": 0.13136863136863136,
+    "alert_days": 263,
+    "precision": 0.26996197718631176,
+    "recall": 0.11181102362204724,
+    "f1": 0.15812917594654788,
+    "tiers": {
+     "WATCH": {
+      "days": 233,
+      "precision": 0.22746781115879827
+     },
+     "WARNING": {
+      "days": 115,
+      "precision": 0.24347826086956523
+     },
+     "HIGH ALERT": {
+      "days": 148,
+      "precision": 0.2905405405405405
+     }
+    },
+    "lead_mean": 1.0,
+    "after_alert_max_up_median": 0.023360899230014942,
+    "after_alert_max_down_median": -0.021729407378076382
+   },
+   "low_vol_precision_ci": {
+    "lo": 0.21553420691009031,
+    "hi": 0.3226842725398228,
+    "lo_bonferroni": 0.19200410425657952
+   },
+   "model_minus_low_vol_ci": {
+    "lo": 0.16261080401415912,
+    "hi": 0.33353530037260337,
+    "lo_bonferroni": 0.12269228828141646
+   }
+  },
+  "0.15": {
+   "low_vol_day": {
+    "days": 2002,
+    "events": 635,
+    "base_rate": 0.31718281718281716,
+    "alert_rate": 0.1958041958041958,
+    "alert_days": 392,
+    "precision": 0.2576530612244898,
+    "recall": 0.15905511811023623,
+    "f1": 0.19668938656280427,
+    "tiers": {
+     "WATCH": {
+      "days": 316,
+      "precision": 0.20569620253164558
+     },
+     "WARNING": {
+      "days": 188,
+      "precision": 0.22872340425531915
+     },
+     "HIGH ALERT": {
+      "days": 204,
+      "precision": 0.28431372549019607
+     }
+    },
+    "lead_mean": 1.0,
+    "after_alert_max_up_median": 0.022761320310645705,
+    "after_alert_max_down_median": -0.023187406009751665
+   },
+   "low_vol_precision_ci": {
+    "lo": 0.2109598418010344,
+    "hi": 0.3065015479876161,
+    "lo_bonferroni": 0.18936602623122972
+   },
+   "model_minus_low_vol_ci": {
+    "lo": 0.16435533713049272,
+    "hi": 0.3090420633038749,
+    "lo_bonferroni": 0.12922785845230444
+   }
+  }
+ }
+}

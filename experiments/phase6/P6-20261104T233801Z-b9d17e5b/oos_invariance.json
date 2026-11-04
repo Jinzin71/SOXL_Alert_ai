@@ -1,0 +1,14 @@
+{
+ "study_sha256": "17f36c96f36e92da5c871e2e5cf28c9cba5f060ff8f3acb211b512ec60d527d9",
+ "perturbed_study_sha256": "17f36c96f36e92da5c871e2e5cf28c9cba5f060ff8f3acb211b512ec60d527d9",
+ "pipeline": {
+  "dev_rows": 3336,
+  "features_equal": true,
+  "labels_equal": true,
+  "features_sha256": [
+   "9cce55fe6f87b0a9efbf516a6b3f867d049e14788eb1274909a70986e71c1606",
+   "9cce55fe6f87b0a9efbf516a6b3f867d049e14788eb1274909a70986e71c1606"
+  ]
+ },
+ "study_identical": true
+}
