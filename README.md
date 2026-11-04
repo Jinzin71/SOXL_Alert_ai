@@ -4,9 +4,10 @@ SOXL 일봉 OHLCV와 보조지표로 급등·급락 가능성을 조기에 탐�
 경보는 확률적 추정이며 매매 지시가 아니다. **주문·계좌 연동 기능은 없고 만들지 않는다.**
 
 - 마스터 계획서: [`docs/SOXL_AI_Alert_ClaudeCode_Plan.md`](docs/SOXL_AI_Alert_ClaudeCode_Plan.md)
-- 진행 상황: [`docs/PROGRESS.md`](docs/PROGRESS.md) — 현재 Phase 0·1·2 완료, Phase 3 대기
+- 진행 상황: [`docs/PROGRESS.md`](docs/PROGRESS.md) — 현재 Phase 0~3 완료, Phase 4 대기
 - 데이터 수급: [`docs/data_sources.md`](docs/data_sources.md)
 - 지표 정의: [`docs/indicator_definitions.md`](docs/indicator_definitions.md)
+- 기준 모델: [`docs/phase3_baselines.md`](docs/phase3_baselines.md)
 - 라벨·Feature: [`docs/phase2_labels_features.md`](docs/phase2_labels_features.md), [`docs/feature_catalog.md`](docs/feature_catalog.md)
 - 환경 점검: [`docs/phase0_environment_audit.md`](docs/phase0_environment_audit.md)
 
@@ -31,6 +32,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/soxl-alert data-report --as-of 2026-11-04   # 데이터 검증 → reports/data_quality_report.{md,json}
 .venv/bin/soxl-alert indicator-report                 # 지표 계산·비교 → reports/indicator_report.{md,json}
 .venv/bin/soxl-alert build-dataset                    # Phase 2: Feature·개발 라벨 → data/processed/, reports/phase2_report.md
+.venv/bin/soxl-alert baselines                        # Phase 3: 기준 모델 walk-forward → reports/phase3_baselines.md, experiments/
 .venv/bin/python -m pytest -q                         # 테스트
 ruff check src tests && ruff format --check src tests # 린트
 ```
@@ -57,12 +59,15 @@ src/soxl_alert/
   labels/events.py           급등·급락 라벨 (close / barrier × fixed / vol)
   features/build.py          Feature 74개 + 메타데이터, 확정 시각 검사
   features/dataset.py        Phase 2 데이터셋 생성
-  validation/splits.py       purged walk-forward / purged k-fold
+  validation/splits.py       purged walk-forward(연도별 포함) / purged k-fold
+  validation/metrics.py      PR-AUC·Brier·보정·경보 지표·블록 부트스트랩
+  validation/evaluate.py     Phase 3 walk-forward 평가 실행기
+  models/baselines.py        naive / 규칙 / 로지스틱 회귀 기준 모델
   reports/                   보고서 생성, 차트 스크린샷 대조(vendor_chart_check.py)
   cli.py                     soxl-alert 명령
 tests/                       단위·참조값·look-ahead 테스트 (fixtures/ 에 외부 기준값)
 reports/                     생성된 보고서
 ```
 
-계획서 2절의 나머지 디렉터리(models, agents, alert, experiments, artifacts)는
+계획서 2절의 나머지 디렉터리(agents, alert, artifacts, experiments/agent_debate)는
 해당 Phase에서 만든다.

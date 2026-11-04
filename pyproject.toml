@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.1",
     "pyyaml>=6.0",
+    "scikit-learn>=1.8",  # approved 2026-11-04 (Phase 3); uses l1_ratio, not the deprecated penalty
 ]
 
 [project.optional-dependencies]

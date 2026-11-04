@@ -94,3 +94,20 @@ def leaks(index: pd.DatetimeIndex, t1: pd.Series, fold: Fold) -> int:
     lo, hi_end = fold.test[0], end[fold.test[-1]]
     tr = fold.train
     return int(((pos[tr] <= hi_end) & (end[tr] >= lo)).sum())
+
+
+def walk_forward_years(index: pd.DatetimeIndex, t1: pd.Series, test_years: list[int]) -> list[Fold]:
+    """One fold per calendar year: test = that year's rows, train = all earlier rows whose label
+    window ends before the year's first row (purged). Training never sees later data."""
+    pos, end = _positions(index, t1)
+    folds = []
+    for year in test_years:
+        block = pos[index.year == year]
+        if len(block) == 0:
+            raise ValueError(f"no rows in test year {year}")
+        lo, hi = block[0], block[-1]
+        train = _purged_train(pos, end, lo, end[hi], 0, pos[pos < lo])
+        if len(train) == 0:
+            raise ValueError(f"no training rows before {year}")
+        folds.append(Fold(train=train, test=block))
+    return folds

@@ -40,6 +40,7 @@ class Dataset:
     violations: pd.DataFrame
     periods: ResearchPeriods
     sources: dict[str, dict]
+    prices: pd.DataFrame | None = None  # primary OHLCV (research basis), for MFE/MAE
 
 
 def load_scenarios(path: Path) -> tuple[list[LabelScenario], list[int]]:
@@ -68,7 +69,17 @@ def build_dataset(cfg: dict, root: Path = PROJECT_ROOT) -> Dataset:
     dev = development_mask(features.index, longest, periods)
     sources = {"soxl": soxl.meta.to_dict()} | {k: v.meta.to_dict() for k, v in aux.items()}
     return Dataset(
-        features, specs, disabled, labels, dev, scenarios, horizons, violations, periods, sources
+        features,
+        specs,
+        disabled,
+        labels,
+        dev,
+        scenarios,
+        horizons,
+        violations,
+        periods,
+        sources,
+        soxl.frame[["open", "high", "low", "close", "volume"]],
     )
 
 

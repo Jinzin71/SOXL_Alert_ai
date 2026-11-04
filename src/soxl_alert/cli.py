@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         "build-dataset", help="Phase 2: features (all dates) + development labels + report"
     )
     bd.add_argument("--tests", default=None, help="test summary line to embed in the report")
+    sub.add_parser("baselines", help="Phase 3: baseline models, yearly walk-forward report")
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
     )
@@ -64,6 +65,25 @@ def main(argv: list[str] | None = None) -> int:
             rows = doc["periods"]["development_rows"]
             print(f"development rows {rows}, availability violations {bad}")
             return 0 if bad == 0 else 2
+        if args.command == "baselines":
+            from soxl_alert.features.dataset import build_dataset, frame_sha256
+            from soxl_alert.reports import phase3_report
+            from soxl_alert.validation.evaluate import run as run_baselines
+
+            ds = build_dataset(cfg)
+            results = run_baselines(ds, cfg["baselines"])
+            meta = {
+                **cfg["baselines"],
+                "final_oos_start": str(ds.periods.final_oos_start),
+                "config": {k: cfg[k] for k in ("baselines", "research", "indicators", "labels")},
+                "data_sha256": {
+                    "features": frame_sha256(ds.features),
+                    "labels_dev": frame_sha256(ds.labels.loc[ds.dev_mask]),
+                },
+            }
+            for path in phase3_report.write(results, meta, PROJECT_ROOT, out):
+                print(f"wrote {path}")
+            return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store
 

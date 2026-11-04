@@ -43,7 +43,8 @@ indicators:
       envelope_ema: {type: envelope, period: 20, upper_percent: 15.0, lower_percent: 15.0, ma: ema}
 
 research:
-  # Final out-of-sample period, sealed before any label statistic was computed (2026-11-04).
+  # Final out-of-sample period, sealed before any label statistic was computed (2026-11-04),
+  # confirmed by the user before Phase 3 (2026-11-04). Do not move it after seeing model results.
   # Everything from this date on is read once, by the final evaluation only.
   final_oos_start: 2024-01-02
   embargo_sessions: 5          # >= the longest label horizon
@@ -55,3 +56,10 @@ labels:
 features:
   primary: soxl_store
   auxiliary: {soxx: soxx_store, qqq: qqq_store, spy: spy_store, vix: vix_store}
+
+baselines:                     # Phase 3; all inside the development period
+  test_years: [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]
+  logreg_C: 1.0                # fixed in advance, not tuned
+  bootstrap_reps: 500
+  bootstrap_block: 20          # sessions; labels and regimes are autocorrelated
+  seed: 20261104
