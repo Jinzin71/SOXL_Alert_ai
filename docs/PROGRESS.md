@@ -55,8 +55,11 @@
 - [x] 연도별 walk-forward(2014~2023, purge), 무작위 분할 없음, OOS 접근 차단 검사
 - [x] PR-AUC·ROC-AUC·Brier skill·ECE·보정표·경보 지표(정밀도·재현율·F1·혼동행렬·경보 수·선행일·경보 후 변동)·연도별·국면별
 - [x] 블록 부트스트랩 90% 구간, 실험 로그(`experiments/experiment_log.csv`)·실행 결과 파일
-- [ ] LightGBM / XGBoost — 사용자 승인 대기
-## Phase 4 — 다중 에이전트 연구
+- [x] Random Forest / LightGBM / XGBoost 추가 (승인·설치 2026-11-04, CPU 전용 xgboost-cpu, `requirements-lock.txt`)
+- [x] Phase 0~3 완료 점검 (`docs/phase1_3_verification.md`): 새 가상환경 테스트, 보고서 바이트 동일 재생성, 재실행 동일
+## Phase 4 — 다중 에이전트 연구 (진행 중, `docs/phase4_agents.md`)
+- [x] 실행 방식 결정: Claude Code 하위 에이전트, API 호출·비용 없음 (사용자 2026-11-04)
+- [x] 역할·스키마·브리핑·라운드 프롬프트·원문 기록·결정적 후보 선정·Python 판정 구현 + 테스트
 ## Phase 5 — 최적화·강건성 검증
 ## Phase 6 — 경보 엔진
 ## Phase 7 — 최종 감사·문서

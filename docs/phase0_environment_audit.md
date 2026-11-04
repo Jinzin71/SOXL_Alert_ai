@@ -8,8 +8,8 @@
 | 저장소 | `Jinzin71/SOXL_Alert_ai` (private). 원격에 커밋·브랜치가 하나도 없는 빈 저장소였음 |
 | 작업 브랜치 | `ccr-05dd63a9-lbkkfr` (main에는 커밋하지 않음). 빈 저장소라 이 브랜치가 첫 브랜치가 됨 |
 | Python | 3.13.18, 프로젝트 가상환경 `.venv` (`uv venv --system-site-packages`) |
-| 설치된 패키지 | pandas 3.0.5, numpy 2.5.3, PyYAML 6.0.3 (기존) + **pytest 9.2.0 (이번에 설치, 테스트 실행용)**, ruff (기존) |
-| 미설치(의도적) | scikit-learn, LightGBM, XGBoost, Optuna — Phase 3 이후 승인 후 설치 |
+| 설치된 패키지 | 시스템: pandas 3.0.5, numpy 2.5.3, PyYAML 6.0.3. 가상환경: pytest 9.2.0(테스트용). **정정**: Phase 1의 `uv pip install -e .`가 가상환경에 numpy 2.5.4·pandas 3.1.0을 설치했고, 이후 모든 결과는 이 버전으로 만들어졌다. 현재 정확한 버전은 `requirements-lock.txt` |
+| 이후 설치(승인) | scikit-learn 1.9.1(+scipy 1.18.1), LightGBM 4.7.0, xgboost-cpu 3.4.1. 미설치: Optuna(Phase 5) |
 
 ## 네트워크 (데이터 공급원)
 
