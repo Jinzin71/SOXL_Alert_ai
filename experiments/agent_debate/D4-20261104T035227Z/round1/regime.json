@@ -1,0 +1,162 @@
+{
+  "role": "regime",
+  "proposals": [
+    {
+      "id": "regime-1",
+      "role": "regime",
+      "hypothesis": "변동성 스케일 상승 이벤트(barrier_vol h3 up)는 '변동성 압축(rv_ratio 낮음, rv_20 낮음) + 시장 공포(vix 높음)' 국면에서 집중 발생한다. 변동성 국면·추세 국면을 직접 나타내는 소수 Feature만 쓰고 강하게 정규화한 LightGBM은 전체 Feature를 쓴 Phase 3 최고 모델(PR-AUC 0.125)보다 PR-AUC가 0.01 이상 높고, 10개 테스트 연도 중 6개 이상에서 더 낫다.",
+      "target": {
+        "scenario": "barrier_vol",
+        "horizon": 3,
+        "direction": "up"
+      },
+      "features": [
+        "rv_20",
+        "rv_60",
+        "rv_ratio",
+        "rv_20_rank_252",
+        "atr14_pct",
+        "soxx_rv_20",
+        "vix",
+        "vix_rank_252",
+        "vix_chg_5",
+        "close_vs_ma200",
+        "drawdown_252",
+        "rise_252",
+        "spy_vs_ma50",
+        "qqq_vs_ma200",
+        "ret_10"
+      ],
+      "model_family": "lightgbm",
+      "parameters": {
+        "n_estimators": 400,
+        "learning_rate": 0.02,
+        "num_leaves": 8,
+        "min_child_samples": 120,
+        "reg_lambda": 10.0
+      },
+      "expected_mechanism": "임계값이 2.0 x sigma20 x sqrt(h)라서, 직전 20일 변동성이 장기(rv_60)보다 낮게 눌려 있을 때 임계값이 작아지고 변동성 확장(평균회귀)이 곧바로 이벤트가 된다. VIX가 높은데 SOXL 자체 변동성이 낮은 괴리는 따라잡기 급등의 전조로 보인다. 고변동성 국면에서는 임계값이 커서 rule_vol이 오히려 반대로 작동(PR-AUC 0.014 < 유병률 0.02)하므로, 국면 Feature의 비선형 상호작용을 트리가 잡으면 이득이 난다. Feature 수를 줄이고 리프 최소 표본을 키우면 소표본(이벤트 131건)에서의 과적합과 연도별 편차가 줄어든다.",
+      "failure_modes": [
+        "이벤트 131건(유효 표본은 약 n/3)이라 0.01 차이는 부트스트랩 잡음 범위일 가능성이 크다",
+        "Phase 3 lightgbm/random_forest가 이미 같은 rv_ratio·rv_20 신호를 쓰고 있어서, Feature를 줄여도 정보가 늘지 않고 성능이 같거나 조금 떨어질 수 있다",
+        "2022~2023년 lift가 1.3~2.5로 낮아진 것처럼 국면 구조 자체가 바뀌었으면 연도 조건(6/10)을 못 채운다",
+        "변동성 압축 신호는 상승·하락 양쪽 확장을 예고할 뿐 방향 정보는 약할 수 있다"
+      ],
+      "validation_plan": "Phase 3과 같은 연 단위 walk-forward(2014~2023, 이전 개발 구간 전체로 학습, purge 적용)로 돌리고, 하이퍼파라미터는 위 값으로 고정한다(튜닝 없음). 합친 테스트 행에서 best_phase3(0.125) 대비 PR-AUC 차이와 90% 블록 부트스트랩 구간, 연도별 승수, ECE를 계산한다. 보조로 low/mid/high_vol 국면별 PR-AUC를 보고해, 특히 high_vol에서 rule_vol(0.014)보다 확실히 나은지 확인한다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.01,
+        "require_ci_above_zero": false,
+        "max_ece": 0.03,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "barrier_vol__h3__up: rule_vol 0.074, RF 0.125, lightgbm 0.125, 유병률 0.052",
+        "국면별: low_vol 유병률 0.09 (lightgbm 0.182) vs high_vol 0.02 (rule_vol 0.014, lightgbm 0.146) — 압축 국면에 이벤트 집중, 고변동성에서는 rule_vol이 유병률보다 낮다",
+        "logreg 계수: rv_ratio -1.58, rv_20 -1.23, vix +1.13; LightGBM gain 1위 rv_ratio 0.109",
+        "close_vol/barrier_vol 상승 목표 전반에서 같은 패턴(barrier_vol__h5__up high_vol: rule_vol 0.045 vs lightgbm 0.169)"
+      ]
+    },
+    {
+      "id": "regime-2",
+      "role": "regime",
+      "hypothesis": "고정 임계값 하락 터치(barrier_fixed h3 down)의 예측력은 대부분 '어느 국면에 있는가'(변동성 순위·200일선 위/아래·낙폭)에서 나온다. 국면 Feature만 쓴 강정규화 로지스틱 회귀는 rule_vol(0.358)보다 PR-AUC가 0.02 이상 높고(CI > 0) 보정도 좋으며(ECE ≤ 0.05), 전체 Feature logreg_all(0.367, 과신)보다 안정적이다.",
+      "target": {
+        "scenario": "barrier_fixed",
+        "horizon": 3,
+        "direction": "down"
+      },
+      "features": [
+        "rv_20",
+        "rv_20_rank_252",
+        "atr14_pct",
+        "close_vs_ma200",
+        "soxx_vs_ma200",
+        "qqq_vs_ma200",
+        "drawdown_252",
+        "vix",
+        "vix_rank_252"
+      ],
+      "model_family": "logreg",
+      "parameters": {
+        "C": 0.01
+      },
+      "expected_mechanism": "하락 이벤트의 유병률은 하락추세 0.38 vs 상승추세 0.23, 고변동성 0.34 vs 저변동성 0.23으로 국면에 따라 크게 달라진다. 반면 같은 국면 안에서는 어떤 모델도 기준율보다 크게 낫지 않다(하락추세 rule_vol 0.458 vs 유병률 0.38). 따라서 국면별 기준율을 잘 보정해 내놓는 단순 모델이 최선에 가깝고, 변동성 하나만 보는 rule_vol보다 추세·낙폭 정보를 더하면 이득이 있다. 강한 L2 정규화로 상관 Feature의 부호 뒤집힘과 과신을 막는다.",
+      "failure_modes": [
+        "random_forest(0.395)가 이미 국면 상호작용을 잡고 있어 이 모델은 rule_vol은 넘어도 best_phase3에는 못 미칠 가능성이 높다(그래서 기준을 rule_vol로 둔다)",
+        "선형 모델은 '하락추세 x 고변동성' 상호작용을 표현하지 못해 rule_vol 대비 이득이 0.02보다 작을 수 있다",
+        "2022년(lift 1.0)처럼 장기 하락장에서 국면 기준율 자체가 학습 기간과 달라지면 연도 조건을 못 채운다"
+      ],
+      "validation_plan": "Phase 3과 같은 연 단위 walk-forward, Feature는 학습 fold 통계로 표준화, C=0.01 고정. 합친 테스트 행에서 rule_vol 대비 PR-AUC 차이·90% 블록 부트스트랩 구간·연도별 승수·ECE를 계산하고, uptrend/downtrend 및 vol 3분위별 PR-AUC와 신뢰도 곡선(상위 10분위 예측 vs 관측)을 함께 보고한다. best_phase3(RF 0.395)와의 차이도 참고로 기록한다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "rule_vol",
+        "min_delta": 0.02,
+        "require_ci_above_zero": true,
+        "max_ece": 0.05,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "barrier_fixed__h3__down: rule_vol 0.358 (ECE 0.073), logreg_all 0.367 (BSS -0.010, ECE 0.088), RF 0.395 (ECE 0.037), 유병률 0.278",
+        "국면별 유병률: downtrend 0.38 / uptrend 0.23, high_vol 0.34 / low_vol 0.23",
+        "국면 안 이득 작음: downtrend rule_vol 0.458 / logreg_all 0.469 vs 유병률 0.38; uptrend 0.279/0.298 vs 0.23",
+        "logreg 상위 계수가 국면 변수: soxx_vs_ma200 -0.77, close_vs_ma200 +0.64; LightGBM gain에 qqq_vs_ma200, vix, atr14_pct",
+        "random_forest 연도별 lift 1.0~1.6으로 안정적이나 작음"
+      ]
+    },
+    {
+      "id": "regime-3",
+      "role": "regime",
+      "hypothesis": "변동성 스케일 하락 터치(barrier_vol h3 down)에서 부스팅 모델은 하락추세 국면에서 실패한다(lightgbm 0.063 vs rule_vol 0.145). 변동성·추세 국면 Feature만 쓰고 큰 리프·얕은 깊이로 제한한 random_forest는 국면별 성능 붕괴 없이 best_phase3(RF 0.136)를 PR-AUC 0.005 이상 넘고, ECE ≤ 0.03, 10년 중 6년 이상에서 낫다. 실패할 가능성이 상당하다고 본다.",
+      "target": {
+        "scenario": "barrier_vol",
+        "horizon": 3,
+        "direction": "down"
+      },
+      "features": [
+        "rv_20",
+        "rv_60",
+        "rv_ratio",
+        "rv_20_rank_252",
+        "soxx_rv_20",
+        "atr14_pct",
+        "close_vs_ma200",
+        "soxx_vs_ma200",
+        "qqq_vs_ma50",
+        "spy_vs_ma50",
+        "drawdown_252",
+        "vix_rank_252",
+        "vol_ratio_20"
+      ],
+      "model_family": "random_forest",
+      "parameters": {
+        "n_estimators": 600,
+        "min_samples_leaf": 80,
+        "max_depth": 5
+      },
+      "expected_mechanism": "하락 이벤트 임계값이 sigma20에 비례하므로, 이벤트는 '변동성이 낮게 눌린 상태에서 추세가 꺾일 때'(rv_20 낮음, 200일선 위, QQQ는 50일선 위인데 SPY는 약함) 생긴다. 이것은 소수 국면 변수의 단순한 조건 조합이라 얕은 트리로 충분하고, 리프를 크게 잡으면 하락추세 구간처럼 표본이 적은 국면에서 과적합된 분기(lightgbm이 실패한 원인으로 추정)를 피할 수 있다.",
+      "failure_modes": [
+        "이벤트 174건, 유효 표본 약 58개 블록이라 +0.005는 사실상 잡음 범위다",
+        "rule_vol이 하락추세에서 이미 0.145로 강해서, 국면별로 rule_vol을 넘지 못하면 전체 이득도 사라진다",
+        "2022년(lift 0.7)·2023년(1.2)의 약세가 반복되면 연도 조건 6/10이 어렵다",
+        "Feature를 줄이면 RF가 쓰던 보조 신호(soxx_rv_20 외)가 빠져 오히려 하락할 수 있다"
+      ],
+      "validation_plan": "Phase 3 동일 walk-forward, 하이퍼파라미터 고정. 합친 테스트 행에서 best_phase3(0.136) 대비 PR-AUC 차이·부트스트랩 구간·연도별 승수·ECE를 계산하고, uptrend/downtrend 각각에서 rule_vol 대비 PR-AUC를 따로 보고한다(하락추세에서 rule_vol의 0.145 이상을 유지하는지가 핵심 진단).",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.005,
+        "require_ci_above_zero": false,
+        "max_ece": 0.03,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "barrier_vol__h3__down: rule_vol 0.128, RF 0.136 (ECE 0.016), lightgbm 0.117, 유병률 0.069",
+        "국면별: downtrend rule_vol 0.145 / logreg_all 0.080 / lightgbm 0.063 — 부스팅·선형이 하락추세에서 붕괴; uptrend lightgbm 0.133 ≈ rule_vol 0.129",
+        "logreg 계수: close_vs_ma200 +1.03, qqq_vs_ma50 +0.96, spy_vs_ma50 -0.96, soxx_rv_20 -0.93, rv_20 -0.85",
+        "RF 연도별 lift: 2022년 0.7, 2023년 1.2로 최근 약화"
+      ]
+    }
+  ]
+}

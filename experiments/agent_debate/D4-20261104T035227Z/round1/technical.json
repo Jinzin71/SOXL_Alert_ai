@@ -1,0 +1,200 @@
+{
+  "role": "technical",
+  "proposals": [
+    {
+      "id": "technical-1",
+      "role": "technical",
+      "hypothesis": "변동성 수축(rv_ratio 낮음) 상태에서 차트 모멘텀이 막 돌아서는 신호(Sto %K-%D 교차 직전·RSI 1일 변화 양전환, E밴드 중심 기울기 둔화)와 거래량 증가가 겹치면 변동성 조정 급등(barrier_vol h3 up) 확률이 높아진다. 차트·변동성·거래량만으로 구성한 강하게 규제된 LightGBM은 전체 Feature를 쓴 Phase 3 최고 모델과 대등 이상의 PR-AUC를 내고 보정도 유지한다.",
+      "target": {
+        "scenario": "barrier_vol",
+        "horizon": 3,
+        "direction": "up"
+      },
+      "features": [
+        "rv_ratio",
+        "rv_20",
+        "rv_60",
+        "rv_20_rank_252",
+        "atr14_pct",
+        "range",
+        "e_center_slope_1",
+        "e_center_slope_5",
+        "dist_e_upper",
+        "dist_e_center",
+        "dist_e_lower",
+        "ma5_vs_ma20",
+        "close_vs_ma5",
+        "rsi",
+        "rsi_chg_1",
+        "rsi_minus_signal",
+        "sto_k",
+        "sto_k_minus_d",
+        "sto_k_chg_3",
+        "sto_cross",
+        "vol_ratio_5",
+        "vol_ratio_20",
+        "clv_vol_20",
+        "ret_1",
+        "ret_10",
+        "drawdown_252",
+        "rise_252",
+        "vix"
+      ],
+      "model_family": "lightgbm",
+      "parameters": {
+        "n_estimators": 400,
+        "learning_rate": 0.02,
+        "num_leaves": 7,
+        "min_child_samples": 120,
+        "reg_lambda": 10.0
+      },
+      "expected_mechanism": "vol 라벨은 임계값이 2σ20√h라 σ20이 낮을 때 임계값도 낮아진다. 수축 구간 뒤의 변동성 확장(스퀴즈 돌파)은 차트에서 밴드 중심 기울기 정체 후 오실레이터 반전으로 먼저 보이고, rv_ratio·rv_20의 강한 음의 계수(-1.58, -1.23)와 LightGBM gain 1위(rv_ratio 0.109)가 이를 뒷받침한다. 잎을 작게 하고 min_child_samples를 키우면 77~181개 희소 이벤트에서 과적합을 줄인다.",
+      "failure_modes": [
+        "이벤트가 131건뿐이라 0.005 수준의 차이는 부트스트랩 잡음 안에 있을 가능성이 크다",
+        "VIX·SPY 등 시장 Feature를 빼면서 정보 손실이 규제 이득보다 클 수 있다 (logreg 계수에 vix +1.13)",
+        "2022-2023 lift 하락(2.5, 1.3)이 이어지면 최근 연도에서 기준을 못 넘는다",
+        "high_vol 구간 유병률 0.02로 이 구간 예측이 사실상 불가능"
+      ],
+      "validation_plan": "Phase 3와 같은 연도별 walk-forward(2014-2023 테스트, 이전 개발 행 학습, purge h=3) 그대로. 하이퍼파라미터는 사전 고정, 튜닝 없음. pooled PR-AUC와 90% 블록 부트스트랩 차이 구간, 연도별 PR-AUC를 best_phase3(lightgbm/random_forest 0.125)와 비교하고 ECE를 함께 보고한다. 규제 효과 분리를 위해 같은 파라미터로 features=all 런을 대조로 추가한다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.005,
+        "require_ci_above_zero": false,
+        "max_ece": 0.03,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "barrier_vol__h3__up: lightgbm/random_forest 0.125, rule_vol 0.074, 유병률 0.052",
+        "logreg_all 계수 rv_ratio -1.58, rv_20 -1.23; LightGBM gain rv_ratio 0.109 1위",
+        "barrier_vol__h1__up logreg에서 e_center_slope_5 -0.83, sto_k_minus_d -0.79, rsi_chg_1 +0.74, sto_k_chg_3 +0.66 (차트 반전 신호 기여)",
+        "lightgbm ECE 0.031, random_forest 0.014 → 보정 기준 0.03은 달성 가능 범위",
+        "연도별 lift 2014 7.0 → 2023 1.3 (최근 약화)"
+      ]
+    },
+    {
+      "id": "technical-2",
+      "role": "technical",
+      "hypothesis": "과열 소진 패턴(RSI가 Signal 위에서 꺾임, Sto 과매수 지속일, E밴드 상한 위 연속 마감, 20일 고점의 약세 다이버전스)과 MA5 대비 이격이 함께 나타나면 3일 종가 기준 급락(close_fixed h3 down) 확률이 오른다. 현재 어떤 모델도 naive를 유의하게 넘지 못한 이 타깃에서, 얕고 잎이 큰 랜덤포레스트가 rule_vol을 넘는다.",
+      "target": {
+        "scenario": "close_fixed",
+        "horizon": 3,
+        "direction": "down"
+      },
+      "features": [
+        "rsi",
+        "rsi_chg_3",
+        "rsi_minus_signal",
+        "rsi_ob_days",
+        "bear_div_20",
+        "sto_k",
+        "sto_k_minus_d",
+        "sto_ob_days",
+        "dist_e_upper",
+        "dist_e_center",
+        "above_e_upper_days",
+        "ma5_vs_ma20",
+        "close_vs_ma5",
+        "ret_1_lag1",
+        "ret_5",
+        "ret_20",
+        "drawdown_252",
+        "close_vs_ma200",
+        "rv_20",
+        "atr14_pct",
+        "vol_ratio_5",
+        "obv_chg_10",
+        "soxx_vs_ma200"
+      ],
+      "model_family": "random_forest",
+      "parameters": {
+        "n_estimators": 600,
+        "min_samples_leaf": 100,
+        "max_depth": 4
+      },
+      "expected_mechanism": "3배 레버리지 ETF는 단기 과열 후 되돌림이 크다. logreg 계수에서 rsi -0.95와 rsi_minus_signal +0.86이 반대 부호인 것은 'RSI 수준은 높지 않은데 Signal보다 높게 꺾이는' 형태, 즉 반등 후 모멘텀 소진을 가리킨다. 선형 모델은 이 상호작용을 상쇄해 버리지만 얕은 트리는 조건부 분기로 잡을 수 있다.",
+      "failure_modes": [
+        "이 타깃은 rule_vol(0.180)을 포함해 모든 모델이 naive(0.161) 대비 유의하지 않음 → 신호 자체가 없을 가능성이 높다. 실패 가능성이 크다고 솔직히 본다",
+        "급락은 시장 충격(외생)에 좌우되어 차트 소진 패턴과 무관할 수 있다",
+        "연도별 lift가 0.8~1.2로 평평해 연도 기준 6/10 달성이 어렵다",
+        "downtrend 유병률 0.21 vs uptrend 0.11 → 모델이 결국 추세·변동성 수준만 학습해 rule_vol과 같아질 수 있다"
+      ],
+      "validation_plan": "Phase 3와 동일한 walk-forward, purge h=3, 파라미터 사전 고정. rule_vol 대비 pooled PR-AUC 차이와 90% 블록 부트스트랩 구간, 연도별 승수를 계산. 차트 소진 Feature의 순수 기여를 보기 위해 rv_20·atr14_pct·drawdown_252만 넣은 같은 RF를 대조로 돌리고, 차트 Feature 추가분이 차이를 만드는지 확인한다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "rule_vol",
+        "min_delta": 0.01,
+        "require_ci_above_zero": true,
+        "max_ece": 0.05,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "close_fixed__h3__down: naive 0.161, rule_vol 0.180(비유의), random_forest 0.168, lightgbm 0.149",
+        "logreg_all 계수 rsi -0.95, rsi_minus_signal +0.86, drawdown_252 -0.81, close_vs_ma200 +0.78",
+        "random_forest는 down 타깃에서 BSS 양수·ECE 0.029로 가장 잘 보정됨",
+        "rule_vol 연도별 lift 0.8~1.2",
+        "high_vol 구간 rule_vol 0.209 vs 유병률 0.18"
+      ]
+    },
+    {
+      "id": "technical-3",
+      "role": "technical",
+      "hypothesis": "barrier_fixed h3 up의 판별력은 소수의 차트 반전 신호(RSI<Signal, SOXX 당일 하락 후 반등, E밴드 하단 근접, Sto 저점)에 집중되어 있으며, 상관된 Feature를 걷어낸 강한 규제 로지스틱 회귀는 logreg_all의 PR-AUC를 유지하면서 과신(ECE 0.105)을 크게 줄인다.",
+      "target": {
+        "scenario": "barrier_fixed",
+        "horizon": 3,
+        "direction": "up"
+      },
+      "features": [
+        "rsi",
+        "rsi_minus_signal",
+        "rsi_chg_1",
+        "sto_k",
+        "sto_k_minus_d",
+        "dist_e_lower",
+        "dist_e_center",
+        "e_center_slope_5",
+        "close_vs_ma5",
+        "ma5_vs_ma20",
+        "ret_1",
+        "ret_1_lag1",
+        "soxx_ret_1",
+        "soxx_ret_20",
+        "spy_ret_20",
+        "intraday_ret",
+        "clv_vol_20",
+        "atr14_pct",
+        "rv_20",
+        "rv_60",
+        "vix"
+      ],
+      "model_family": "logreg",
+      "parameters": {
+        "C": 0.05
+      },
+      "expected_mechanism": "상승 배리어 터치는 변동성 수준(atr14_pct, vix)과 단기 평균회귀(soxx_ret_1 -0.69, rsi_minus_signal -0.63)가 대부분을 설명한다. 같은 정보를 담은 다수의 상관 Feature가 반대 부호 계수로 서로 상쇄되며 과신을 만든다는 점이 알려진 한계이므로, 대표 Feature만 남기고 C를 낮추면 확률이 덜 극단적이 된다.",
+      "failure_modes": [
+        "Feature 축소로 PR-AUC가 0.509에서 0.48~0.49로 떨어질 수 있다(logreg_chart 0.438과 logreg_all 사이의 차이 0.07은 시장 Feature 몫)",
+        "규제를 세게 하면 보정은 좋아져도 판별력이 random_forest(0.494) 아래로 내려갈 수 있다",
+        "2022-2023 lift 1.3으로 최근 연도 우위가 작다",
+        "min_delta 0은 '대등'을 뜻하므로 개선이라기보다 보정 개선 주장임"
+      ],
+      "validation_plan": "Phase 3와 같은 walk-forward, purge h=3, 표준화는 각 fold 학습 행에서만 적합. logreg_all 대비 pooled PR-AUC 차이·부트스트랩 구간과 ECE, BSS, 상위 decile 예측 대 실측을 함께 보고. C 값은 사전 고정(0.05)이며 OOS나 테스트 행으로 조정하지 않는다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "logreg_all",
+        "min_delta": 0.0,
+        "require_ci_above_zero": false,
+        "max_ece": 0.06,
+        "min_years_better": 5
+      },
+      "evidence": [
+        "barrier_fixed__h3__up: logreg_all 0.509(최고), random_forest 0.494, logreg_chart 0.438, naive 0.373",
+        "logreg_all ECE 0.105, BSS +0.047; random_forest ECE 0.054",
+        "logreg 계수 soxx_ret_1 -0.69, rsi_minus_signal -0.63, rsi +0.57, rv_20 -0.53, rv_60 +0.53 (상관 Feature 반대 부호)",
+        "LightGBM gain vix 0.105, atr14_pct 0.046",
+        "알려진 한계: logreg_all 과신, 상관 Feature 반대 부호 계수"
+      ]
+    }
+  ]
+}

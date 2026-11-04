@@ -1,0 +1,166 @@
+{
+  "role": "quant",
+  "proposals": [
+    {
+      "id": "quant-1",
+      "role": "quant",
+      "hypothesis": "barrier_fixed h3 up에서 기본 LightGBM(PR-AUC 0.462, ECE 0.123)은 과적합이다. 잎 수를 줄이고 최소 표본·L2를 크게 한 LightGBM을 변동성·추세·시장 Feature 16개로 학습하면 PR-AUC가 best_phase3(logreg_all 0.509)를 넘고, ECE는 0.06 이하로 떨어진다.",
+      "target": {
+        "scenario": "barrier_fixed",
+        "horizon": 3,
+        "direction": "up"
+      },
+      "features": [
+        "vix",
+        "vix_rank_252",
+        "atr14_pct",
+        "rv_20",
+        "rv_60",
+        "rv_ratio",
+        "rv_20_rank_252",
+        "rise_252",
+        "drawdown_252",
+        "close_vs_ma200",
+        "rsi",
+        "rsi_minus_signal",
+        "soxx_ret_1",
+        "soxx_ret_20",
+        "spy_ret_20",
+        "qqq_vs_ma200"
+      ],
+      "model_family": "lightgbm",
+      "parameters": {
+        "n_estimators": 400,
+        "learning_rate": 0.02,
+        "num_leaves": 7,
+        "min_child_samples": 150,
+        "reg_lambda": 20.0
+      },
+      "expected_mechanism": "고가 터치 확률은 주로 변동성 수준(vix, atr14_pct)과 추세 위치(rise_252, close_vs_ma200)로 정해지고, 단기 평균회귀 신호(soxx_ret_1, rsi_minus_signal)가 그 위에 더해진다. 얕은 트리와 강한 정규화는 logreg가 못 잡는 변동성×추세 상호작용(high_vol·downtrend에서 logreg_all 0.598/0.619)을 잡으면서 기본 LightGBM의 과신을 줄인다.",
+      "failure_modes": [
+        "정규화 후에도 logreg_all의 0.509를 넘지 못하고 동률이나 열세에 그칠 수 있다(이 목표에서는 선형모형이 이미 강하다).",
+        "2022-2023 lift가 1.3으로 낮아 최근 연도에서 기준선보다 나은 연도 수가 6에 미달할 수 있다.",
+        "Feature를 Phase 3 중요도 표에서 골랐으므로 같은 풀링 테스트 행을 다시 본 것이고, 선택 편향이 남는다."
+      ],
+      "validation_plan": "Phase 3와 같은 연도별 walk-forward(2014-2023, 이전 개발 행 전체로 학습, purge h=3)로 실행한다. 파라미터는 위 값으로 고정하고 조정하지 않는다. 풀링 PR-AUC, 90% 블록 부트스트랩 구간, ECE, 연도별 PR-AUC를 logreg_all과 비교한다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "best_phase3",
+        "min_delta": 0.005,
+        "require_ci_above_zero": false,
+        "max_ece": 0.06,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "barrier_fixed__h3__up: logreg_all 0.509*, random_forest 0.494*(ECE 0.054), lightgbm 0.462(ECE 0.123, BSS -0.000)",
+        "LightGBM gain 상위: vix 0.105, atr14_pct 0.046, rise_252 0.041, rv_ratio 0.035, rv_20_rank_252 0.030",
+        "logreg 계수 상위: soxx_ret_1 -0.69, rsi_minus_signal -0.63, rsi +0.57, rv_20 -0.53, rv_60 +0.53",
+        "regime: high_vol 0.598, downtrend 0.619(logreg_all)에서 상호작용 여지"
+      ]
+    },
+    {
+      "id": "quant-2",
+      "role": "quant",
+      "hypothesis": "close_fixed h1 up에서 logreg_all은 PR-AUC 최고(0.309)지만 ECE 0.067로 과신한다. 상관된 Feature를 걷어낸 18개 Feature와 강한 L2(C=0.02)를 쓰면 PR-AUC를 거의 잃지 않고(-0.005 이내가 아니라 기준선 이상) ECE를 0.035 이하로 낮출 수 있다. 이 후보의 핵심 주장은 보정 개선이고, PR-AUC 개선은 기대하지 않는다.",
+      "target": {
+        "scenario": "close_fixed",
+        "horizon": 1,
+        "direction": "up"
+      },
+      "features": [
+        "soxx_ret_1",
+        "spy_ret_20",
+        "rsi_minus_signal",
+        "spy_vs_ma50",
+        "soxx_ret_20",
+        "rsi",
+        "ret_1",
+        "ret_1_lag1",
+        "intraday_ret",
+        "range",
+        "atr14_pct",
+        "rv_ratio",
+        "vix",
+        "vix_chg_1",
+        "drawdown_252",
+        "close_vs_ma200",
+        "clv_vol_20",
+        "sto_k_minus_d"
+      ],
+      "model_family": "logreg",
+      "parameters": {
+        "C": 0.02
+      },
+      "expected_mechanism": "전일 SOXX 급락 뒤 반등(soxx_ret_1 -0.77)과 RSI의 signal 이탈(rsi_minus_signal -0.53)이 다음날 +5% 이상 상승 확률을 높이고, 변동성(atr14_pct, vix)이 진폭을 키운다. 서로 상관된 rv_20/rv_60/soxx_rv_20 쌍을 빼고 강하게 수축하면 반대 부호 계수가 사라져 상위 분위의 과신이 준다.",
+      "failure_modes": [
+        "수축 때문에 순위 정보가 줄어 PR-AUC가 0.309 아래로 떨어지면 기준을 통과하지 못한다(가능성 높음).",
+        "ECE 개선이 주로 확률 축소에서 오고 순위는 그대로라면 실용적 이득은 제한적이다.",
+        "2022-2023 lift 1.3/1.5로 최근 연도 우위가 약하다."
+      ],
+      "validation_plan": "Phase 3와 같은 walk-forward(purge h=1)로 C=0.02 고정 실행. 풀링 PR-AUC, ECE, Brier skill, 상위 10% 예측 대비 실제 비율을 logreg_all과 비교한다. C를 테스트 행에서 고르지 않는다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "logreg_all",
+        "min_delta": 0.0,
+        "require_ci_above_zero": false,
+        "max_ece": 0.035,
+        "min_years_better": 5
+      },
+      "evidence": [
+        "close_fixed__h1__up: logreg_all 0.309*(BSS +0.006, ECE 0.067), random_forest 0.287*(ECE 0.020), rule_vol 0.222*(ECE 0.027)",
+        "logreg_all이 10개 연도 모두 lift 1.3 이상(2014 2.7 ~ 2023 1.5)",
+        "Known limitations: logreg_all 과신, 상관 Feature의 반대 부호 계수"
+      ]
+    },
+    {
+      "id": "quant-3",
+      "role": "quant",
+      "hypothesis": "barrier_vol h5 down에서는 rule_vol(0.095)이 모든 ML을 이긴다. 깊이를 제한하고 잎 최소 표본을 크게 한 random forest를 변동성 순위·추세·시장 체제 Feature 11개로 학습하면 rule_vol을 PR-AUC 0.01 이상 넘는다. 사건이 159건뿐이라 실패 가능성이 높다고 본다.",
+      "target": {
+        "scenario": "barrier_vol",
+        "horizon": 5,
+        "direction": "down"
+      },
+      "features": [
+        "rv_20",
+        "rv_60",
+        "rv_ratio",
+        "rv_20_rank_252",
+        "atr14_pct",
+        "close_vs_ma200",
+        "drawdown_252",
+        "soxx_vs_ma200",
+        "qqq_vs_ma200",
+        "spy_vs_ma50",
+        "vix_rank_252"
+      ],
+      "model_family": "random_forest",
+      "parameters": {
+        "n_estimators": 600,
+        "min_samples_leaf": 120,
+        "max_depth": 4
+      },
+      "expected_mechanism": "변동성 정규화 하락 사건은 현재 변동성이 장기 대비 낮고(rv_ratio, rv_20_rank_252) 가격이 장기 추세 위에 있을 때(close_vs_ma200 +1.39) 상대적으로 잦다. rule_vol은 변동성 축 하나만 쓰므로, 추세·시장 체제 축을 얕게 결합하면 순위가 개선될 수 있다. 큰 잎 크기는 희소 사건에서 분산을 줄인다.",
+      "failure_modes": [
+        "159건, 유효 표본 약 n/5로 부트스트랩 구간이 넓어 개선이 있어도 검출되지 않을 수 있다.",
+        "regime 표에서 downtrend의 rule_vol 0.131 대비 logreg_all 0.096, lightgbm 0.106으로 ML이 체계적으로 약하다. RF도 같은 이유로 실패할 수 있다.",
+        "2022 lift 1.0으로 특정 연도에서 신호가 사라진다."
+      ],
+      "validation_plan": "Phase 3와 같은 walk-forward(purge h=5) 고정 파라미터 실행. 풀링 PR-AUC, 블록 부트스트랩(블록 길이 h 이상) 차이 구간, ECE, 연도별 PR-AUC를 rule_vol과 비교하고 vol 3분위·추세별 PR-AUC도 보고한다.",
+      "acceptance_criterion": {
+        "metric": "pr_auc",
+        "baseline": "rule_vol",
+        "min_delta": 0.01,
+        "require_ci_above_zero": true,
+        "max_ece": 0.03,
+        "min_years_better": 6
+      },
+      "evidence": [
+        "barrier_vol__h5__down: rule_vol 0.095*(BSS +0.020, ECE 0.027), random_forest 0.092*, xgboost 0.088*, lightgbm 0.083*, logreg_all 0.078*",
+        "logreg 계수 상위: close_vs_ma200 +1.39, atr14_pct +1.07, drawdown_252 -0.98, soxx_rv_20 -0.92, spy_vs_ma50 -0.91",
+        "LightGBM gain 상위: rv_60 0.047, rv_20_rank_252 0.043, qqq_vs_ma200 0.039, soxx_vs_ma200 0.036",
+        "random_forest가 BSS/ECE에서 가장 안정적(+0.005/0.017)"
+      ]
+    }
+  ]
+}
