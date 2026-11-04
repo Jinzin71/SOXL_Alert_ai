@@ -157,3 +157,14 @@ phase6:                        # docs/phase6_plan.md; fixed before any Phase 6 r
     primary: dedup             # an episode is credited only for event clusters not credited to an earlier episode
     split_at_fold: true        # episodes and clusters do not cross outer-year boundaries (thresholds change there)
     abstain_breaks: true       # an ABSTAIN day ends an episode
+  # --- decisions after 6-2..6-4 (user, 2026-11-05) ---
+  r_star: 0.15                 # fixed; development realized alert rate was 10.5 % (target != realized)
+  evaluate: [T7]               # T8 excluded from the final OOS evaluation (future research)
+  probability_baselines: [naive, rule_vol]
+  alert_baselines:             # thresholds from development reference scores only, at the same target rate r*
+    volrank_high:              # pre-registered (before 6-2): score = rv_20_rank_252, alert when high
+      direction: high
+      status: pre-registered
+    volrank_low:               # POST-HOC sensitivity baseline, added after seeing 6-2 results: score = 1 - rank
+      direction: low
+      status: post-hoc

@@ -9,6 +9,7 @@ import argparse
 import datetime as dt
 import json
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from soxl_alert.config import PROJECT_ROOT, load_config
@@ -51,6 +52,18 @@ def main(argv: list[str] | None = None) -> int:
     p6 = sub.add_parser("phase6", help="Phase 6-2..6-4: alert-rate study (development only)")
     p6.add_argument("--no-invariance", action="store_true", help="skip the OOS-perturbation re-run")
     p6.add_argument("--report", default=None, help="only (re)write the report of this run id")
+    sub.add_parser("phase6-freeze", help="Phase 6-5: fix the final model (development only)")
+    al = sub.add_parser("alert", help="Phase 6-7: alert for one as-of session")
+    al.add_argument("--as-of", required=True, help="YYYY-MM-DD (NYSE session)")
+    al.add_argument(
+        "--input", default=None, help="optional SOXL OHLCV CSV (date,open,high,low,close,volume)"
+    )
+    al.add_argument("--card", default=None, help="registry card.json (default: latest)")
+    al.add_argument("--alerts-dir", default=str(PROJECT_ROOT / "output" / "alerts"))
+    rg = sub.add_parser("oos-register", help="register the final-OOS protocol (does not open OOS)")
+    rg.add_argument("--card", required=True)
+    ev = sub.add_parser("oos-evaluate", help="the ONE final OOS evaluation (needs user approval)")
+    ev.add_argument("--approval", required=True, help="approval phrase from the registration")
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
     )
@@ -175,6 +188,62 @@ def main(argv: list[str] | None = None) -> int:
                     log=lambda m: print(m, flush=True),
                 )
             print(phase6_report.write(run_dir, out))
+            return 0
+        if args.command == "phase6-freeze":
+            from soxl_alert.alerting.freeze import freeze
+            from soxl_alert.features.dataset import build_dataset
+            from soxl_alert.optimize.run import git_state
+
+            stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+            out_dir = PROJECT_ROOT / "experiments" / "phase6" / f"F6-{stamp}"
+            out_dir.mkdir(parents=True)
+            (out_dir / "meta.json").write_text(
+                json.dumps({"git_commit": git_state(PROJECT_ROOT), "created_utc": stamp}) + "\n"
+            )
+            freeze(PROJECT_ROOT, cfg, build_dataset(cfg), out_dir)
+            return 0
+        if args.command == "alert":
+            import datetime as _dt
+
+            from soxl_alert.alerting.engine import run_alert, to_markdown
+            from soxl_alert.features.dataset import build_dataset
+
+            as_of = _dt.date.fromisoformat(args.as_of)
+            a = run_alert(
+                PROJECT_ROOT,
+                cfg,
+                build_dataset(cfg),
+                as_of,
+                Path(args.card) if args.card else None,
+                Path(args.input) if args.input else None,
+            )
+            d = Path(args.alerts_dir)
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{as_of}.json").write_text(
+                json.dumps(a, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+            (d / f"{as_of}.md").write_text(to_markdown(a), encoding="utf-8")
+            print(to_markdown(a))
+            return 0
+        if args.command == "oos-register":
+            from soxl_alert.final.oos import register
+            from soxl_alert.optimize.run import git_state
+
+            print(
+                register(
+                    PROJECT_ROOT,
+                    cfg,
+                    Path(args.card).resolve(),
+                    PROJECT_ROOT / "docs" / "oos_protocol.md",
+                    git_state(PROJECT_ROOT),
+                )
+            )
+            return 0
+        if args.command == "oos-evaluate":
+            from soxl_alert.features.dataset import build_dataset
+            from soxl_alert.final.oos import evaluate
+
+            print(evaluate(PROJECT_ROOT, cfg, build_dataset(cfg), args.approval))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store
