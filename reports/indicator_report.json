@@ -1,0 +1,277 @@
+{
+  "source": {
+    "source_id": "soxl_user_daily",
+    "path": "data/raw/soxl_daily_user_2026-09-18.csv",
+    "sha256": "68d2fb010c12c3a437f0b6498217ed503fa73002336c8dbb2a60101ef1f47ea9",
+    "origin": "User-supplied CSV export (Yahoo-style columns Date,Open,High,Low,Close,Adj Close,Volume)",
+    "retrieved": "2026-09-18 (export date per file name; last row 2026-09-18)",
+    "timezone": "America/New_York",
+    "adjustment": "split- AND dividend-adjusted: Close equals Adj Close on every row; differs from traded closes by about 9% in 2010-2016, narrowing to zero from 2025-09-23 (DP repo section 11). Prices are float32-rounded (e.g. 109.55999755859375).",
+    "date_format": "dd/MM/yyyy",
+    "file_order": "ascending",
+    "rows": 4157,
+    "first_date": "2010-03-11",
+    "last_date": "2026-09-18",
+    "columns": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "adj_close",
+      "volume"
+    ],
+    "manifest_sha256_ok": true
+  },
+  "config": {
+    "rsi": {
+      "period": 14,
+      "method": "wilder",
+      "signal_period": 9,
+      "signal_method": "sma"
+    },
+    "stochastic": {
+      "k_period": 12,
+      "k_smoothing": 5,
+      "d_period": 5,
+      "smoothing": "sma_of_k"
+    },
+    "volume": {
+      "ma_periods": [
+        5,
+        20
+      ]
+    },
+    "bands": {
+      "vendor_e_band": {
+        "status": "pending"
+      },
+      "alternatives": {
+        "envelope_sma": {
+          "type": "envelope",
+          "period": 20,
+          "percent": 6.0
+        },
+        "bollinger": {
+          "type": "bollinger",
+          "period": 20,
+          "k": 2.0
+        }
+      }
+    }
+  },
+  "reference_checks": [
+    {
+      "check": "Wilder RSI(14) vs StockCharts ChartSchool worksheet (19 published values)",
+      "result": "19/19 equal to 2 decimals"
+    },
+    {
+      "check": "wilder RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
+      "result": "1/827 weeks exact; mean |diff| 6.2193, max 30.7609"
+    },
+    {
+      "check": "cutler RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
+      "result": "809/827 weeks exact; mean |diff| 0.0006, max 0.0446"
+    },
+    {
+      "check": "ema RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
+      "result": "1/827 weeks exact; mean |diff| 6.5592, max 26.8942"
+    },
+    {
+      "check": "wilder RSI(14) vs RSI column of user's QQQ weekly CSV",
+      "result": "all 859 weeks: max |diff| 7.4824; from week 100: max 0.0029"
+    },
+    {
+      "check": "cutler RSI(14) vs RSI column of user's QQQ weekly CSV",
+      "result": "all 859 weeks: max |diff| 30.7609; from week 100: max 30.7609"
+    },
+    {
+      "check": "ema RSI(14) vs RSI column of user's QQQ weekly CSV",
+      "result": "all 859 weeks: max |diff| 15.8825; from week 100: max 15.8825"
+    }
+  ],
+  "rsi_variant_differences": {
+    "wilder_vs_cutler": {
+      "n": 4143,
+      "mean_abs": 6.416258518786665,
+      "p95_abs": 16.002241047061098,
+      "max_abs": 30.948787885228427,
+      "zone_disagreement_share": 0.17402848177649047
+    },
+    "wilder_vs_ema": {
+      "n": 4143,
+      "mean_abs": 5.061249869338995,
+      "p95_abs": 11.172138908305934,
+      "max_abs": 17.72676327933351,
+      "zone_disagreement_share": 0.1537533188510741
+    },
+    "cutler_vs_ema": {
+      "n": 4143,
+      "mean_abs": 6.651988863404843,
+      "p95_abs": 15.922744812439367,
+      "max_abs": 28.997716710771115,
+      "zone_disagreement_share": 0.16944243301955106
+    }
+  },
+  "rsi_signal_sma_vs_ema": {
+    "n": 4135,
+    "mean_abs": 1.3527540359685455,
+    "p95_abs": 3.216902661082992,
+    "max_abs": 5.781687882948482
+  },
+  "rsi_seed_sensitivity": [
+    {
+      "method": "wilder",
+      "initial_gap": 7.689833018626523,
+      "bars_until_gap_below": {
+        "0.1": 62,
+        "0.01": 92,
+        "0.001": 125
+      },
+      "max_gap_after_100_bars": 0.004810494146497035
+    },
+    {
+      "method": "cutler",
+      "initial_gap": 0.0,
+      "bars_until_gap_below": {
+        "0.1": 0,
+        "0.01": 0,
+        "0.001": 0
+      },
+      "max_gap_after_100_bars": 0.0
+    },
+    {
+      "method": "ema",
+      "initial_gap": 14.653848462386783,
+      "bars_until_gap_below": {
+        "0.1": 36,
+        "0.01": 50,
+        "0.001": 69
+      },
+      "max_gap_after_100_bars": 6.495436636555496e-06
+    }
+  ],
+  "stochastic_smoothing_differences": {
+    "k": {
+      "n": 4142,
+      "mean_abs": 0.797758203037177,
+      "p95_abs": 2.9530238869948593,
+      "max_abs": 10.635067514615393
+    },
+    "d": {
+      "n": 4138,
+      "mean_abs": 0.6261503870605024,
+      "p95_abs": 2.152371587486331,
+      "max_abs": 6.298735199782584
+    },
+    "crossovers_sma_of_k": 625,
+    "crossovers_ratio_of_sums": 621,
+    "crossover_days_disagreeing": 142
+  },
+  "bands": {
+    "envelope_sma": {
+      "status": "standard_alternative",
+      "params": {
+        "period": 20,
+        "percent": 6.0
+      },
+      "bars": 4138,
+      "share_above_upper": 0.3736104398260029,
+      "share_below_lower": 0.24117931367810536,
+      "median_relative_width": 0.1200000000000001
+    },
+    "bollinger": {
+      "status": "standard_alternative",
+      "params": {
+        "period": 20,
+        "k": 2.0
+      },
+      "bars": 4138,
+      "share_above_upper": 0.07056549057515708,
+      "share_below_lower": 0.0430159497341711,
+      "median_relative_width": 0.30226012806278346
+    }
+  },
+  "vendor_e_band": "pending: The vendor's E_상한/E_중심/E_하한 formula is not established. Provide the chart's indicator settings (name, period, percent/multiplier, MA type) or several exported band values with dates, then implement and verify it here. Use an explicitly named alternative ('envelope', 'bollinger') for experiments meanwhile.",
+  "latest_values": {
+    "2026-09-14": {
+      "close": 101.13,
+      "rsi_wilder": 39.5211,
+      "rsi_cutler": 44.3493,
+      "rsi_signal": 43.7898,
+      "stoch_k": 63.9995,
+      "stoch_d": 59.8306,
+      "env_upper": 125.0228,
+      "env_center": 117.946,
+      "env_lower": 110.8692,
+      "bb_upper": 139.0822,
+      "bb_center": 117.946,
+      "bb_lower": 96.8098,
+      "vol_ratio_5": 1.672,
+      "vol_ratio_20": 1.7659
+    },
+    "2026-09-15": {
+      "close": 102.32,
+      "rsi_wilder": 40.1959,
+      "rsi_cutler": 42.1866,
+      "rsi_signal": 43.9415,
+      "stoch_k": 49.4307,
+      "stoch_d": 61.9165,
+      "env_upper": 122.4146,
+      "env_center": 115.4855,
+      "env_lower": 108.5564,
+      "bb_upper": 131.1629,
+      "bb_center": 115.4855,
+      "bb_lower": 99.8081,
+      "vol_ratio_5": 0.9309,
+      "vol_ratio_20": 0.9861
+    },
+    "2026-09-16": {
+      "close": 103.97,
+      "rsi_wilder": 41.1758,
+      "rsi_cutler": 42.6698,
+      "rsi_signal": 44.1745,
+      "stoch_k": 34.7622,
+      "stoch_d": 57.682,
+      "env_upper": 121.0827,
+      "env_center": 114.229,
+      "env_lower": 107.3753,
+      "bb_upper": 129.3589,
+      "bb_center": 114.229,
+      "bb_lower": 99.0991,
+      "vol_ratio_5": 1.0945,
+      "vol_ratio_20": 1.3019
+    },
+    "2026-09-17": {
+      "close": 114.82,
+      "rsi_wilder": 47.2918,
+      "rsi_cutler": 45.4555,
+      "rsi_signal": 45.061,
+      "stoch_k": 34.1326,
+      "stoch_d": 51.5783,
+      "env_upper": 120.769,
+      "env_center": 113.933,
+      "env_lower": 107.097,
+      "bb_upper": 128.7707,
+      "bb_center": 113.933,
+      "bb_lower": 99.0953,
+      "vol_ratio_5": 0.8278,
+      "vol_ratio_20": 1.0101
+    },
+    "2026-09-18": {
+      "close": 123.67,
+      "rsi_wilder": 51.7027,
+      "rsi_cutler": 57.0304,
+      "rsi_signal": 45.7563,
+      "stoch_k": 35.3717,
+      "stoch_d": 43.5393,
+      "env_upper": 120.8464,
+      "env_center": 114.006,
+      "env_lower": 107.1656,
+      "bb_upper": 129.0192,
+      "bb_center": 114.006,
+      "bb_lower": 98.9928,
+      "vol_ratio_5": 0.6689,
+      "vol_ratio_20": 0.7994
+    }
+  }
+}

@@ -1,0 +1,58 @@
+"""Command line entry point. Phase 1 commands only: data validation and indicator reports.
+
+There is no order execution anywhere in this project.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import sys
+from pathlib import Path
+
+from soxl_alert.config import PROJECT_ROOT, load_config
+from soxl_alert.data.loader import DataSchemaError
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="soxl-alert")
+    parser.add_argument("--config", default=None, help="config YAML (default config/default.yaml)")
+    parser.add_argument("--out", default=str(PROJECT_ROOT / "reports"), help="report directory")
+    sub = parser.add_subparsers(dest="command", required=True)
+    dq = sub.add_parser(
+        "data-report", help="validate data sources and write the data-quality report"
+    )
+    dq.add_argument(
+        "--as-of", default=None, help="yyyy-mm-dd for the staleness check (default: today UTC)"
+    )
+    sub.add_parser("indicator-report", help="compute indicators and write the comparison report")
+    args = parser.parse_args(argv)
+    cfg = load_config(args.config)
+    out = Path(args.out)
+    try:
+        if args.command == "data-report":
+            from soxl_alert.reports import data_quality
+
+            as_of = (
+                dt.date.fromisoformat(args.as_of) if args.as_of else dt.datetime.now(dt.UTC).date()
+            )
+            doc = data_quality.build(cfg, as_of)
+            md, js = data_quality.write(doc, out)
+            print(f"wrote {md} and {js}")
+            ok = data_quality.summary_ok(doc)
+            print("primary series:", "usable (no ERROR)" if ok else "NOT usable (ERROR present)")
+            return 0 if ok else 2
+        if args.command == "indicator-report":
+            from soxl_alert.reports import indicator_report
+
+            md, js = indicator_report.write(indicator_report.build(cfg), out)
+            print(f"wrote {md} and {js}")
+            return 0
+    except DataSchemaError as exc:
+        print(f"data error: {exc}", file=sys.stderr)
+        return 2
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

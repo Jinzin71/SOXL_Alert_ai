@@ -1,0 +1,45 @@
+"""Every indicator value at bar t must be unchanged when bars after t are removed or rewritten."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from soxl_alert.indicators.price_bands import BollingerBand, EnvelopeBand
+from soxl_alert.indicators.rsi import rsi, rsi_signal
+from soxl_alert.indicators.stochastic import stochastic
+from soxl_alert.indicators.volume import volume_ratio
+
+INDICATORS = {
+    "rsi_wilder": lambda d: rsi(d["close"], 14, "wilder"),
+    "rsi_cutler": lambda d: rsi(d["close"], 14, "cutler"),
+    "rsi_ema": lambda d: rsi(d["close"], 14, "ema"),
+    "rsi_signal_sma": lambda d: rsi_signal(rsi(d["close"], 14), 9, "sma"),
+    "rsi_signal_ema": lambda d: rsi_signal(rsi(d["close"], 14), 9, "ema"),
+    "stoch_sma": lambda d: stochastic(d["high"], d["low"], d["close"], 12, 5, 5),
+    "stoch_sums": lambda d: stochastic(d["high"], d["low"], d["close"], 12, 5, 5, "ratio_of_sums"),
+    "envelope": lambda d: EnvelopeBand().compute(d),
+    "envelope_ema": lambda d: EnvelopeBand(ma="ema").compute(d),
+    "bollinger": lambda d: BollingerBand().compute(d),
+    "volume_ratio": lambda d: volume_ratio(d["volume"], 20),
+}
+
+
+@pytest.mark.parametrize("name", sorted(INDICATORS))
+def test_prefix_invariance(name, random_ohlcv):
+    fn = INDICATORS[name]
+    full = fn(random_ohlcv)
+    for cut in (40, 120, 250):
+        part = fn(random_ohlcv.iloc[:cut])
+        pd.testing.assert_frame_equal(
+            pd.DataFrame(full).iloc[:cut], pd.DataFrame(part), check_names=False, rtol=0, atol=1e-12
+        )
+
+
+@pytest.mark.parametrize("name", sorted(INDICATORS))
+def test_future_rewrite_does_not_move_past(name, random_ohlcv):
+    fn = INDICATORS[name]
+    base = pd.DataFrame(fn(random_ohlcv))
+    shocked = random_ohlcv.copy()
+    shocked.iloc[200:] = shocked.iloc[200:] * np.linspace(0.3, 3.0, len(shocked) - 200)[:, None]
+    moved = pd.DataFrame(fn(shocked))
+    pd.testing.assert_frame_equal(base.iloc[:200], moved.iloc[:200], check_names=False, atol=1e-12)

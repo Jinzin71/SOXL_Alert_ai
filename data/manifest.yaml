@@ -1,0 +1,35 @@
+# Provenance of every data file the project reads. Raw files are gitignored; this manifest is
+# committed so a file can be re-obtained and checked (sha256) before it is used.
+# All copies below came from the user's own repository Jinzin71/dp-portfolio-manager
+# (app/src/test/resources), where they were vendored with notes in that repo's CLAUDE.md.
+sources:
+  soxl_user_daily:
+    path: data/raw/soxl_daily_user_2026-09-18.csv
+    sha256: 68d2fb010c12c3a437f0b6498217ed503fa73002336c8dbb2a60101ef1f47ea9
+    origin: "User-supplied CSV export (Yahoo-style columns Date,Open,High,Low,Close,Adj Close,Volume)"
+    retrieved: "2026-09-18 (export date per file name; last row 2026-09-18)"
+    timezone: America/New_York
+    date_format: "dd/MM/yyyy (inferred from file; DP repo CLAUDE.md section 11)"
+    adjustment: >-
+      split- AND dividend-adjusted: Close equals Adj Close on every row; differs from traded
+      closes by about 9% in 2010-2016, narrowing to zero from 2025-09-23 (DP repo section 11).
+      Prices are float32-rounded (e.g. 109.55999755859375).
+    columns: [date, open, high, low, close, adj_close, volume]
+  soxl_alphavantage_daily:
+    path: data/raw/alphavantage_soxl_daily_2026-09-20.csv
+    sha256: 97bc72391a97e4440b3d2559ce5ac28764fe40a7a3cabc9fefc02214c2e915cc
+    origin: "Alpha Vantage TIME_SERIES_DAILY, outputsize=compact (last 100 sessions), captured response"
+    retrieved: "2026-09-20"
+    timezone: America/New_York
+    date_format: yyyy-MM-dd
+    adjustment: "split-adjusted by vendor, NOT dividend-adjusted (as-traded closes)"
+    columns: [date, open, high, low, close, volume]
+  soxl_workbook_close:
+    path: data/raw/workbook_daily_ledger.csv
+    sha256: 9b37c749ef0a73feb88923e4ed0e8c6a6343b3ae1603b4345c874edd9949ca3b
+    origin: "User's DPsplit_test Google Sheet, sheet 1260 (GOOGLEFINANCE closes), exported by the DP project"
+    retrieved: "2026-09-11 (last row)"
+    timezone: America/New_York
+    date_format: yyyy-MM-dd
+    adjustment: "split-adjusted traded closes rounded to cents; not dividend-adjusted; close only"
+    columns: [date, close]

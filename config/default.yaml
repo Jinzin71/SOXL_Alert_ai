@@ -1,0 +1,45 @@
+# SOXL alert research - default configuration (Phase 1 scope: data + indicators).
+symbol: SOXL
+
+data:
+  manifest: data/manifest.yaml
+  primary: soxl_user_daily          # manifest id of the series indicators are computed on
+  cross_checks:                     # other sources compared against the primary on overlapping dates
+    - soxl_alphavantage_daily
+    - soxl_workbook_close
+  calendar: NYSE
+  timezone: America/New_York
+  # Thresholds for data validation (see docs/data_validation.md for where they come from).
+  validation:
+    ohlc_relative_tolerance: 1.0e-6       # float32-rounded vendor prices
+    split_suspect_return_low: -0.45       # SOXL's worst adjusted day is about -38.6%
+    split_suspect_return_high: 0.80       # SOXL's best adjusted day is about +54.8%
+    cross_check_relative_tolerance: 0.005
+
+indicators:
+  rsi:
+    period: 14
+    method: wilder          # wilder | cutler | ema   (vendor's method: unverified, see docs)
+    signal_period: 9
+    signal_method: sma      # sma | ema
+  stochastic:
+    k_period: 12
+    k_smoothing: 5
+    d_period: 5
+    smoothing: sma_of_k     # sma_of_k | ratio_of_sums (vendor's form: unverified)
+  volume:
+    ma_periods: [5, 20]
+  bands:
+    # The chart vendor's E_상한/E_중심/E_하한 formula is NOT established (status: pending).
+    # These are clearly-named standard alternatives for experiments only.
+    vendor_e_band:
+      status: pending
+    alternatives:
+      envelope_sma:
+        type: envelope
+        period: 20
+        percent: 6.0        # placeholder, not taken from the vendor chart
+      bollinger:
+        type: bollinger
+        period: 20
+        k: 2.0
