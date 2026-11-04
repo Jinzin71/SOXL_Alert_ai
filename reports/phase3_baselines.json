@@ -1,8 +1,8 @@
 {
  "meta": {
-  "experiment_id": "P3-baselines-20261104T025919Z-113c1f0a",
-  "created_utc": "2026-11-04T02:59:19+00:00",
-  "git_commit": "33716dee2d57d998ebf4ad98dc519e4b9dbfe7d6+dirty",
+  "experiment_id": "P3-baselines-20261104T030433Z-113c1f0a",
+  "created_utc": "2026-11-04T03:04:33+00:00",
+  "git_commit": "0153109fc797d92f3d19ffdd2f43391c3cd1e7cb",
   "config_sha256": "113c1f0a429129cc3ee5718e771536acd0cf8fcac6a2c383ac4c57ba761b18b0",
   "test_years": [
    2014,
