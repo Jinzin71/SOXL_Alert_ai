@@ -64,7 +64,9 @@ def _sha(path: Path) -> str:
 def hashes(root: Path, cfg: dict, card_path: Path, protocol_doc: Path) -> dict:
     cfg_part = {k: cfg[k] for k in ("phase6", "research", "labels", "features", "indicators")}
     cfg_part["research"] = {k: v for k, v in cfg_part["research"].items() if k != "oos_evaluated"}
+    store = root / "data" / "store_manifest.json"
     return {
+        "data_store_manifest": _sha(store) if store.exists() else None,
         "card": _sha(card_path),
         "protocol_doc": _sha(protocol_doc),
         "config": hashlib.sha256(

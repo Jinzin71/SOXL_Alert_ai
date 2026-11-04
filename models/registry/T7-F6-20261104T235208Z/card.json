@@ -1,0 +1,247 @@
+{
+ "model_id": "T7-F6-20261104T235208Z",
+ "created_utc": "2026-11-04T23:52:27+00:00",
+ "target": {
+  "id": "T7",
+  "key": "barrier_vol__h3__any",
+  "horizon": 3,
+  "label": "barrier_vol h3 any: within 3 sessions after the close of t, the high or low touches close_t * (1 +/- 2*sigma20*sqrt(3)); no direction"
+ },
+ "prediction_time": "18:00 America/New_York on session t, using bars dated t or earlier",
+ "training": {
+  "rows": 3336,
+  "events": 402,
+  "prevalence": 0.12050359712230216,
+  "first": "2010-09-15",
+  "last": "2023-12-14",
+  "last_label_end": "2023-12-19",
+  "inner_years": [
+   2021,
+   2022,
+   2023
+  ],
+  "features_sha256": "f9a1539c2ecc0f5919d8c3e003ad3c3dd90b1ca3e9619f37e80ada857fdf5c57",
+  "labels_sha256": "f1297ca878021151a4849a60ba9c82876bf72d0f5d1862b0c479c62119a87888"
+ },
+ "search": {
+  "n_trials": 40,
+  "states": {
+   "COMPLETE": 39,
+   "FAIL": 1
+  },
+  "timeout_hit": false,
+  "best_trial": 33,
+  "best_value": 1.1943644067323993,
+  "seed": 20261105,
+  "budget": 40
+ },
+ "spec": {
+  "kind": "space",
+  "config": {
+   "family": "logreg",
+   "groups": [
+    "volatility",
+    "volume"
+   ],
+   "columns": [
+    "atr14_pct",
+    "rv_20",
+    "rv_60",
+    "rv_ratio",
+    "rv_20_rank_252",
+    "vol_ratio_5",
+    "vol_ratio_20",
+    "signed_vol_20",
+    "clv_vol_20",
+    "obv_chg_10"
+   ],
+   "params": {
+    "C": 1.4094322495427856
+   }
+  },
+  "describe": {
+   "family": "logreg",
+   "groups": [
+    "volatility",
+    "volume"
+   ],
+   "params": {
+    "C": 1.4094322495427856
+   },
+   "n_features": 10
+  }
+ },
+ "features": [
+  "atr14_pct",
+  "rv_20",
+  "rv_60",
+  "rv_ratio",
+  "rv_20_rank_252",
+  "vol_ratio_5",
+  "vol_ratio_20",
+  "signed_vol_20",
+  "clv_vol_20",
+  "obv_chg_10"
+ ],
+ "calibration": {
+  "method": "none",
+  "brier_loyo": {
+   "none": 0.08945345220751644,
+   "platt": 0.09179481511353227,
+   "isotonic": 0.09733509863470796
+  }
+ },
+ "r_star": 0.15,
+ "tiers": {
+  "high_alert": 0.5,
+  "warning": 1.0,
+  "watch": 2.0
+ },
+ "threshold_rule": "t(q) = min{s in S: #{x in S: x >= s} <= q*n}; S = inner OOF raw scores of years [2021, 2022, 2023]; a score equal to a threshold belongs to the higher tier; alert = WARNING or HIGH ALERT",
+ "reference": {
+  "n": 743,
+  "first": "2021-01-04",
+  "last": "2023-12-14"
+ },
+ "thresholds": {
+  "model": {
+   "high_alert": 0.18790469118327371,
+   "warning": 0.1524685485743365,
+   "watch": 0.10046448947955211
+  },
+  "volrank_high": {
+   "high_alert": 0.8968253968253969,
+   "warning": 0.8452380952380952,
+   "watch": 0.6388888888888888
+  },
+  "volrank_low": {
+   "high_alert": 0.9722222222222222,
+   "warning": 0.9365079365079365,
+   "watch": 0.8253968253968254
+  }
+ },
+ "baselines": {
+  "naive": {
+   "probability": 0.12050359712230216
+  },
+  "rule_vol": {
+   "cuts_rv_20": [
+    0.5819428370237398,
+    0.8211902954867424
+   ],
+   "rates": {
+    "high": 0.05454994293335385,
+    "low": 0.21230395362854101,
+    "mid": 0.0946568948050116
+   },
+   "base": 0.12050359712230216,
+   "smoothing": 10.0
+  },
+  "volrank_high": {
+   "score": "rv_20_rank_252",
+   "status": "pre-registered"
+  },
+  "volrank_low": {
+   "score": "1 - rv_20_rank_252",
+   "status": "post-hoc sensitivity"
+  }
+ },
+ "support": {
+  "atr14_pct": [
+   0.02682152156327675,
+   0.22387319296029123
+  ],
+  "rv_20": [
+   0.2397641384484624,
+   2.9518881441846845
+  ],
+  "rv_60": [
+   0.40525429002035435,
+   2.3103980226732808
+  ],
+  "rv_ratio": [
+   0.44475301880154466,
+   1.5624807586893763
+  ],
+  "rv_20_rank_252": [
+   0.003968253968253968,
+   1.0
+  ],
+  "vol_ratio_5": [
+   0.41472278962023734,
+   2.0872612287357892
+  ],
+  "vol_ratio_20": [
+   0.3312653144512307,
+   2.444530462352893
+  ],
+  "signed_vol_20": [
+   -2.3787512879124626,
+   2.1998958178210604
+  ],
+  "clv_vol_20": [
+   -1.8712669027851774,
+   1.8025480322588148
+  ],
+  "obv_chg_10": [
+   -7.640318866875133,
+   8.751141165576731
+  ]
+ },
+ "fingerprint": {
+  "dates": [
+   "2010-09-15",
+   "2010-12-21",
+   "2011-03-30",
+   "2011-07-07",
+   "2011-10-12",
+   "2012-01-20",
+   "2012-04-27",
+   "2012-08-03",
+   "2012-11-12",
+   "2013-02-22",
+   "2013-05-31",
+   "2013-09-06",
+   "2013-12-12",
+   "2014-03-24",
+   "2014-06-30",
+   "2014-10-06",
+   "2015-01-13",
+   "2015-04-22",
+   "2015-07-29",
+   "2015-11-03",
+   "2016-02-11",
+   "2016-05-19",
+   "2016-08-25",
+   "2016-12-01",
+   "2017-03-13",
+   "2017-06-20",
+   "2017-09-26",
+   "2018-01-03",
+   "2018-04-12",
+   "2018-07-19",
+   "2018-10-24",
+   "2019-02-04",
+   "2019-05-13",
+   "2019-08-19",
+   "2019-11-22",
+   "2020-03-04",
+   "2020-06-10",
+   "2020-09-16",
+   "2020-12-22",
+   "2021-04-01",
+   "2021-07-09",
+   "2021-10-15",
+   "2022-01-24",
+   "2022-05-02",
+   "2022-08-09",
+   "2022-11-14",
+   "2023-02-23",
+   "2023-06-01",
+   "2023-09-08",
+   "2023-12-14"
+  ],
+  "sha256": "d0acc93e9ba342e7c015f5a3f825b40e3f0968b4e447cbc04809bc0e3803b10b",
+  "rounding": 10
+ }
+}
