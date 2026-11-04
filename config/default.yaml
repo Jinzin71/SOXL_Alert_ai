@@ -48,7 +48,8 @@ research:
   # Everything from this date on is read once, by the final evaluation only.
   final_oos_start: 2024-01-02
   embargo_sessions: 5          # >= the longest label horizon
-  decision_time_et: "18:00"    # alerts are computed after the close; inputs must be available by then
+  decision_time_et: "18:00"
+  oos_evaluated: false         # the alert engine refuses as-of dates in the final OOS period while false    # alerts are computed after the close; inputs must be available by then
 
 labels:
   scenarios_file: config/label_scenarios.yaml
@@ -119,3 +120,34 @@ phase5:                        # docs/phase5_plan.md; fixed before any Phase 5 r
     direction_auc_lo: 0.5
     vix_lift_loss_share: 0.5
   agent_calls_max: 1           # one Critic interpretation call after all results, at most
+
+phase6:                        # docs/phase6_plan.md; fixed before any Phase 6 result was seen
+  phase5_run: P5-20261104T124536Z-07ec318b
+  primary: T7                  # barrier_vol h3 any: large move within 3 sessions, no direction
+  secondary: T8                # close_fixed h1 any: included only if the T8 gate passes
+  alert_rates: [0.05, 0.10, 0.15]   # candidate caps r on the reference (inner OOF) distribution
+  rate_rule:                   # lowest rate meeting all; none -> adoption withheld
+    min_precision_lift: 2.0    # pooled outer precision / base rate
+    ci_above_base_rate: true   # 90 % bootstrap lower bound of precision > base rate
+    min_years_above_base: 6    # of 8 outer years
+    min_regime_events: 30      # every vol/trend regime with at least this many events: precision > its base rate
+  tiers:                       # multiples of r*: HIGH ALERT >= t(r*/2) > WARNING >= t(r*) > WATCH >= t(2 r*) > NORMAL
+    high_alert: 0.5
+    warning: 1.0
+    watch: 2.0
+  t8_gate:
+    min_precision_lift: 1.5
+    ci_above_base_rate: true
+    min_years_above_base: 6
+    beats_vol_rank_ci: true    # precision difference vs the vol-rank baseline, 90 % CI lower bound > 0
+  freeze:
+    inner_years: [2021, 2022, 2023]
+    seed: 20261105
+  abstain:
+    max_stale_sessions: 0      # the latest bar must be the as-of session
+    support_quantiles: [0.005, 0.995]
+    max_out_of_support: 5      # features outside the training support before ABSTAIN
+  degraded_ece: 0.05
+  fingerprint_dates: 50
+  bootstrap_reps: 2000
+  bootstrap_block: 20

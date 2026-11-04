@@ -17,3 +17,9 @@ def test_final_oos_boundary_is_the_approved_one():
     p = ResearchPeriods.from_config(load_config())
     assert p.final_oos_start == APPROVED_OOS_START
     assert p.embargo_sessions == APPROVED_EMBARGO
+
+
+def test_final_oos_not_yet_evaluated():
+    """The final OOS evaluation has not been run (user decision 2026-11-04). Flipping this flag
+    is allowed only after the approved one-time evaluation is recorded."""
+    assert load_config()["research"]["oos_evaluated"] is False
