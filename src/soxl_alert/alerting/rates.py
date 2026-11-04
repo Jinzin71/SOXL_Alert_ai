@@ -374,7 +374,10 @@ class Study:
                 ref = np.sort(tr[c].dropna().to_numpy())
                 v = te[c].dropna().to_numpy()
                 if len(ref) and len(v):
-                    shift[c] = abs(float(np.median(np.searchsorted(ref, v) / len(ref))) - 0.5)
+                    # mid-rank percentile: ties (e.g. many zeros in count features) count half
+                    lo = np.searchsorted(ref, v, side="left")
+                    hi = np.searchsorted(ref, v, side="right")
+                    shift[c] = abs(float(np.median((lo + hi) / 2 / len(ref))) - 0.5)
             s = pd.Series(shift).sort_values(ascending=False)
             drift[str(p["year"])] = {
                 "mean_abs_median_shift": float(s.mean()),

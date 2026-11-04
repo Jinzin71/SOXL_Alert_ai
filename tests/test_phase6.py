@@ -141,3 +141,11 @@ def test_reference_distribution_precedes_outer_year_and_ignores_outer_data():
     dev = ds.dev_mask.to_numpy()
     assert pd_.features[dev].equals(ds.features[dev])
     assert pd_.labels[dev].equals(ds.labels[dev])
+
+
+def test_mid_rank_percentile_handles_ties():
+    ref = np.sort(np.array([0.0] * 90 + list(range(1, 11)), float))
+    v = np.zeros(5)
+    lo, hi = np.searchsorted(ref, v, "left"), np.searchsorted(ref, v, "right")
+    # all-zero outer values sit in the middle of the training zeros, not at the bottom
+    assert np.median((lo + hi) / 2 / len(ref)) == pytest.approx(0.45)
