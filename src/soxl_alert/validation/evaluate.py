@@ -12,6 +12,8 @@ never read. For every scenario x horizon x direction:
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 import pandas as pd
 
@@ -44,7 +46,17 @@ def regimes(features: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"vol": vol, "trend": trend})
 
 
-def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dict) -> dict:
+def evaluate_target(
+    ds: Dataset,
+    scenario: str,
+    h: int,
+    direction: str,
+    cfg: dict,
+    models: Callable[[], list] | None = None,
+    keep_predictions: bool = False,
+) -> dict:
+    """``models`` builds a fresh list of models per fold (default: the Phase 3 ladder). The list
+    must contain ``naive``, which the bootstrap and Brier skill compare against."""
     lab = ds.labels
     y_all = lab[f"{scenario}__h{h}__{direction}"]
     rows = ds.dev_mask & y_all.notna()
@@ -55,7 +67,9 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
     folds = walk_forward_years(idx, t1, cfg["test_years"])
     chart_cols = [s.name for s in ds.specs if s.group in CHART_GROUPS]
     tree_params = cfg.get("tree_params")
-    names = [m.name for m in make_models(chart_cols, cfg["logreg_C"], tree_params)]
+    if models is None:
+        models = lambda: make_models(chart_cols, cfg["logreg_C"], tree_params)  # noqa: E731
+    names = [m.name for m in models()]
     oof = {n: np.full(len(idx), np.nan) for n in names}
     alerts = {n: np.zeros(len(idx), bool) for n in names}
     fold_info, coefs, importances = [], [], {}
@@ -64,7 +78,7 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
         info["purged"] = int(fold.test[0] - len(fold.train))
         info["test_prevalence"] = float(y[fold.test].mean())
         info["thresholds"] = {}
-        for model in make_models(chart_cols, cfg["logreg_C"], tree_params):
+        for model in models():
             Xtr, ytr = X.iloc[fold.train], y[fold.train]
             model.fit(Xtr, ytr)
             thr = M.rate_matched_threshold(model.predict_proba(Xtr), ytr)
@@ -146,7 +160,7 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
     for name, series in importances.items():
         mean_imp = pd.concat(series, axis=1).mean(axis=1).sort_values(ascending=False).head(10)
         top_imp[name] = {k: round(float(v), 4) for k, v in mean_imp.items()}
-    return {
+    out = {
         "scenario": scenario,
         "horizon": h,
         "direction": direction,
@@ -162,6 +176,11 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
         "tree_top_importances": top_imp,
         "test_period": [str(dates.min().date()), str(dates.max().date())],
     }
+    if keep_predictions:
+        out["_y"] = yt
+        out["_pred"] = {n: oof[n][test] for n in names}
+        out["_dates"] = dates
+    return out
 
 
 def run(ds: Dataset, cfg: dict) -> dict:

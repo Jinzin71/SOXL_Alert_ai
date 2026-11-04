@@ -91,3 +91,42 @@ def test_walk_forward_years_purges_and_orders():
         assert f.train.max() < f.test.min() and f.test.min() - len(f.train) == 5
     with pytest.raises(ValueError):
         walk_forward_years(idx, t1, [2030])
+
+
+def test_adjudication_checks_its_criterion(ds):
+    from soxl_alert.agents.adjudicate import adjudicate_one, candidate_model
+
+    p3 = {
+        "bv__h3__up": {
+            "models": {
+                "naive": {"pr_auc": 0.1},
+                "rule_vol": {"pr_auc": 0.2},
+                "logreg_all": {"pr_auc": 0.3},
+                "lightgbm": {"pr_auc": 0.25},
+            }
+        }
+    }
+    cfg = {**CFG, "tree_params": None}
+    p = {
+        "id": "quant-1",
+        "role": "quant",
+        "target": {"scenario": "bv", "horizon": 3, "direction": "up"},
+        "features": ["rsi", "rv_20"],
+        "model_family": "logreg",
+        "parameters": {"C": 0.5},
+        "acceptance_criterion": {
+            "metric": "pr_auc",
+            "baseline": "best_phase3",
+            "min_delta": -1.0,
+            "require_ci_above_zero": False,
+            "max_ece": None,
+            "min_years_better": None,
+        },
+    }
+    m = candidate_model(p)
+    assert m.columns == ("rsi", "rv_20") and m.C == 0.5
+    r = adjudicate_one(ds, cfg, p3, p)
+    assert r["baseline"] == "logreg_all" and r["checks"]["min_delta"] and r["passed"]
+    assert r["test_rows_end"] < "2016-01-01"
+    strict = {**p, "acceptance_criterion": {**p["acceptance_criterion"], "min_delta": 5.0}}
+    assert adjudicate_one(ds, cfg, p3, strict)["passed"] is False

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import sys
 from pathlib import Path
 
@@ -31,6 +32,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     bd.add_argument("--tests", default=None, help="test summary line to embed in the report")
     sub.add_parser("baselines", help="Phase 3: baseline models, yearly walk-forward report")
+    ag = sub.add_parser("agents", help="Phase 4 debate bookkeeping (sub-agents run outside)")
+    ag.add_argument("action", choices=["start", "prompts", "record", "shortlist", "adjudicate"])
+    ag.add_argument("--debate", default=None)
+    ag.add_argument("--round", type=int, default=None)
+    ag.add_argument("--role", default=None)
+    ag.add_argument("--raw", default=None, help="file holding the agent's verbatim reply")
+    ag.add_argument(
+        "--call", default="{}", help="JSON: agent_type, model, started, finished, usage"
+    )
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
     )
@@ -83,6 +93,36 @@ def main(argv: list[str] | None = None) -> int:
             }
             for path in phase3_report.write(results, meta, PROJECT_ROOT, out):
                 print(f"wrote {path}")
+            return 0
+        if args.command == "agents":
+            from soxl_alert.agents import commands as A
+
+            if args.action == "start":
+                print(A.start(PROJECT_ROOT, cfg, args.debate))
+            elif args.action == "prompts":
+                for path in A.prompts(PROJECT_ROOT, args.debate, args.round):
+                    print(path)
+            elif args.action == "record":
+                errs = A.record(
+                    PROJECT_ROOT,
+                    args.debate,
+                    args.round,
+                    args.role,
+                    Path(args.raw),
+                    json.loads(args.call),
+                )
+                print("valid" if not errs else "INVALID:\n" + "\n".join(errs))
+                return 0 if not errs else 3
+            elif args.action == "shortlist":
+                sl = A.shortlist(PROJECT_ROOT, args.debate)
+                print(f"{len(sl['candidates'])} candidates, {len(sl['rejected'])} rejected")
+            elif args.action == "adjudicate":
+                out = A.adjudicate(PROJECT_ROOT, cfg, args.debate)
+                print(f"{out['n_passed']} of {out['n_candidates']} candidates passed")
+                from soxl_alert.agents.debate import Debate
+                from soxl_alert.reports import phase4_report
+
+                print(phase4_report.write(Debate(PROJECT_ROOT, args.debate).dir, out))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store

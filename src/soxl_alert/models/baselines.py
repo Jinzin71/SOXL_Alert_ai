@@ -146,30 +146,34 @@ class TreeModel(Baseline):
 
     name: str = "tree"
     params: dict = field(default_factory=dict)
+    kind: str = ""  # random_forest | lightgbm | xgboost (defaults to ``name``)
+    columns: tuple[str, ...] = ()  # feature subset; empty = all
     model_: object = field(default=None, init=False)
     columns_: tuple[str, ...] = field(default=(), init=False)
 
     def _build(self):
         p = dict(self.params)
-        if self.name == "random_forest":
+        kind = self.kind or self.name
+        if kind == "random_forest":
             from sklearn.ensemble import RandomForestClassifier
 
             return RandomForestClassifier(**p)
-        if self.name == "lightgbm":
+        if kind == "lightgbm":
             from lightgbm import LGBMClassifier
 
             return LGBMClassifier(**p)
-        if self.name == "xgboost":
+        if kind == "xgboost":
             from xgboost import XGBClassifier
 
             return XGBClassifier(**p)
-        raise ValueError(f"unknown tree model {self.name}")
+        raise ValueError(f"unknown tree model {kind}")
 
     def fit(self, X, y):
-        self.columns_ = tuple(c for c in X.columns if X[c].notna().any())
+        cols = self.columns or tuple(X.columns)
+        self.columns_ = tuple(c for c in cols if X[c].notna().any())
         self.model_ = self._build()
         self.model_.fit(X[list(self.columns_)], np.asarray(y, dtype=int))
-        if self.name == "random_forest":
+        if (self.kind or self.name) == "random_forest":
             # Parallel prediction sums tree probabilities in thread order, which changes the last
             # bits between runs. Fitting is seeded; predict single-threaded for exact repeats.
             self.model_.set_params(n_jobs=1)
