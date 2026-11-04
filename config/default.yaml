@@ -151,3 +151,9 @@ phase6:                        # docs/phase6_plan.md; fixed before any Phase 6 r
   fingerprint_dates: 50
   bootstrap_reps: 2000
   bootstrap_block: 20
+  bootstrap_seed: 20261105     # same resampled rows for every model and rate (paired comparisons); block 20 fixed above
+  bonferroni_m: 6              # sensitivity only: 2 models (T7, T8) x 3 rates; adjusted lower bound = (0.05/m) quantile
+  episodes:
+    primary: dedup             # an episode is credited only for event clusters not credited to an earlier episode
+    split_at_fold: true        # episodes and clusters do not cross outer-year boundaries (thresholds change there)
+    abstain_breaks: true       # an ABSTAIN day ends an episode
