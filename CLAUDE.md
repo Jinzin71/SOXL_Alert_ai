@@ -16,7 +16,12 @@
    쓰면 manifest에 출처·수집일·시간대·수정주가 기준·SHA-256을 추가한다. 네트워크가 막히면 그 사실을 보고한다.
 5. **미래 정보 금지.** 새 지표·Feature는 `tests/test_no_lookahead.py` 방식의 검사를 통과해야 한다.
    최종 OOS 구간(`research.final_oos_start`, 현재 2024-01-02~)은 봉인되어 있다. 최종 평가 한 번에만
-   `final_oos_rows(..., FINAL_EVALUATION_TOKEN)`로 읽는다. 라벨 임계값·Feature·모델 선택에 OOS를 쓰지 않는다.
+   `final_oos_rows(..., FINAL_EVALUATION_TOKEN)`로 읽는다. **모델 학습, Feature 선택, Optuna 최적화, 라벨·경보
+   임계값 조정, 보정, 모델 선택에 OOS를 쓰지 않는다**(사용자 지시 2026-11-04).
+   **OOS 기간은 사용자 승인 없이 바꾸지 않는다.** 변경이 필요하다고 판단되면 먼저 근거와 함께 다음을 보고하고
+   승인을 기다린다: (1) 현재 OOS 시작일·종료일, (2) 전체 데이터 중 비중, (3) OOS 거래일 수, (4) 급등·급락
+   이벤트 표본 수, (5) 변경 시 학습(개발) 데이터 감소량. (4)를 위해 OOS 라벨을 세는 것도 OOS를 보는 일이므로,
+   변경 검토가 실제로 필요할 때만 하고 그 사실을 기록한다. `tests/test_oos_pinned.py`가 설정값을 고정한다.
 6. **차트 지표는 메리츠 MTS 설정과 같아야 한다**(`docs/indicator_definitions.md`): E밴드 = SMA20 × (1 ± 15%),
    RSI = Cutler, Signal = EMA9, Sto %K/%D = EMA5/EMA5. 스크린샷 대조 테스트(`tests/test_vendor_chart.py`)를
    깨는 변경은 하지 않는다. 대체 정의는 민감도 측정용으로만 쓴다. 지표 위에 쌓는 값은 warm-up 130 거래일 이후만 쓴다.
