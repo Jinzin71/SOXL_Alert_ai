@@ -134,6 +134,11 @@ class Phase5:
             )
         return self._rows[t.tid], self._folds[t.tid]
 
+    def Xr(self, t: Target) -> pd.DataFrame:
+        """Features aligned with the target rows (fold positions index these rows)."""
+        rows, _ = self.rows(t)
+        return N.aligned(self.X, rows)
+
     def fixed_best(self, key: str) -> str:
         return best_phase3(self.p3, key) if key in self.p3 else "logreg_all"
 
@@ -166,12 +171,13 @@ class Phase5:
             if out.exists():
                 continue
             rows, folds = self.rows(t)
+            Xt = self.Xr(t)
             t0 = time.time()
 
-            def choose(of, i, tid=tid, n_t=n_t, rows=rows):
+            def choose(of, i, tid=tid, n_t=n_t, rows=rows, Xt=Xt):
                 seed = oc["seed"] + 100 * n_t + i
                 spec, ev, info = N.search(
-                    self.X,
+                    Xt,
                     rows.y,
                     of,
                     self.ds.specs,
@@ -186,7 +192,7 @@ class Phase5:
                 )
                 return spec, ev, info
 
-            res = N.run_target(rows, self.X, folds, self.pcfg, choose, self.baselines(t.key))
+            res = N.run_target(rows, Xt, folds, self.pcfg, choose, self.baselines(t.key))
             res["seconds"] = time.time() - t0
             res["fixed_best"] = self.fixed_best(t.key)
             _json(out, res)
@@ -207,13 +213,14 @@ class Phase5:
             key = f"{t['scenario']}__h{t['horizon']}__{t['direction']}"
             target = self.target_for_key(key)
             rows, folds = self.rows(target)
+            Xt = self.Xr(target)
             spec = N.ModelSpec("agent", p, all_cols)
 
-            def choose(of, i, spec=spec, rows=rows):
-                return spec, N.inner_eval(spec, self.X, rows.y, of, tp), {"fixed": True}
+            def choose(of, i, spec=spec, rows=rows, Xt=Xt):
+                return spec, N.inner_eval(spec, Xt, rows.y, of, tp), {"fixed": True}
 
             t0 = time.time()
-            res = N.run_target(rows, self.X, folds, self.pcfg, choose, self.baselines(key), tp)
+            res = N.run_target(rows, Xt, folds, self.pcfg, choose, self.baselines(key), tp)
             ac = p["acceptance_criterion"]
             res |= {
                 "seconds": time.time() - t0,
@@ -252,6 +259,7 @@ class Phase5:
         seed = self.pcfg["optuna"]["seed"]
         for name, (t, res) in self.results().items():
             rows, folds = self.rows(t)
+            Xt = self.Xr(t)
             tasks = [("permutation", K.permutation)]
             if name.startswith("proc_") or res.get("explicit_features"):
                 tasks.append(("random_subsets", K.random_subsets))
@@ -261,7 +269,11 @@ class Phase5:
                 if out.exists():
                     continue
                 t0 = time.time()
-                r = fn(rows, self.X, folds, res, self.pcfg, seed, tp)
+                if cname == "vix":
+                    lagged = N.aligned(K.lagged_vix(self.X), rows)
+                    r = fn(rows, Xt, folds, res, self.pcfg, seed, tp, X_lagged=lagged)
+                else:
+                    r = fn(rows, Xt, folds, res, self.pcfg, seed, tp)
                 _json(out, {"applicable": r is not None, "seconds": time.time() - t0, **(r or {})})
                 log(f"{name} {cname} {time.time() - t0:.0f}s")
 

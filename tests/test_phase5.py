@@ -136,7 +136,7 @@ def test_search_is_deterministic_and_logs_every_trial(ds, tmp_path):
     out = []
     for i in range(2):
         spec, ev, info = N.search(
-            ds.features, rows.y, of, ds.specs, PCFG, 5, tmp_path / f"t{i}.csv"
+            N.aligned(ds.features, rows), rows.y, of, ds.specs, PCFG, 5, tmp_path / f"t{i}.csv"
         )
         out.append((spec.config, info["best_value"]))
         log = pd.read_csv(tmp_path / f"t{i}.csv")
@@ -148,6 +148,7 @@ def test_search_is_deterministic_and_logs_every_trial(ds, tmp_path):
 def test_run_target_and_controls_end_to_end(ds):
     rows = target_rows(ds, Target("U", "bv", 3, "up"))
     folds = N.nested_folds(rows, [2015], 2)
+    X = N.aligned(ds.features, rows)
     spec = N.ModelSpec(
         "space",
         {
@@ -159,20 +160,20 @@ def test_run_target_and_controls_end_to_end(ds):
     )
 
     def choose(of, i):
-        return spec, N.inner_eval(spec, ds.features, rows.y, of), {"fixed": True}
+        return spec, N.inner_eval(spec, X, rows.y, of), {"fixed": True}
 
-    res = N.run_target(rows, ds.features, folds, PCFG, choose, lambda: [])
+    res = N.run_target(rows, X, folds, PCFG, choose, lambda: [])
     f = res["folds"][0]
     assert len(f["raw"]) == len(f["cal"]) == len(folds[0].test)
     assert f["calibration"]["method"] in C.SIMPLEST_FIRST
     # refitting the chosen spec reproduces the stored raw predictions
-    again = N.refit_outer(rows, ds.features, folds, res)
+    again = N.refit_outer(rows, X, folds, res)
     assert np.allclose(again, f["raw"])
-    perm = K.permutation(rows, ds.features, folds, res, PCFG, 3)
+    perm = K.permutation(rows, X, folds, res, PCFG, 3)
     assert len(perm["permuted"]) == 3 and 0 < perm["p"] <= 1
-    rs = K.random_subsets(rows, ds.features, folds, res, PCFG, 3)
+    rs = K.random_subsets(rows, X, folds, res, PCFG, 3)
     assert rs["feature_counts_per_fold"] == [len(spec.columns)]
-    assert K.vix(rows, ds.features, folds, res, PCFG, 3) is None  # no VIX features used
+    assert K.vix(rows, X, folds, res, PCFG, 3) is None  # no VIX features used
 
 
 def test_phase5_never_touches_the_final_evaluation_token():
@@ -192,3 +193,85 @@ def test_phase5_config_is_bounded():
     assert max(p["outer_years"]) < 2024
     assert p["agent_calls_max"] <= 1
     assert set(p["optuna"]["families"]) <= {"logreg", "random_forest", "lightgbm", "xgboost"}
+
+
+def test_unaligned_features_are_refused(ds):
+    """The bug of run P5-20261104T071706Z: fold positions index the target rows, so passing the
+    full feature frame (which starts 130 warm-up sessions earlier) silently shifted features."""
+    rows = target_rows(ds, Target("U", "bv", 3, "up"))
+    folds = N.nested_folds(rows, [2015], 2)
+    assert ds.features.index[0] < rows.index[0]  # the fixture has warm-up rows too
+    spec = N.ModelSpec(
+        "space", {"family": "logreg", "groups": [], "params": {"C": 1.0}, "columns": ("rsi",)}
+    )
+    with pytest.raises(ValueError, match="aligned"):
+        N.run_target(rows, ds.features, folds, PCFG, lambda of, i: (spec, {}, {}), lambda: [])
+    with pytest.raises(ValueError, match="aligned"):
+        N.inner_eval(spec, ds.features, rows.y, folds[0])
+
+
+def test_outer_predictions_equal_a_fit_by_date(ds):
+    """Independent check by dates, not positions: the nested outer prediction equals a model
+    fitted on the features and labels of the outer training dates."""
+    from soxl_alert.models.baselines import LogReg
+
+    rows = target_rows(ds, Target("U", "bv", 3, "up"))
+    folds = N.nested_folds(rows, [2015], 2)
+    X = N.aligned(ds.features, rows)
+    cols = tuple(s.name for s in ds.specs if s.group == "rsi")
+    spec = N.ModelSpec(
+        "space", {"family": "logreg", "groups": ["rsi"], "params": {"C": 1.0}, "columns": cols}
+    )
+    res = N.run_target(
+        rows,
+        X,
+        folds,
+        PCFG,
+        lambda of, i: (spec, N.inner_eval(spec, X, rows.y, of), {}),
+        lambda: [],
+    )
+    of = folds[0]
+    train_dates, test_dates = rows.index[of.train], rows.index[of.test]
+    y = pd.Series(rows.y, index=rows.index)
+    m = LogReg(columns=cols, C=1.0).fit(ds.features.loc[train_dates], y.loc[train_dates])
+    direct = m.predict_proba(ds.features.loc[test_dates])
+    assert np.allclose(direct, res["folds"][0]["raw"])
+
+
+@pytest.mark.skipif(
+    not (ROOT / "reports" / "phase3_baselines.json").exists()
+    or not (ROOT / "data" / "store_manifest.json").exists(),
+    reason="store or Phase 3 results not available",
+)
+def test_nested_outer_step_reproduces_phase3_on_real_data():
+    """On the real data the outer step of a fixed logreg_all equals Phase 3's yearly
+    walk-forward PR-AUC for every outer year (same folds, same model)."""
+    import json
+
+    from soxl_alert.config import load_config
+    from soxl_alert.features.dataset import build_dataset
+    from soxl_alert.optimize.targets import targets_from_config
+    from soxl_alert.validation import metrics as M
+
+    cfg = load_config()
+    ds = build_dataset(cfg)
+    t = targets_from_config(cfg)["T2"]
+    rows = target_rows(ds, t)
+    folds = N.nested_folds(rows, cfg["phase5"]["outer_years"], 3)
+    X = N.aligned(ds.features, rows)
+    spec = N.ModelSpec(
+        "space", {"family": "logreg", "groups": [], "params": {"C": 1.0}, "columns": ()}
+    )
+    raw = N.refit_outer(
+        rows,
+        X,
+        folds,
+        {"folds": [{"spec": {"kind": "space", "config": spec.config}} for _ in folds]},
+    )
+    p3 = json.loads((ROOT / "reports" / "phase3_baselines.json").read_text())["results"]
+    start = 0
+    for of in folds:
+        p = raw[start : start + len(of.test)]
+        start += len(of.test)
+        expect = p3[t.key]["by_year"][str(of.year)]["logreg_all"]
+        assert M.pr_auc(rows.y[of.test], p) == pytest.approx(expect, abs=1e-9)

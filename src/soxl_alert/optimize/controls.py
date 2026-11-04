@@ -84,14 +84,17 @@ def lagged_vix(X: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def vix(rows: TargetRows, X, folds, result, pcfg, seed, tree_params=None) -> dict | None:
+def vix(rows: TargetRows, X, folds, result, pcfg, seed, tree_params=None, X_lagged=None):
+    """``X_lagged``: the lagged frame built on the full session index (then aligned), so the
+    first target row keeps its previous-session value; computed from ``X`` when omitted."""
     uses = any(set(VIX_COLUMNS) & set(_columns(f, X)) for f in result["folds"])
     if not uses:
         return None
     test = pooled_test(folds)
     y = rows.y[test]
     asis = real_raw(result)
-    lag = refit_outer(rows, lagged_vix(X), folds, result, tree_params=tree_params)
+    lag_frame = lagged_vix(X) if X_lagged is None else X_lagged
+    lag = refit_outer(rows, lag_frame, folds, result, tree_params=tree_params)
 
     def drop(i, spec):
         kept = tuple(c for c in spec.columns if c not in VIX_COLUMNS)

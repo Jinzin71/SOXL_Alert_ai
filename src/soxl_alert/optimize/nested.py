@@ -25,6 +25,19 @@ from soxl_alert.validation import metrics as M
 from soxl_alert.validation.splits import Fold, walk_forward_years
 
 
+def aligned(X: pd.DataFrame, rows: TargetRows) -> pd.DataFrame:
+    """The feature rows of the target's dates, in the same order. Fold positions index the
+    target rows, so every function below needs X in exactly this alignment."""
+    out = X.loc[rows.index]
+    check_aligned(out, rows)
+    return out
+
+
+def check_aligned(X: pd.DataFrame, rows: TargetRows) -> None:
+    if len(X) != len(rows.y) or not X.index.equals(rows.index):
+        raise ValueError("features are not aligned with the target rows; use aligned(X, rows)")
+
+
 @dataclass
 class OuterFold:
     year: int
@@ -83,6 +96,8 @@ class ModelSpec:
 
 
 def inner_eval(spec: ModelSpec, X: pd.DataFrame, y: np.ndarray, of: OuterFold, tree_params=None):
+    if len(X) != len(y):
+        raise ValueError("features are not aligned with the target rows")
     Xtr, ytr = X.iloc[of.train], y[of.train]
     oof = np.full(len(of.train), np.nan)
     year = np.zeros(len(of.train), dtype=int)
@@ -250,6 +265,7 @@ def run_target(
 ) -> dict:
     """For every outer fold: choose (inner), calibrate and threshold (inner), refit on the outer
     training block, predict the outer year. Baseline models are refitted on the same blocks."""
+    check_aligned(X, rows)
     y = rows.y
     per = []
     for i, of in enumerate(folds):
@@ -301,6 +317,7 @@ def refit_outer(
     """Re-run the outer step with each fold's chosen spec (no new selection): used by the
     permutation, random-subset and VIX controls. ``columns_for(i, spec)`` may replace the
     feature list. Returns pooled raw outer predictions in fold order."""
+    check_aligned(X, rows)
     y = rows.y if y is None else y
     out = []
     for i, (of, fr) in enumerate(zip(folds, result["folds"], strict=True)):
