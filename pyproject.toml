@@ -12,6 +12,8 @@ dependencies = [
     "pandas>=2.1",
     "pyyaml>=6.0",
     "scikit-learn>=1.8",  # approved 2026-11-04 (Phase 3); uses l1_ratio, not the deprecated penalty
+    "lightgbm>=4.5",  # approved 2026-11-04
+    "xgboost-cpu>=3.0",  # approved 2026-11-04; CPU-only wheel of xgboost (import name: xgboost)
 ]
 
 [project.optional-dependencies]

@@ -50,7 +50,16 @@ def ds():
 def test_evaluate_runs_and_stays_in_development(ds):
     r = evaluate_target(ds, "bv", 3, "up", CFG)
     assert r["test_period"][1] < "2016-01-01"
-    assert set(r["models"]) == {"naive", "rule_chart", "rule_vol", "logreg_chart", "logreg_all"}
+    assert set(r["models"]) == {
+        "naive",
+        "rule_chart",
+        "rule_vol",
+        "logreg_chart",
+        "logreg_all",
+        "random_forest",
+        "lightgbm",
+        "xgboost",
+    }
     for f in r["folds"]:
         assert f["purged"] == 3 and f["train"][1] < f["test"][0]
     m = r["models"]["naive"]

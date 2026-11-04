@@ -117,3 +117,21 @@ def test_logreg_drops_all_nan_columns():
     X["empty"] = np.nan
     m = LogReg(name="logreg_all").fit(X, (X["x"] > 0).astype(int))
     assert "empty" not in m.used_
+
+
+@pytest.mark.parametrize("name", ["random_forest", "lightgbm", "xgboost"])
+def test_tree_models_deterministic_and_train_only(name):
+    from soxl_alert.models.baselines import DEFAULT_TREE_PARAMS, TreeModel
+
+    X = frame(400, seed=3)
+    y = ((X["x"] + 0.5 * X["rv_20"]) > 0.6).astype(int).to_numpy()
+    X.loc[X.index[:20], "rv_20"] = np.nan  # missing values are handled natively
+    params = {**DEFAULT_TREE_PARAMS[name]}
+    a = TreeModel(name=name, params=params).fit(X.iloc[:300], y[:300])
+    b = TreeModel(name=name, params=params).fit(X.iloc[:300], y[:300])
+    assert np.array_equal(a.predict_proba(X.iloc[300:]), b.predict_proba(X.iloc[300:]))
+    before = a.predict_proba(X.iloc[:300])
+    a.predict_proba(X.iloc[300:] * 50)  # scoring other rows must not change the fitted model
+    assert np.array_equal(a.predict_proba(X.iloc[:300]), before)
+    imp = a.importances()
+    assert imp.sum() == pytest.approx(1.0) and set(imp.index) <= set(X.columns)

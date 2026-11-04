@@ -11,7 +11,17 @@ from pathlib import Path
 
 import numpy as np
 
-MODELS = ("naive", "rule_chart", "rule_vol", "logreg_chart", "logreg_all")
+MODELS = (
+    "naive",
+    "rule_chart",
+    "rule_vol",
+    "logreg_chart",
+    "logreg_all",
+    "random_forest",
+    "lightgbm",
+    "xgboost",
+)
+TREES = ("random_forest", "lightgbm", "xgboost")
 
 
 def _f(x, fmt="{:.3f}") -> str:
@@ -145,7 +155,7 @@ def to_markdown(doc: dict) -> str:
         "|---|---|---:|---:|---:|---:|---|---|---|",
     ]
     for key, r in res.items():
-        for m in ("rule_vol", "logreg_chart", "logreg_all"):
+        for m in ("rule_vol", "logreg_all", *TREES):
             a = r["models"][m]["alerts"]
             o.append(
                 f"| {key} | {m} | {a['n_alerts']} | {_f(a['precision'])} | {_f(a['recall'])} | "
@@ -200,6 +210,17 @@ def to_markdown(doc: dict) -> str:
                 f"{k} {v:+.2f}" for k, v in list(r["logreg_all_top_coefficients"].items())[:6]
             )
         )
+    o += [
+        "",
+        "## Largest tree importances (normalized, mean over folds; gain for LightGBM/XGBoost)",
+        "",
+    ]
+    for key, r in res.items():
+        for m in TREES:
+            imp = r.get("tree_top_importances", {}).get(m, {})
+            o.append(
+                f"- `{key}` {m}: " + ", ".join(f"{k} {v:.3f}" for k, v in list(imp.items())[:5])
+            )
     return "\n".join(o)
 
 
@@ -241,8 +262,9 @@ def write(results: dict, meta_in: dict, root: Path, reports_dir: Path) -> list[P
             "experiment_id": exp_id,
             "created_utc": meta["created_utc"],
             "phase": "3",
-            "description": "baselines: naive, rule_chart, rule_vol, logreg_chart, logreg_all; "
-            "yearly walk-forward in development",
+            "description": "model ladder: "
+            + ", ".join(MODELS)
+            + "; yearly walk-forward in development",
             "git_commit": meta["git_commit"],
             "config_sha256": cfg_hash,
             "features_sha256": meta["data_sha256"]["features"],

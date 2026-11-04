@@ -11,6 +11,11 @@ comes from the training fold. Hyperparameters are fixed in advance; nothing is t
 - ``rule_vol``: realized-volatility tercile (rv_20), cut points from the training rows.
 - ``logreg_chart`` / ``logreg_all``: L2 logistic regression (C = 1.0) on the chart-indicator
   features / all features, after median imputation and standardization fitted on training rows.
+- ``random_forest`` / ``lightgbm`` / ``xgboost``: tree ensembles on all features (missing values
+  handled natively), with conservative hyperparameters fixed in advance in config
+  (``baselines.tree_params``) -- shallow trees, large leaves, subsampling -- because the
+  development set is small (about 3,300 overlapping rows). Seeds and thread counts are fixed so
+  that results are reproducible.
 """
 
 from __future__ import annotations
@@ -135,11 +140,102 @@ class LogReg(Baseline):
         return pd.Series(self.model_[-1].coef_[0], index=list(self.used_))
 
 
-def make_models(chart_columns: list[str], C: float = 1.0) -> list[Baseline]:
+@dataclass
+class TreeModel(Baseline):
+    """A tree ensemble built by ``factory()``; fitted on training rows only."""
+
+    name: str = "tree"
+    params: dict = field(default_factory=dict)
+    model_: object = field(default=None, init=False)
+    columns_: tuple[str, ...] = field(default=(), init=False)
+
+    def _build(self):
+        p = dict(self.params)
+        if self.name == "random_forest":
+            from sklearn.ensemble import RandomForestClassifier
+
+            return RandomForestClassifier(**p)
+        if self.name == "lightgbm":
+            from lightgbm import LGBMClassifier
+
+            return LGBMClassifier(**p)
+        if self.name == "xgboost":
+            from xgboost import XGBClassifier
+
+            return XGBClassifier(**p)
+        raise ValueError(f"unknown tree model {self.name}")
+
+    def fit(self, X, y):
+        self.columns_ = tuple(c for c in X.columns if X[c].notna().any())
+        self.model_ = self._build()
+        self.model_.fit(X[list(self.columns_)], np.asarray(y, dtype=int))
+        if self.name == "random_forest":
+            # Parallel prediction sums tree probabilities in thread order, which changes the last
+            # bits between runs. Fitting is seeded; predict single-threaded for exact repeats.
+            self.model_.set_params(n_jobs=1)
+        return self
+
+    def predict_proba(self, X):
+        return self.model_.predict_proba(X[list(self.columns_)])[:, 1]
+
+    def importances(self) -> pd.Series:
+        """Normalized feature importances (impurity for RF, gain for LightGBM/XGBoost)."""
+        imp = np.asarray(self.model_.feature_importances_, dtype=float)
+        total = imp.sum()
+        return pd.Series(imp / total if total > 0 else imp, index=list(self.columns_))
+
+
+DEFAULT_TREE_PARAMS = {
+    "random_forest": {
+        "n_estimators": 500,
+        "min_samples_leaf": 20,
+        "max_features": "sqrt",
+        "random_state": 0,
+        "n_jobs": 4,
+    },
+    "lightgbm": {
+        "n_estimators": 300,
+        "learning_rate": 0.03,
+        "num_leaves": 15,
+        "min_child_samples": 50,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "random_state": 0,
+        "deterministic": True,
+        "force_col_wise": True,
+        "num_threads": 4,
+        "verbose": -1,
+    },
+    "xgboost": {
+        "n_estimators": 300,
+        "learning_rate": 0.03,
+        "max_depth": 3,
+        "min_child_weight": 5,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "tree_method": "hist",
+        "random_state": 0,
+        "n_jobs": 4,
+    },
+}
+
+
+def make_models(
+    chart_columns: list[str], C: float = 1.0, tree_params: dict | None = None
+) -> list[Baseline]:
+    tp = {**DEFAULT_TREE_PARAMS, **(tree_params or {})}
+    if "lightgbm" in tp:
+        tp["lightgbm"] = {**tp["lightgbm"], "importance_type": "gain"}
+    if "xgboost" in tp:
+        tp["xgboost"] = {**tp["xgboost"], "importance_type": "gain"}
     return [
         NaivePrevalence(),
         ChartRule(),
         VolRule(),
         LogReg(name="logreg_chart", columns=tuple(chart_columns), C=C),
         LogReg(name="logreg_all", C=C),
+        *[TreeModel(name=n, params=p) for n, p in tp.items()],
     ]

@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from soxl_alert.features.dataset import Dataset
-from soxl_alert.models.baselines import CHART_GROUPS, LogReg, make_models
+from soxl_alert.models.baselines import CHART_GROUPS, LogReg, TreeModel, make_models
 from soxl_alert.validation import metrics as M
 from soxl_alert.validation.splits import walk_forward_years
 
@@ -54,16 +54,17 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
     t1 = lab[f"{scenario}__h{h}__t1"].loc[idx]
     folds = walk_forward_years(idx, t1, cfg["test_years"])
     chart_cols = [s.name for s in ds.specs if s.group in CHART_GROUPS]
-    names = [m.name for m in make_models(chart_cols, cfg["logreg_C"])]
+    tree_params = cfg.get("tree_params")
+    names = [m.name for m in make_models(chart_cols, cfg["logreg_C"], tree_params)]
     oof = {n: np.full(len(idx), np.nan) for n in names}
     alerts = {n: np.zeros(len(idx), bool) for n in names}
-    fold_info, coefs = [], []
+    fold_info, coefs, importances = [], [], {}
     for fold in folds:
         info = fold.describe(idx)
         info["purged"] = int(fold.test[0] - len(fold.train))
         info["test_prevalence"] = float(y[fold.test].mean())
         info["thresholds"] = {}
-        for model in make_models(chart_cols, cfg["logreg_C"]):
+        for model in make_models(chart_cols, cfg["logreg_C"], tree_params):
             Xtr, ytr = X.iloc[fold.train], y[fold.train]
             model.fit(Xtr, ytr)
             thr = M.rate_matched_threshold(model.predict_proba(Xtr), ytr)
@@ -74,6 +75,8 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
             info["thresholds"][model.name] = thr
             if isinstance(model, LogReg) and model.name == "logreg_all":
                 coefs.append(model.coefficients())
+            if isinstance(model, TreeModel):
+                importances.setdefault(model.name, []).append(model.importances())
         fold_info.append(info)
 
     test = np.concatenate([f.test for f in folds])
@@ -139,6 +142,10 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
             by_regime[value] |= {n: M.pr_auc(yt[m], oof[n][test][m]) for n in names}
     mean_coef = pd.concat(coefs, axis=1).mean(axis=1) if coefs else pd.Series(dtype=float)
     top = mean_coef.reindex(mean_coef.abs().sort_values(ascending=False).index).head(10)
+    top_imp = {}
+    for name, series in importances.items():
+        mean_imp = pd.concat(series, axis=1).mean(axis=1).sort_values(ascending=False).head(10)
+        top_imp[name] = {k: round(float(v), 4) for k, v in mean_imp.items()}
     return {
         "scenario": scenario,
         "horizon": h,
@@ -152,6 +159,7 @@ def evaluate_target(ds: Dataset, scenario: str, h: int, direction: str, cfg: dic
         "by_year": by_year,
         "by_regime": by_regime,
         "logreg_all_top_coefficients": {k: round(float(v), 4) for k, v in top.items()},
+        "tree_top_importances": top_imp,
         "test_period": [str(dates.min().date()), str(dates.max().date())],
     }
 
