@@ -2,14 +2,14 @@
 
 Every value at bar t uses closes up to and including t only (available at the close of t).
 
-Methods (the chart vendor's method is NOT confirmed; see docs/indicator_definitions.md):
-- ``wilder``: Wilder's smoothing. Seed = simple mean of the first ``period`` gains/losses, then
-  avg_t = (avg_{t-1} * (period - 1) + x_t) / period. This is TradingView's ``ta.rsi`` (``ta.rma``
-  seeds with an SMA). First value at index ``period``.
-- ``cutler``: plain rolling mean of the last ``period`` gains/losses (Cutler's RSI). This is what
-  the user's DPsplit Google Sheet computes. First value at index ``period``.
-- ``ema``: exponential mean with alpha = 2 / (period + 1), seeded like ``wilder`` with the SMA of
-  the first ``period`` changes. Some HTS packages use this form. First value at index ``period``.
+Methods. The Meritz MTS chart's RSI(14) is ``cutler``: its plotted line matches it with a median
+error of 0.49 points over the screenshot's 106 bars (2026-08-20 value 53.53, chart label 53.5),
+against 4.5 for ``wilder`` and 5.2 for ``ema``.
+- ``cutler`` (default): plain rolling mean of the last ``period`` gains/losses. Also what the
+  user's DPsplit Google Sheet computes. First value at index ``period``.
+- ``wilder``: Wilder's smoothing, seeded with the simple mean of the first ``period`` changes, then
+  avg_t = (avg_{t-1} * (period - 1) + x_t) / period. TradingView's ``ta.rsi``.
+- ``ema``: exponential mean with alpha = 2 / (period + 1), seeded like ``wilder``.
 
 Edge cases follow TradingView: avg_loss == 0 -> 100; else avg_gain == 0 -> 0.
 """
@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+
+from soxl_alert.indicators.moving_average import ema, sma
 
 RSI_METHODS = ("wilder", "cutler", "ema")
 
@@ -53,7 +55,7 @@ def _ratio_to_rsi(gain: np.ndarray, loss: np.ndarray) -> np.ndarray:
     return rsi
 
 
-def rsi(close: pd.Series, period: int = 14, method: str = "wilder") -> pd.Series:
+def rsi(close: pd.Series, period: int = 14, method: str = "cutler") -> pd.Series:
     values = _check_series(close, period)
     diff = np.diff(values, prepend=np.nan)
     gains = np.where(diff > 0, diff, 0.0)
@@ -73,29 +75,13 @@ def rsi(close: pd.Series, period: int = 14, method: str = "wilder") -> pd.Series
     return pd.Series(_ratio_to_rsi(g, lo), index=close.index, name=f"rsi_{method}_{period}")
 
 
-def rsi_signal(rsi_values: pd.Series, period: int = 9, method: str = "sma") -> pd.Series:
-    """Signal line of the RSI. ``sma``: rolling mean; ``ema``: alpha=2/(n+1), SMA-seeded.
-
-    The first value appears once ``period`` RSI values exist.
-    """
+def rsi_signal(rsi_values: pd.Series, period: int = 9, method: str = "ema") -> pd.Series:
+    """Signal line of the RSI. ``ema`` (Meritz, verified): alpha=2/(n+1), SMA-seeded;
+    ``sma``: rolling mean. The first value appears once ``period`` RSI values exist."""
     if method == "sma":
-        sig = rsi_values.rolling(period, min_periods=period).mean()
+        sig = sma(rsi_values, period)
     elif method == "ema":
-        values = rsi_values.to_numpy(dtype=float)
-        out = np.full(len(values), np.nan)
-        valid = np.flatnonzero(~np.isnan(values))
-        if len(valid) >= period:
-            start = valid[0]
-            if np.isnan(values[start:]).any():
-                raise ValueError("RSI has gaps after its warm-up; cannot form an EMA signal")
-            seed_end = start + period - 1
-            avg = values[start : seed_end + 1].mean()
-            out[seed_end] = avg
-            alpha = 2.0 / (period + 1)
-            for i in range(seed_end + 1, len(values)):
-                avg = avg + alpha * (values[i] - avg)
-                out[i] = avg
-        sig = pd.Series(out, index=rsi_values.index)
+        sig = ema(rsi_values, period)
     else:
         raise ValueError(f"unknown signal method {method!r}; choose sma or ema")
     return sig.rename(f"rsi_signal_{method}_{period}")

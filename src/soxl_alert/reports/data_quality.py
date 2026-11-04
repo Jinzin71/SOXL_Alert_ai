@@ -20,11 +20,18 @@ def build(cfg: dict, as_of: dt.date, root: Path = PROJECT_ROOT) -> dict:
     reports = {primary.meta.source_id: validate_ohlcv(primary, as_of=as_of, thresholds=thresholds)}
     metas = {primary.meta.source_id: primary.meta.to_dict()}
     checks = []
-    for sid in cfg["data"].get("cross_checks", []):
+    for spec in cfg["data"].get("cross_checks", []):
+        spec = spec if isinstance(spec, dict) else {"source": spec}
+        sid = spec["source"]
         other = load_source(manifest, sid, root)
         reports[sid] = validate_ohlcv(other, thresholds=thresholds)
         metas[sid] = other.meta.to_dict()
-        checks.append(cross_check_close(primary, other, tol).to_dict())
+        col = spec.get("primary_column", "close")
+        checks.append(cross_check_close(primary, other, tol, primary_column=col).to_dict())
+    for sid in cfg["data"].get("auxiliary", []):
+        aux = load_source(manifest, sid, root)
+        reports[sid] = validate_ohlcv(aux, as_of=as_of, thresholds=thresholds)
+        metas[sid] = aux.meta.to_dict()
     return {
         "as_of": as_of.isoformat(),
         "primary": primary.meta.source_id,

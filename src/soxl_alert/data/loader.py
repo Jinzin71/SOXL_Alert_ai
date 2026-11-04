@@ -55,6 +55,7 @@ class SourceMeta:
     last_date: str | None = None
     columns: tuple[str, ...] = field(default_factory=tuple)
     manifest_sha256_ok: bool | None = None
+    excluded_partial: tuple[str, ...] = ()  # rows dropped as incomplete bars (dates)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -206,6 +207,12 @@ def load_source(manifest_path: str | Path, source_id: str, root: str | Path = ".
     if source_id not in sources:
         raise DataSchemaError(f"Source '{source_id}' not in manifest {manifest_path}")
     entry = sources[source_id]
+    if entry.get("kind") == "soxl_alert_store":
+        from soxl_alert.data import store
+
+        if "symbol" in entry:
+            return store.load_store_market(Path(root), entry["symbol"], source_id)
+        return store.load_store_macro(Path(root), entry["macro"], source_id)
     columns = tuple(c for c in entry.get("columns", ["date", "close"]) if c != "adj_close")
     data = load_ohlcv(
         Path(root) / entry["path"], source_id=source_id, required=columns, manifest_entry=entry

@@ -1,4 +1,4 @@
-"""Indicator comparison report: reference validations, variant differences, band status.
+"""Indicator report: vendor-chart verification, reference checks, sensitivity, warm-up.
 
 Everything is recomputed from data on each run; nothing here is a hand-copied figure.
 """
@@ -13,73 +13,24 @@ import pandas as pd
 
 from soxl_alert.config import PROJECT_ROOT
 from soxl_alert.data.loader import load_source
-from soxl_alert.indicators.price_bands import (
-    VendorFormulaPendingError,
-    band_diagnostics,
-    make_band,
-)
+from soxl_alert.indicators.price_bands import band_diagnostics, make_band
 from soxl_alert.indicators.rsi import RSI_METHODS, rsi, rsi_signal
 from soxl_alert.indicators.stochastic import stochastic
-from soxl_alert.indicators.volume import volume_ratio
+from soxl_alert.indicators.suite import chart_indicators
+from soxl_alert.reports import vendor_chart_check
 
 FIXTURES = PROJECT_ROOT / "tests" / "fixtures"
 
 STOCKCHARTS_CLOSES = [
-    44.3389,
-    44.0902,
-    44.1497,
-    43.6124,
-    44.3278,
-    44.8264,
-    45.0955,
-    45.4245,
-    45.8433,
-    46.0826,
-    45.8931,
-    46.0328,
-    45.6140,
-    46.2820,
-    46.2820,
-    46.0028,
-    46.0328,
-    46.4116,
-    46.2222,
-    45.6439,
-    46.2122,
-    46.2521,
-    45.7137,
-    46.4515,
-    45.7835,
-    45.3548,
-    44.0288,
-    44.1783,
-    44.2181,
-    44.5672,
-    43.4205,
-    42.6628,
-    43.1314,
-]
+    44.3389, 44.0902, 44.1497, 43.6124, 44.3278, 44.8264, 45.0955, 45.4245, 45.8433, 46.0826,
+    45.8931, 46.0328, 45.6140, 46.2820, 46.2820, 46.0028, 46.0328, 46.4116, 46.2222, 45.6439,
+    46.2122, 46.2521, 45.7137, 46.4515, 45.7835, 45.3548, 44.0288, 44.1783, 44.2181, 44.5672,
+    43.4205, 42.6628, 43.1314,
+]  # fmt: skip
 STOCKCHARTS_RSI = [
-    70.53,
-    66.32,
-    66.55,
-    69.41,
-    66.36,
-    57.97,
-    62.93,
-    63.26,
-    56.06,
-    62.38,
-    54.71,
-    50.42,
-    39.99,
-    41.46,
-    41.87,
-    45.46,
-    37.30,
-    33.08,
-    37.77,
-]
+    70.53, 66.32, 66.55, 69.41, 66.36, 57.97, 62.93, 63.26, 56.06, 62.38, 54.71, 50.42, 39.99,
+    41.46, 41.87, 45.46, 37.30, 33.08, 37.77,
+]  # fmt: skip
 
 
 def _diff_stats(a: pd.Series, b: pd.Series) -> dict:
@@ -101,18 +52,19 @@ def reference_checks() -> list[dict]:
             "result": f"{int((np.abs(sc - STOCKCHARTS_RSI) < 1e-9).sum())}/19 equal to 2 decimals",
         }
     )
-    q = pd.read_csv(FIXTURES / "qqq_weekly_2010_2026.csv", parse_dates=["Date"]).set_index("Date")[
-        "Close"
-    ]
+    q = pd.read_csv(FIXTURES / "qqq_weekly_2010_2026.csv", parse_dates=["Date"])
+    q = q.set_index("Date")["Close"]
     s = pd.read_csv(FIXTURES / "workbook_mode_sheet.csv")
     s.index = pd.to_datetime(s["week"].str.split("~").str[1])
     for m in RSI_METHODS:
-        st = _diff_stats(rsi(q, 14, m), s["rsi"])
-        exact = int(((rsi(q, 14, m) - s["rsi"]).dropna().abs() < 1e-6).sum())
+        r = rsi(q, 14, m)
+        st = _diff_stats(r, s["rsi"])
+        exact = int(((r - s["rsi"]).dropna().abs() < 1e-6).sum())
         out.append(
             {
-                "check": f"{m} RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
-                "result": f"{exact}/{st['n']} weeks exact; mean |diff| {st['mean_abs']:.4f}, max {st['max_abs']:.4f}",
+                "check": f"{m} RSI(14), weekly QQQ vs user's DPsplit Google Sheet RSI",
+                "result": f"{exact}/{st['n']} weeks exact; mean |diff| {st['mean_abs']:.4f}, "
+                f"max {st['max_abs']:.4f}",
             }
         )
     u = pd.read_csv(
@@ -123,126 +75,111 @@ def reference_checks() -> list[dict]:
         out.append(
             {
                 "check": f"{m} RSI(14) vs RSI column of user's QQQ weekly CSV",
-                "result": f"all {len(d)} weeks: max |diff| {d.max():.4f}; from week 100: max {d.iloc[100:].max():.4f}",
+                "result": f"all {len(d)} weeks: max |diff| {d.max():.4f}; "
+                f"from week 100: max {d.iloc[100:].max():.4f}",
             }
         )
     return out
 
 
-def seed_sensitivity(close: pd.Series, method: str, start_offset: int = 250) -> dict:
-    """Start the same RSI ``start_offset`` bars later and measure how fast the two agree."""
-    full = rsi(close, 14, method)
-    late = rsi(close.iloc[start_offset:], 14, method)
-    d = (full.loc[late.index] - late).abs().dropna().reset_index(drop=True)
-    first_below = {
-        th: (int(d[d < th].index[0]) if (d < th).any() else None) for th in (0.1, 0.01, 0.001)
-    }
-    return {
-        "method": method,
-        "initial_gap": float(d.iloc[0]) if len(d) else None,
-        "bars_until_gap_below": first_below,
-        "max_gap_after_100_bars": float(d.iloc[100:].max()),
-    }
+def warmup_need(ohlcv: pd.DataFrame, chart: dict, start_offset: int = 300) -> dict:
+    """Start the chart set ``start_offset`` bars later; bars until each column matches the
+    full-history value to < 0.001 (prices in relative terms)."""
+    full = chart_indicators(ohlcv, chart, warmup_sessions=0)
+    late = chart_indicators(ohlcv.iloc[start_offset:], chart, warmup_sessions=0)
+    out = {}
+    for col in late.columns:
+        if col in ("warm", "volume"):
+            continue
+        a, b = full.loc[late.index, col], late[col]
+        gap = (a - b).abs()
+        if col.startswith(("e_", "ma_", "volume_ma")):
+            gap = gap / a.abs()
+        gap = gap.reset_index(drop=True)
+        defined = gap.dropna()
+        first_def = int(defined.index[0]) if len(defined) else None
+        below = defined[defined < 1e-3]
+        settle = None
+        if len(below):
+            # first bar after which the gap stays below the threshold
+            above = defined[defined >= 1e-3]
+            settle = int(above.index[-1]) + 1 if len(above) else first_def
+        out[col] = {"first_defined_bar": first_def, "bars_until_gap_below_1e-3": settle}
+    return out
 
 
 def _cross_events(k: pd.Series, d: pd.Series) -> pd.Series:
     above = (k > d).astype(float).where(k.notna() & d.notna())
-    return above.diff().fillna(0).astype(int)  # +1 golden, -1 dead
+    return above.diff().fillna(0).astype(int)
+
+
+def sensitivity(ohlcv: pd.DataFrame, chart: dict, alt: dict) -> dict:
+    close = ohlcv["close"]
+    rc, sc = chart["rsi"], chart["stochastic"]
+    vendor_rsi = rsi(close, rc["period"], rc["method"])
+    out: dict = {"rsi": {}, "rsi_signal": {}, "stochastic": {}, "bands": {}}
+    zone = lambda r: pd.cut(r, [-1, 30, 70, 101], labels=False)  # noqa: E731
+    for m in alt.get("rsi_methods", []):
+        other = rsi(close, rc["period"], m)
+        st = _diff_stats(vendor_rsi, other)
+        za, zb = zone(vendor_rsi), zone(other)
+        ok = za.notna() & zb.notna()
+        st["zone_30_70_disagreement"] = float((za[ok] != zb[ok]).mean())
+        out["rsi"][f"{rc['method']} vs {m}"] = st
+    vendor_sig = rsi_signal(vendor_rsi, rc["signal_period"], rc["signal_method"])
+    for m in alt.get("rsi_signal_methods", []):
+        out["rsi_signal"][f"{rc['signal_method']} vs {m}"] = _diff_stats(
+            vendor_sig, rsi_signal(vendor_rsi, rc["signal_period"], m)
+        )
+    h, lo = ohlcv["high"], ohlcv["low"]
+    args = (sc["k_period"], sc["k_smoothing"], sc["d_period"])
+    vs = stochastic(h, lo, close, *args, sc["smoothing"], sc["d_method"])
+    ev_v = _cross_events(vs["k"], vs["d"])
+    for sm in alt.get("stochastic_smoothings", []):
+        o = stochastic(h, lo, close, *args, sm, "sma")
+        ev_o = _cross_events(o["k"], o["d"])
+        out["stochastic"][f"vendor vs {sm}+sma"] = {
+            "k": _diff_stats(vs["k"], o["k"]),
+            "d": _diff_stats(vs["d"], o["d"]),
+            "crossovers_vendor": int((ev_v != 0).sum()),
+            "crossovers_other": int((ev_o != 0).sum()),
+            "crossover_days_disagreeing": int((ev_v != ev_o).sum()),
+        }
+    vendor_band = make_band("vendor_e_band", **chart["e_band"])
+    out["bands"]["vendor_e_band"] = {
+        "status": vendor_band.status,
+        "params": chart["e_band"],
+        **band_diagnostics(close, vendor_band.compute(ohlcv)),
+    }
+    for name, params in alt.get("bands", {}).items():
+        p = {k: v for k, v in params.items() if k != "type"}
+        b = make_band(params["type"], **p)
+        out["bands"][name] = {
+            "status": b.status,
+            "params": p,
+            **band_diagnostics(close, b.compute(ohlcv)),
+        }
+    return out
 
 
 def build(cfg: dict, root: Path = PROJECT_ROOT) -> dict:
     icfg = cfg["indicators"]
+    chart, alt = icfg["chart"], icfg.get("alternatives", {})
     data = load_source(root / cfg["data"]["manifest"], cfg["data"]["primary"], root)
     df = data.frame
-    close = df["close"]
-    rc, sc = icfg["rsi"], icfg["stochastic"]
-
-    variants = {m: rsi(close, rc["period"], m) for m in RSI_METHODS}
-    rsi_cmp = {}
-    for a, b in (("wilder", "cutler"), ("wilder", "ema"), ("cutler", "ema")):
-        st = _diff_stats(variants[a], variants[b])
-        zone_a = pd.cut(variants[a], [-1, 30, 70, 101], labels=False)
-        zone_b = pd.cut(variants[b], [-1, 30, 70, 101], labels=False)
-        ok = zone_a.notna() & zone_b.notna()
-        st["zone_disagreement_share"] = float((zone_a[ok] != zone_b[ok]).mean())
-        rsi_cmp[f"{a}_vs_{b}"] = st
-    sig_cmp = _diff_stats(
-        rsi_signal(variants["wilder"], rc["signal_period"], "sma"),
-        rsi_signal(variants["wilder"], rc["signal_period"], "ema"),
-    )
-
-    stoch = {
-        s: stochastic(
-            df["high"], df["low"], close, sc["k_period"], sc["k_smoothing"], sc["d_period"], s
-        )
-        for s in ("sma_of_k", "ratio_of_sums")
-    }
-    ev_a = _cross_events(stoch["sma_of_k"]["k"], stoch["sma_of_k"]["d"])
-    ev_b = _cross_events(stoch["ratio_of_sums"]["k"], stoch["ratio_of_sums"]["d"])
-    stoch_cmp = {
-        "k": _diff_stats(stoch["sma_of_k"]["k"], stoch["ratio_of_sums"]["k"]),
-        "d": _diff_stats(stoch["sma_of_k"]["d"], stoch["ratio_of_sums"]["d"]),
-        "crossovers_sma_of_k": int((ev_a != 0).sum()),
-        "crossovers_ratio_of_sums": int((ev_b != 0).sum()),
-        "crossover_days_disagreeing": int((ev_a != ev_b).sum()),
-    }
-
-    bands = {}
-    for name, params in icfg["bands"]["alternatives"].items():
-        p = {k: v for k, v in params.items() if k != "type"}
-        b = make_band(params["type"], **p)
-        bands[name] = {"status": b.status, "params": p, **band_diagnostics(close, b.compute(df))}
-    try:
-        make_band("vendor_e_band").compute(df)
-        vendor = "computed"
-    except VendorFormulaPendingError as exc:
-        vendor = f"pending: {exc}"
-
-    method = rc["method"]
-    r = variants[method]
-    sig = rsi_signal(r, rc["signal_period"], rc["signal_method"])
-    st = stoch[sc["smoothing"]]
-    env = make_band(
-        "envelope",
-        **{k: v for k, v in icfg["bands"]["alternatives"]["envelope_sma"].items() if k != "type"},
-    ).compute(df)
-    boll = make_band(
-        "bollinger",
-        **{k: v for k, v in icfg["bands"]["alternatives"]["bollinger"].items() if k != "type"},
-    ).compute(df)
-    latest = (
-        pd.DataFrame(
-            {
-                "close": close,
-                f"rsi_{method}": r,
-                "rsi_cutler": variants["cutler"],
-                "rsi_signal": sig,
-                "stoch_k": st["k"],
-                "stoch_d": st["d"],
-                "env_upper": env["upper"],
-                "env_center": env["center"],
-                "env_lower": env["lower"],
-                "bb_upper": boll["upper"],
-                "bb_center": boll["center"],
-                "bb_lower": boll["lower"],
-                "vol_ratio_5": volume_ratio(df["volume"], 5),
-                "vol_ratio_20": volume_ratio(df["volume"], 20),
-            }
-        )
-        .tail(5)
-        .round(4)
-    )
-
+    vendor = vendor_chart_check.run(df) if vendor_chart_check.SCREENSHOT.exists() else None
+    suite = chart_indicators(df, chart, icfg["warmup_sessions"])
+    cols = [c for c in suite.columns if c not in ("volume", "warm")]
+    latest = pd.concat([df[["close"]], suite[cols]], axis=1).tail(5).round(4)
     return {
         "source": data.meta.to_dict(),
-        "config": icfg,
+        "chart_config": chart,
+        "warmup_sessions": icfg["warmup_sessions"],
+        "first_warm_bar": str(suite.index[suite["warm"]][0].date()),
+        "vendor_chart_check": vendor,
         "reference_checks": reference_checks(),
-        "rsi_variant_differences": rsi_cmp,
-        "rsi_signal_sma_vs_ema": sig_cmp,
-        "rsi_seed_sensitivity": [seed_sensitivity(close, m) for m in RSI_METHODS],
-        "stochastic_smoothing_differences": stoch_cmp,
-        "bands": bands,
-        "vendor_e_band": vendor,
+        "sensitivity": sensitivity(df, chart, alt),
+        "warmup_need": warmup_need(df, chart),
         "latest_values": {str(i.date()): row.to_dict() for i, row in latest.iterrows()},
     }
 
@@ -250,73 +187,102 @@ def build(cfg: dict, root: Path = PROJECT_ROOT) -> dict:
 def to_markdown(doc: dict) -> str:
     src = doc["source"]
     o = [
-        "# Indicator comparison report",
+        "# Indicator report",
         "",
         f"Series: `{src['source_id']}` ({src['rows']} rows, {src['first_date']}..{src['last_date']}). "
         "Generated by `soxl-alert indicator-report`; do not edit by hand. Formulas: "
         "`docs/indicator_definitions.md`.",
         "",
-        "## 1. Reference validations",
+        "Chart settings (Meritz MTS, from the user's screenshot): `"
+        + json.dumps(doc["chart_config"], ensure_ascii=False)
+        + "`",
+        "",
+    ]
+    v = doc["vendor_chart_check"]
+    o += ["## 1. Verification against the Meritz MTS chart screenshot", ""]
+    if v is None:
+        o += ["Screenshot fixture not present; check skipped.", ""]
+    else:
+        o += [
+            f"Screenshot `{v['screenshot']}`: SOXL daily, 106 bars 2026-03-20..2026-08-20. "
+            "Lines read from pixels (see `vendor_chart_check.py`), compared on as-traded prices.",
+            "",
+            "| printed on chart | computed |",
+            "|---|---:|",
+            *[f"| {k} | {val} |" for k, val in v["labels"].items()],
+            "",
+            "| line | bars read | candidate | median abs error | p90 abs error |",
+            "|---|---:|---|---:|---:|",
+        ]
+        for line, d in v["errors"].items():
+            n = d["bars_read"]
+            for cand, e in d.items():
+                if cand == "bars_read":
+                    continue
+                o.append(f"| {line} | {n} | {cand} | {e['median_abs']:.3f} | {e['p90_abs']:.3f} |")
+        o += [
+            "",
+            "Units: price lines in USD, oscillators in points. The vendor candidate has the "
+            "smallest error on every line; large p90 values on the stochastic come from bars "
+            "where the shaded overbought/oversold fill shares the line colour.",
+            "",
+        ]
+    o += [
+        "## 2. Reference validations",
         "",
         "| check | result |",
         "|---|---|",
         *[f"| {c['check']} | {c['result']} |" for c in doc["reference_checks"]],
         "",
-        "## 2. RSI(14) method differences on SOXL daily",
+        "## 3. How much the definition matters (vendor vs alternatives, SOXL daily)",
         "",
-        "| pair | n | mean abs | p95 abs | max abs | 30/70 zone disagreement |",
+        "| comparison | n | mean abs | p95 abs | max abs | 30/70 zone disagreement |",
         "|---|---:|---:|---:|---:|---:|",
-        *[
-            f"| {k} | {v['n']} | {v['mean_abs']:.3f} | {v['p95_abs']:.3f} | {v['max_abs']:.3f} | "
-            f"{v['zone_disagreement_share']:.2%} |"
-            for k, v in doc["rsi_variant_differences"].items()
-        ],
-        "",
-        f"RSI signal(9) SMA vs EMA (on Wilder RSI): mean abs {doc['rsi_signal_sma_vs_ema']['mean_abs']:.3f}, "
-        f"max {doc['rsi_signal_sma_vs_ema']['max_abs']:.3f}.",
-        "",
-        "Initialization sensitivity (same RSI started 250 bars later; gap to the full-history value):",
-        "",
-        "| method | gap at start | bars until < 0.1 | < 0.01 | < 0.001 | max gap after 100 bars |",
-        "|---|---:|---:|---:|---:|---:|",
-        *[
-            f"| {s['method']} | {s['initial_gap']:.3f} | {s['bars_until_gap_below'][0.1]} | "
-            f"{s['bars_until_gap_below'][0.01]} | {s['bars_until_gap_below'][0.001]} | "
-            f"{s['max_gap_after_100_bars']:.2e} |"
-            for s in doc["rsi_seed_sensitivity"]
-        ],
-        "",
-        "## 3. Stochastic(12,5,5) smoothing forms",
-        "",
-        "```json",
-        json.dumps(doc["stochastic_smoothing_differences"], indent=2),
-        "```",
-        "",
-        "## 4. Price bands (E_상한 / E_중심 / E_하한)",
-        "",
-        f"**Vendor E-band:** {doc['vendor_e_band']}",
-        "",
-        "Standard alternatives (experiments only; NOT the vendor's band):",
+    ]
+    sens = doc["sensitivity"]
+    labelled = {f"RSI {k}": v for k, v in sens["rsi"].items()}
+    labelled |= {f"Signal(9) {k}": v for k, v in sens["rsi_signal"].items()}
+    for k, st in labelled.items():
+        z = st.get("zone_30_70_disagreement")
+        o.append(
+            f"| {k} | {st['n']} | {st['mean_abs']:.3f} | {st['p95_abs']:.3f} | "
+            f"{st['max_abs']:.3f} | {'' if z is None else f'{z:.2%}'} |"
+        )
+    o += ["", "Stochastic:", "", "```json", json.dumps(sens["stochastic"], indent=2), "```", ""]
+    o += [
+        "Bands (E_상한/E_중심/E_하한 = `vendor_e_band`):",
         "",
         "| band | status | params | bars | close > upper | close < lower | median width |",
         "|---|---|---|---:|---:|---:|---:|",
         *[
-            f"| {k} | {v['status']} | `{json.dumps(v['params'])}` | {v['bars']} | {v['share_above_upper']:.2%} | "
-            f"{v['share_below_lower']:.2%} | {v['median_relative_width']:.2%} |"
-            for k, v in doc["bands"].items()
+            f"| {k} | {b['status']} | `{json.dumps(b['params'])}` | {b['bars']} | "
+            f"{b['share_above_upper']:.2%} | {b['share_below_lower']:.2%} | "
+            f"{b['median_relative_width']:.2%} |"
+            for k, b in sens["bands"].items()
         ],
         "",
-        "## 5. Latest values (for a manual spot check against the chart app)",
+        "## 4. Warm-up",
         "",
-        "Prices here are dividend-adjusted, but SOXL's last adjustment was 2025-09-23, so recent "
-        "values are on the same basis as a chart of traded prices.",
+        f"Configured `warmup_sessions`: **{doc['warmup_sessions']}** (first usable bar "
+        f"{doc['first_warm_bar']}). Measured need: the same chart set started 300 bars later, "
+        "bars until it stays within 0.001 (oscillators: points; price lines: relative) of the "
+        "full-history value:",
+        "",
+        "| column | first defined bar | bars until gap < 0.001 |",
+        "|---|---:|---:|",
+        *[
+            f"| {c} | {w['first_defined_bar']} | {w['bars_until_gap_below_1e-3']} |"
+            for c, w in doc["warmup_need"].items()
+        ],
+        "",
+        "## 5. Latest values (chart set, adjusted prices)",
         "",
     ]
     rows = doc["latest_values"]
     cols = list(next(iter(rows.values())).keys())
     o += ["| date | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
     o += [
-        f"| {d} | " + " | ".join(f"{v:.4f}" if v == v else "" for v in r.values()) + " |"
+        f"| {d} | " + " | ".join(f"{x:.4f}" if x == x else "" for x in r.values()) + " |"
         for d, r in rows.items()
     ]
     return "\n".join(o)

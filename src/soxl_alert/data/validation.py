@@ -262,6 +262,41 @@ def validate_ohlcv(
                 )
             )
 
+    # Incomplete bars the loader dropped (e.g. an intraday run that stored only the open).
+    if meta.excluded_partial:
+        add(
+            Issue(
+                WARNING,
+                "partial_bars_excluded",
+                "incomplete bars (missing high/low/close/volume) excluded on load",
+                len(meta.excluded_partial),
+                list(meta.excluded_partial[:10]),
+            )
+        )
+
+    # Point-in-time: a bar must not be marked available before its session could have closed.
+    # The earliest NYSE close is 13:00 ET (half days), so anything earlier is a look-ahead leak.
+    if "available_at" in df:
+        earliest_close = (
+            pd.DatetimeIndex(df.index)
+            .tz_localize("America/New_York")
+            .__add__(pd.Timedelta(hours=13))
+            .tz_convert("UTC")
+        )
+        early = df["available_at"].to_numpy() < earliest_close.to_numpy()
+        if early.any():
+            add(
+                Issue(
+                    ERROR,
+                    "available_before_close",
+                    "available_at is earlier than the session's earliest possible close (13:00 ET)",
+                    int(early.sum()),
+                    _dates(df.index[early]),
+                )
+            )
+        lag = (df["available_at"] - earliest_close).dt.total_seconds() / 3600
+        rep.stats["available_at_hours_after_13et_median"] = float(lag.median())
+
     # Staleness relative to the expected latest settled session.
     if as_of is not None and len(idx):
         expected_last = calendar.last_session_on_or_before(as_of - dt.timedelta(days=1))
@@ -303,9 +338,14 @@ class CrossCheck:
         return asdict(self)
 
 
-def cross_check_close(primary: OhlcvData, other: OhlcvData, tolerance: float = 0.005) -> CrossCheck:
+def cross_check_close(
+    primary: OhlcvData,
+    other: OhlcvData,
+    tolerance: float = 0.005,
+    primary_column: str = "close",
+) -> CrossCheck:
     """Compare closes on overlapping dates. ratio = other / primary."""
-    a = primary.frame["close"]
+    a = primary.frame[primary_column]
     b = other.frame["close"]
     common = a.index.intersection(b.index)
     ratio = (b.loc[common] / a.loc[common]).astype(float)
@@ -313,7 +353,7 @@ def cross_check_close(primary: OhlcvData, other: OhlcvData, tolerance: float = 0
     over = rel > tolerance
     by_year = ratio.groupby(ratio.index.year).median()
     return CrossCheck(
-        primary=primary.meta.source_id,
+        primary=f"{primary.meta.source_id}.{primary_column}",
         other=other.meta.source_id,
         overlap=len(common),
         only_in_primary=len(a.index.difference(b.index)),

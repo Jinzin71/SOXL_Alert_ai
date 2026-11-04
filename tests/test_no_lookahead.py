@@ -4,9 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from soxl_alert.indicators.price_bands import BollingerBand, EnvelopeBand
+from soxl_alert.indicators.moving_average import ema
+from soxl_alert.indicators.price_bands import BollingerBand, EnvelopeBand, VendorEBand
 from soxl_alert.indicators.rsi import rsi, rsi_signal
 from soxl_alert.indicators.stochastic import stochastic
+from soxl_alert.indicators.suite import chart_indicators
 from soxl_alert.indicators.volume import volume_ratio
 
 INDICATORS = {
@@ -15,9 +17,15 @@ INDICATORS = {
     "rsi_ema": lambda d: rsi(d["close"], 14, "ema"),
     "rsi_signal_sma": lambda d: rsi_signal(rsi(d["close"], 14), 9, "sma"),
     "rsi_signal_ema": lambda d: rsi_signal(rsi(d["close"], 14), 9, "ema"),
-    "stoch_sma": lambda d: stochastic(d["high"], d["low"], d["close"], 12, 5, 5),
-    "stoch_sums": lambda d: stochastic(d["high"], d["low"], d["close"], 12, 5, 5, "ratio_of_sums"),
+    "stoch_sma": lambda d: stochastic(d["high"], d["low"], d["close"], 12, 5, 5, "sma_of_k", "sma"),
+    "stoch_sums": lambda d: stochastic(
+        d["high"], d["low"], d["close"], 12, 5, 5, "ratio_of_sums", "sma"
+    ),
+    "vendor_e_band": lambda d: VendorEBand().compute(d),
     "envelope": lambda d: EnvelopeBand().compute(d),
+    "ema": lambda d: ema(d["close"], 20),
+    "stoch_vendor": lambda d: stochastic(d["high"], d["low"], d["close"], 12, 5, 5),
+    "chart_suite": lambda d: chart_indicators(d, warmup_sessions=0).drop(columns="warm"),
     "envelope_ema": lambda d: EnvelopeBand(ma="ema").compute(d),
     "bollinger": lambda d: BollingerBand().compute(d),
     "volume_ratio": lambda d: volume_ratio(d["volume"], 20),

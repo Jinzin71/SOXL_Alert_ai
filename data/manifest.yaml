@@ -33,3 +33,19 @@ sources:
     date_format: yyyy-MM-dd
     adjustment: "split-adjusted traded closes rounded to cents; not dividend-adjusted; close only"
     columns: [date, close]
+  # --- SOXL_Alert data store (synced by `soxl-alert sync-store`; per-file sha256 in data/store_manifest.json)
+  soxl_store:
+    kind: soxl_alert_store
+    symbol: SOXL
+  soxx_store:
+    kind: soxl_alert_store
+    symbol: SOXX
+  qqq_store:
+    kind: soxl_alert_store
+    symbol: QQQ
+  spy_store:
+    kind: soxl_alert_store
+    symbol: SPY
+  vix_store:
+    kind: soxl_alert_store
+    macro: vix

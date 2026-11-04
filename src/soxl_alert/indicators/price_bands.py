@@ -1,8 +1,10 @@
-"""Pluggable price bands for the chart's E_상한 / E_중심 / E_하한 (upper / center / lower).
+"""Price bands for the chart's E_상한 / E_중심 / E_하한 (upper / center / lower).
 
-The chart vendor's E-band formula is NOT established. ``VendorEBand`` therefore refuses to
-compute (status ``pending``) instead of silently substituting another band. Experiments use the
-clearly named standard alternatives below; none of them is claimed to be the vendor's band.
+The Meritz MTS chart labels the band ``E_상한(20,15.00,15.00)``: an Envelope with period 20,
+upper 15 % and lower 15 %. Against the user's screenshot of 2026-08-20 (106 daily bars,
+2026-03-20..2026-08-20) the center is the 20-day SIMPLE average of the close (it hides the chart's
+MA20 line exactly), with median line errors of $0.17 (upper) and $0.13 (lower) against
+$4.9 / $3.6 for an EMA center and $31 / $30 for Bollinger(20, 2). ``VendorEBand`` is that band.
 
 Every band returns a DataFrame with columns ``upper``, ``center``, ``lower`` whose value at bar t
 uses data up to and including t.
@@ -15,16 +17,14 @@ from typing import ClassVar, Protocol
 
 import pandas as pd
 
+from soxl_alert.indicators.moving_average import ema, sma
+
 BAND_COLUMNS = ("upper", "center", "lower")
-
-
-class VendorFormulaPendingError(NotImplementedError):
-    """Raised when the unverified vendor E-band is requested."""
 
 
 class PriceBand(Protocol):
     name: ClassVar[str]
-    status: ClassVar[str]  # "verified" | "standard_alternative" | "pending"
+    status: ClassVar[str]  # "verified_vendor" | "standard_alternative"
 
     def compute(self, ohlcv: pd.DataFrame) -> pd.DataFrame: ...
 
@@ -37,16 +37,30 @@ def _source(ohlcv: pd.DataFrame, source: str) -> pd.Series:
     raise ValueError(f"unknown source {source!r}; choose close or typical")
 
 
+def _envelope(src: pd.Series, period: int, upper_pct: float, lower_pct: float, ma: str):
+    if ma == "sma":
+        center = sma(src, period)
+    elif ma == "ema":
+        center = ema(src, period)
+    else:
+        raise ValueError(f"unknown ma {ma!r}; choose sma or ema")
+    return pd.DataFrame(
+        {
+            "upper": center * (1 + upper_pct / 100.0),
+            "center": center,
+            "lower": center * (1 - lower_pct / 100.0),
+        }
+    )
+
+
 @dataclass(frozen=True)
 class EnvelopeBand:
-    """Moving-average envelope: center = MA(source, period), upper/lower = center*(1 ± pct/100).
-
-    ``ma`` is ``sma`` or ``ema`` (EMA: alpha = 2/(period+1), pandas ewm adjust=False, first value
-    once ``period`` bars exist).
-    """
+    """Moving-average envelope: center = MA(source, period),
+    upper = center * (1 + upper_percent/100), lower = center * (1 - lower_percent/100)."""
 
     period: int = 20
-    percent: float = 6.0
+    upper_percent: float = 15.0
+    lower_percent: float = 15.0
     ma: str = "sma"
     source: str = "close"
     name: ClassVar[str] = "envelope"
@@ -54,17 +68,21 @@ class EnvelopeBand:
 
     def compute(self, ohlcv: pd.DataFrame) -> pd.DataFrame:
         src = _source(ohlcv, self.source)
-        if self.ma == "sma":
-            center = src.rolling(self.period, min_periods=self.period).mean()
-        elif self.ma == "ema":
-            center = src.ewm(span=self.period, adjust=False).mean()
-            center.iloc[: self.period - 1] = float("nan")
-        else:
-            raise ValueError(f"unknown ma {self.ma!r}")
-        k = self.percent / 100.0
-        return pd.DataFrame(
-            {"upper": center * (1 + k), "center": center, "lower": center * (1 - k)}
-        )
+        return _envelope(src, self.period, self.upper_percent, self.lower_percent, self.ma)
+
+
+@dataclass(frozen=True)
+class VendorEBand:
+    """Meritz MTS ``E_상한/E_중심/E_하한(20, 15.00, 15.00)``: SMA(close, 20) × (1 ± 15 %)."""
+
+    period: int = 20
+    upper_percent: float = 15.0
+    lower_percent: float = 15.0
+    name: ClassVar[str] = "vendor_e_band"
+    status: ClassVar[str] = "verified_vendor"
+
+    def compute(self, ohlcv: pd.DataFrame) -> pd.DataFrame:
+        return _envelope(ohlcv["close"], self.period, self.upper_percent, self.lower_percent, "sma")
 
 
 @dataclass(frozen=True)
@@ -92,26 +110,10 @@ class BollingerBand:
         )
 
 
-@dataclass(frozen=True)
-class VendorEBand:
-    """Placeholder for the chart vendor's E-band. Pending until its formula is confirmed."""
-
-    name: ClassVar[str] = "vendor_e_band"
-    status: ClassVar[str] = "pending"
-
-    def compute(self, ohlcv: pd.DataFrame) -> pd.DataFrame:
-        raise VendorFormulaPendingError(
-            "The vendor's E_상한/E_중심/E_하한 formula is not established. Provide the chart's "
-            "indicator settings (name, period, percent/multiplier, MA type) or several exported "
-            "band values with dates, then implement and verify it here. Use an explicitly named "
-            "alternative ('envelope', 'bollinger') for experiments meanwhile."
-        )
-
-
 BAND_REGISTRY: dict[str, type] = {
+    VendorEBand.name: VendorEBand,
     EnvelopeBand.name: EnvelopeBand,
     BollingerBand.name: BollingerBand,
-    VendorEBand.name: VendorEBand,
 }
 
 

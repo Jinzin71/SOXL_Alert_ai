@@ -1,62 +1,159 @@
 {
   "source": {
-    "source_id": "soxl_user_daily",
-    "path": "data/raw/soxl_daily_user_2026-09-18.csv",
-    "sha256": "68d2fb010c12c3a437f0b6498217ed503fa73002336c8dbb2a60101ef1f47ea9",
-    "origin": "User-supplied CSV export (Yahoo-style columns Date,Open,High,Low,Close,Adj Close,Volume)",
-    "retrieved": "2026-09-18 (export date per file name; last row 2026-09-18)",
-    "timezone": "America/New_York",
-    "adjustment": "split- AND dividend-adjusted: Close equals Adj Close on every row; differs from traded closes by about 9% in 2010-2016, narrowing to zero from 2025-09-23 (DP repo section 11). Prices are float32-rounded (e.g. 109.55999755859375).",
-    "date_format": "dd/MM/yyyy",
+    "source_id": "soxl_store",
+    "path": "data/raw/soxl_alert_store/market/SOXL/*.csv",
+    "sha256": "ad4ded4081caea8895e2776dda9053738ca2c044ff7e7e83773c936d6eac9d81",
+    "origin": "SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo",
+    "retrieved": "2026-11-03T20:36:43.347101+00:00",
+    "timezone": "America/New_York (dates); available_at in UTC",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+    "date_format": "yyyy-MM-dd",
     "file_order": "ascending",
-    "rows": 4157,
+    "rows": 4188,
     "first_date": "2010-03-11",
-    "last_date": "2026-09-18",
+    "last_date": "2026-11-02",
     "columns": [
       "open",
       "high",
       "low",
       "close",
-      "adj_close",
-      "volume"
+      "volume",
+      "close_raw",
+      "available_at"
     ],
-    "manifest_sha256_ok": true
+    "manifest_sha256_ok": true,
+    "excluded_partial": [
+      "2026-11-03"
+    ]
   },
-  "config": {
+  "chart_config": {
+    "price_ma": [
+      5,
+      20
+    ],
+    "e_band": {
+      "period": 20,
+      "upper_percent": 15.0,
+      "lower_percent": 15.0
+    },
     "rsi": {
       "period": 14,
-      "method": "wilder",
+      "method": "cutler",
       "signal_period": 9,
-      "signal_method": "sma"
+      "signal_method": "ema"
     },
     "stochastic": {
       "k_period": 12,
       "k_smoothing": 5,
       "d_period": 5,
-      "smoothing": "sma_of_k"
+      "smoothing": "ema",
+      "d_method": "ema"
     },
-    "volume": {
-      "ma_periods": [
-        5,
-        20
-      ]
-    },
-    "bands": {
-      "vendor_e_band": {
-        "status": "pending"
-      },
-      "alternatives": {
-        "envelope_sma": {
-          "type": "envelope",
-          "period": 20,
-          "percent": 6.0
+    "volume_ma": [
+      5,
+      20
+    ]
+  },
+  "warmup_sessions": 130,
+  "first_warm_bar": "2010-09-15",
+  "vendor_chart_check": {
+    "screenshot": "tests/fixtures/meritz_mts_soxl_daily_2026-08-20.jpg",
+    "errors": {
+      "e_upper": {
+        "bars_read": 100,
+        "SMA20 x 1.15 (vendor)": {
+          "median_abs": 0.17081244250000083,
+          "p90_abs": 0.6285800858333462
         },
-        "bollinger": {
-          "type": "bollinger",
-          "period": 20,
-          "k": 2.0
+        "EMA20 x 1.15": {
+          "median_abs": 4.8569758756317185,
+          "p90_abs": 13.170156754508417
+        },
+        "Bollinger(20,2)": {
+          "median_abs": 30.998764800664688,
+          "p90_abs": 43.71548196327972
+        }
+      },
+      "e_lower": {
+        "bars_read": 94,
+        "SMA20 x 0.85 (vendor)": {
+          "median_abs": 0.1252039329166479,
+          "p90_abs": 0.3854398342499991
+        },
+        "EMA20 x 0.85": {
+          "median_abs": 3.6218885858717442,
+          "p90_abs": 7.4406127785450265
+        },
+        "Bollinger(20,2)": {
+          "median_abs": 30.333051907735836,
+          "p90_abs": 42.232189841938734
+        }
+      },
+      "rsi": {
+        "bars_read": 95,
+        "wilder": {
+          "median_abs": 4.513355660388839,
+          "p90_abs": 10.626112661491634
+        },
+        "cutler (vendor)": {
+          "median_abs": 0.4939098339045529,
+          "p90_abs": 1.054225577778664
+        },
+        "ema": {
+          "median_abs": 5.200786370506684,
+          "p90_abs": 12.12801762330242
+        }
+      },
+      "rsi_signal": {
+        "bars_read": 93,
+        "EMA9 of cutler (vendor)": {
+          "median_abs": 0.5057954689120407,
+          "p90_abs": 0.7180093010149377
+        },
+        "SMA9 of cutler": {
+          "median_abs": 1.1139298628980754,
+          "p90_abs": 2.835189900376616
+        }
+      },
+      "sto_k": {
+        "bars_read": 94,
+        "EMA5 (vendor)": {
+          "median_abs": 0.3947593522617652,
+          "p90_abs": 26.001164419519384
+        },
+        "SMA5": {
+          "median_abs": 3.780768608528586,
+          "p90_abs": 24.318578137372594
+        },
+        "ratio of sums": {
+          "median_abs": 3.496779202007623,
+          "p90_abs": 22.81138525768908
+        }
+      },
+      "sto_d": {
+        "bars_read": 79,
+        "EMA5 of EMA-%K (vendor)": {
+          "median_abs": 0.2701507350506347,
+          "p90_abs": 24.25867425973202
+        },
+        "SMA5 of EMA-%K": {
+          "median_abs": 3.2104919869117126,
+          "p90_abs": 24.911789035903162
+        },
+        "SMA5 of SMA-%K": {
+          "median_abs": 6.751587523463172,
+          "p90_abs": 25.471135860026326
         }
       }
+    },
+    "labels": {
+      "close (chart 122.2100)": 122.21,
+      "change % (chart 1.22)": 1.22,
+      "volume K (chart 50,501K)": 50501,
+      "RSI cutler (chart 53.5x)": 53.531,
+      "Sto %K EMA (chart 38.32)": 38.318,
+      "window high (chart 302.0000 on 26.06.22)": 302.0,
+      "window low (chart 39.5200 on 26.03.30)": 39.52
     }
   },
   "reference_checks": [
@@ -65,15 +162,15 @@
       "result": "19/19 equal to 2 decimals"
     },
     {
-      "check": "wilder RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
+      "check": "wilder RSI(14), weekly QQQ vs user's DPsplit Google Sheet RSI",
       "result": "1/827 weeks exact; mean |diff| 6.2193, max 30.7609"
     },
     {
-      "check": "cutler RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
+      "check": "cutler RSI(14), weekly QQQ vs user's DPsplit Google Sheet RSI",
       "result": "809/827 weeks exact; mean |diff| 0.0006, max 0.0446"
     },
     {
-      "check": "ema RSI(14) on weekly QQQ vs user's DPsplit Google Sheet RSI column",
+      "check": "ema RSI(14), weekly QQQ vs user's DPsplit Google Sheet RSI",
       "result": "1/827 weeks exact; mean |diff| 6.5592, max 26.8942"
     },
     {
@@ -89,189 +186,240 @@
       "result": "all 859 weeks: max |diff| 15.8825; from week 100: max 15.8825"
     }
   ],
-  "rsi_variant_differences": {
-    "wilder_vs_cutler": {
-      "n": 4143,
-      "mean_abs": 6.416258518786665,
-      "p95_abs": 16.002241047061098,
-      "max_abs": 30.948787885228427,
-      "zone_disagreement_share": 0.17402848177649047
+  "sensitivity": {
+    "rsi": {
+      "cutler vs wilder": {
+        "n": 4174,
+        "mean_abs": 6.441271751875969,
+        "p95_abs": 16.072969745758165,
+        "max_abs": 30.948783433325865,
+        "zone_30_70_disagreement": 0.17609008145663632
+      },
+      "cutler vs ema": {
+        "n": 4174,
+        "mean_abs": 6.655579497295143,
+        "p95_abs": 15.946444290398405,
+        "max_abs": 28.997706302802,
+        "zone_30_70_disagreement": 0.17010062290368952
+      }
     },
-    "wilder_vs_ema": {
-      "n": 4143,
-      "mean_abs": 5.061249869338995,
-      "p95_abs": 11.172138908305934,
-      "max_abs": 17.72676327933351,
-      "zone_disagreement_share": 0.1537533188510741
+    "rsi_signal": {
+      "ema vs sma": {
+        "n": 4166,
+        "mean_abs": 2.0766199216642747,
+        "p95_abs": 5.10551755750082,
+        "max_abs": 9.82695528072069
+      }
     },
-    "cutler_vs_ema": {
-      "n": 4143,
-      "mean_abs": 6.651988863404843,
-      "p95_abs": 15.922744812439367,
-      "max_abs": 28.997716710771115,
-      "zone_disagreement_share": 0.16944243301955106
+    "stochastic": {
+      "vendor vs sma_of_k+sma": {
+        "k": {
+          "n": 4173,
+          "mean_abs": 4.2567048587889085,
+          "p95_abs": 10.87069954551271,
+          "max_abs": 19.588300611514853
+        },
+        "d": {
+          "n": 4169,
+          "mean_abs": 4.754805042632283,
+          "p95_abs": 11.499159244591585,
+          "max_abs": 18.278157019634207
+        },
+        "crossovers_vendor": 692,
+        "crossovers_other": 632,
+        "crossover_days_disagreeing": 859
+      },
+      "vendor vs ratio_of_sums+sma": {
+        "k": {
+          "n": 4173,
+          "mean_abs": 4.490976648475831,
+          "p95_abs": 11.553759493253848,
+          "max_abs": 23.29574926092134
+        },
+        "d": {
+          "n": 4169,
+          "mean_abs": 4.92849377734016,
+          "p95_abs": 11.902097644223133,
+          "max_abs": 19.415799099186977
+        },
+        "crossovers_vendor": 692,
+        "crossovers_other": 628,
+        "crossover_days_disagreeing": 846
+      }
+    },
+    "bands": {
+      "vendor_e_band": {
+        "status": "verified_vendor",
+        "params": {
+          "period": 20,
+          "upper_percent": 15.0,
+          "lower_percent": 15.0
+        },
+        "bars": 4169,
+        "share_above_upper": 0.11897337491005038,
+        "share_below_lower": 0.10074358359318782,
+        "median_relative_width": 0.29999999999999993
+      },
+      "bollinger": {
+        "status": "standard_alternative",
+        "params": {
+          "period": 20,
+          "k": 2.0
+        },
+        "bars": 4169,
+        "share_above_upper": 0.07052050851523146,
+        "share_below_lower": 0.04341568721515951,
+        "median_relative_width": 0.3040742225063226
+      },
+      "envelope_ema": {
+        "status": "standard_alternative",
+        "params": {
+          "period": 20,
+          "upper_percent": 15.0,
+          "lower_percent": 15.0,
+          "ma": "ema"
+        },
+        "bars": 4169,
+        "share_above_upper": 0.06740225473734708,
+        "share_below_lower": 0.0781962101223315,
+        "median_relative_width": 0.29999999999999993
+      }
     }
   },
-  "rsi_signal_sma_vs_ema": {
-    "n": 4135,
-    "mean_abs": 1.3527540359685455,
-    "p95_abs": 3.216902661082992,
-    "max_abs": 5.781687882948482
-  },
-  "rsi_seed_sensitivity": [
-    {
-      "method": "wilder",
-      "initial_gap": 7.689833018626523,
-      "bars_until_gap_below": {
-        "0.1": 62,
-        "0.01": 92,
-        "0.001": 125
-      },
-      "max_gap_after_100_bars": 0.004810494146497035
+  "warmup_need": {
+    "ma_5": {
+      "first_defined_bar": 4,
+      "bars_until_gap_below_1e-3": 4
     },
-    {
-      "method": "cutler",
-      "initial_gap": 0.0,
-      "bars_until_gap_below": {
-        "0.1": 0,
-        "0.01": 0,
-        "0.001": 0
-      },
-      "max_gap_after_100_bars": 0.0
+    "ma_20": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 19
     },
-    {
-      "method": "ema",
-      "initial_gap": 14.653848462386783,
-      "bars_until_gap_below": {
-        "0.1": 36,
-        "0.01": 50,
-        "0.001": 69
-      },
-      "max_gap_after_100_bars": 6.495436636555496e-06
-    }
-  ],
-  "stochastic_smoothing_differences": {
-    "k": {
-      "n": 4142,
-      "mean_abs": 0.797758203037177,
-      "p95_abs": 2.9530238869948593,
-      "max_abs": 10.635067514615393
+    "e_upper": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 19
     },
-    "d": {
-      "n": 4138,
-      "mean_abs": 0.6261503870605024,
-      "p95_abs": 2.152371587486331,
-      "max_abs": 6.298735199782584
+    "e_center": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 19
     },
-    "crossovers_sma_of_k": 625,
-    "crossovers_ratio_of_sums": 621,
-    "crossover_days_disagreeing": 142
-  },
-  "bands": {
-    "envelope_sma": {
-      "status": "standard_alternative",
-      "params": {
-        "period": 20,
-        "percent": 6.0
-      },
-      "bars": 4138,
-      "share_above_upper": 0.3736104398260029,
-      "share_below_lower": 0.24117931367810536,
-      "median_relative_width": 0.1200000000000001
+    "e_lower": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 19
     },
-    "bollinger": {
-      "status": "standard_alternative",
-      "params": {
-        "period": 20,
-        "k": 2.0
-      },
-      "bars": 4138,
-      "share_above_upper": 0.07056549057515708,
-      "share_below_lower": 0.0430159497341711,
-      "median_relative_width": 0.30226012806278346
+    "rsi": {
+      "first_defined_bar": 14,
+      "bars_until_gap_below_1e-3": 14
+    },
+    "rsi_signal": {
+      "first_defined_bar": 22,
+      "bars_until_gap_below_1e-3": 54
+    },
+    "sto_k": {
+      "first_defined_bar": 15,
+      "bars_until_gap_below_1e-3": 37
+    },
+    "sto_d": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 43
+    },
+    "volume_ma_5": {
+      "first_defined_bar": 4,
+      "bars_until_gap_below_1e-3": 4
+    },
+    "volume_ratio_5": {
+      "first_defined_bar": 4,
+      "bars_until_gap_below_1e-3": 4
+    },
+    "volume_ma_20": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 19
+    },
+    "volume_ratio_20": {
+      "first_defined_bar": 19,
+      "bars_until_gap_below_1e-3": 19
     }
   },
-  "vendor_e_band": "pending: The vendor's E_상한/E_중심/E_하한 formula is not established. Provide the chart's indicator settings (name, period, percent/multiplier, MA type) or several exported band values with dates, then implement and verify it here. Use an explicitly named alternative ('envelope', 'bollinger') for experiments meanwhile.",
   "latest_values": {
-    "2026-09-14": {
-      "close": 101.13,
-      "rsi_wilder": 39.5211,
-      "rsi_cutler": 44.3493,
-      "rsi_signal": 43.7898,
-      "stoch_k": 63.9995,
-      "stoch_d": 59.8306,
-      "env_upper": 125.0228,
-      "env_center": 117.946,
-      "env_lower": 110.8692,
-      "bb_upper": 139.0822,
-      "bb_center": 117.946,
-      "bb_lower": 96.8098,
-      "vol_ratio_5": 1.672,
-      "vol_ratio_20": 1.7659
+    "2026-10-27": {
+      "close": 101.08,
+      "ma_5": 92.098,
+      "ma_20": 122.96,
+      "e_upper": 141.404,
+      "e_center": 122.96,
+      "e_lower": 104.516,
+      "rsi": 25.3095,
+      "rsi_signal": 23.5998,
+      "sto_k": 19.323,
+      "sto_d": 13.4389,
+      "volume_ma_5": 109941640.0,
+      "volume_ratio_5": 0.8661,
+      "volume_ma_20": 86274155.0,
+      "volume_ratio_20": 1.1037
     },
-    "2026-09-15": {
-      "close": 102.32,
-      "rsi_wilder": 40.1959,
-      "rsi_cutler": 42.1866,
-      "rsi_signal": 43.9415,
-      "stoch_k": 49.4307,
-      "stoch_d": 61.9165,
-      "env_upper": 122.4146,
-      "env_center": 115.4855,
-      "env_lower": 108.5564,
-      "bb_upper": 131.1629,
-      "bb_center": 115.4855,
-      "bb_lower": 99.8081,
-      "vol_ratio_5": 0.9309,
-      "vol_ratio_20": 0.9861
+    "2026-10-28": {
+      "close": 107.35,
+      "ma_5": 92.92,
+      "ma_20": 120.9345,
+      "e_upper": 139.0747,
+      "e_center": 120.9345,
+      "e_lower": 102.7943,
+      "rsi": 33.5639,
+      "rsi_signal": 25.5926,
+      "sto_k": 31.8408,
+      "sto_d": 19.5729,
+      "volume_ma_5": 111908460.0,
+      "volume_ratio_5": 0.8006,
+      "volume_ma_20": 88317235.0,
+      "volume_ratio_20": 1.0144
     },
-    "2026-09-16": {
-      "close": 103.97,
-      "rsi_wilder": 41.1758,
-      "rsi_cutler": 42.6698,
-      "rsi_signal": 44.1745,
-      "stoch_k": 34.7622,
-      "stoch_d": 57.682,
-      "env_upper": 121.0827,
-      "env_center": 114.229,
-      "env_lower": 107.3753,
-      "bb_upper": 129.3589,
-      "bb_center": 114.229,
-      "bb_lower": 99.0991,
-      "vol_ratio_5": 1.0945,
-      "vol_ratio_20": 1.3019
+    "2026-10-29": {
+      "close": 102.39,
+      "ma_5": 96.976,
+      "ma_20": 118.3695,
+      "e_upper": 136.1249,
+      "e_center": 118.3695,
+      "e_lower": 100.6141,
+      "rsi": 32.8876,
+      "rsi_signal": 27.0516,
+      "sto_k": 39.3934,
+      "sto_d": 26.1797,
+      "volume_ma_5": 95380880.0,
+      "volume_ratio_5": 1.0287,
+      "volume_ma_20": 89522835.0,
+      "volume_ratio_20": 1.096
     },
-    "2026-09-17": {
-      "close": 114.82,
-      "rsi_wilder": 47.2918,
-      "rsi_cutler": 45.4555,
-      "rsi_signal": 45.061,
-      "stoch_k": 34.1326,
-      "stoch_d": 51.5783,
-      "env_upper": 120.769,
-      "env_center": 113.933,
-      "env_lower": 107.097,
-      "bb_upper": 128.7707,
-      "bb_center": 113.933,
-      "bb_lower": 99.0953,
-      "vol_ratio_5": 0.8278,
-      "vol_ratio_20": 1.0101
+    "2026-10-30": {
+      "close": 77.05,
+      "ma_5": 95.674,
+      "ma_20": 114.0365,
+      "e_upper": 131.142,
+      "e_center": 114.0365,
+      "e_lower": 96.931,
+      "rsi": 29.1548,
+      "rsi_signal": 27.4723,
+      "sto_k": 32.1563,
+      "sto_d": 28.1719,
+      "volume_ma_5": 117370540.0,
+      "volume_ratio_5": 1.7266,
+      "volume_ma_20": 96522180.0,
+      "volume_ratio_20": 2.0995
     },
-    "2026-09-18": {
-      "close": 123.67,
-      "rsi_wilder": 51.7027,
-      "rsi_cutler": 57.0304,
-      "rsi_signal": 45.7563,
-      "stoch_k": 35.3717,
-      "stoch_d": 43.5393,
-      "env_upper": 120.8464,
-      "env_center": 114.006,
-      "env_lower": 107.1656,
-      "bb_upper": 129.0192,
-      "bb_center": 114.006,
-      "bb_lower": 98.9928,
-      "vol_ratio_5": 0.6689,
-      "vol_ratio_20": 0.7994
+    "2026-11-02": {
+      "close": 68.17,
+      "ma_5": 91.208,
+      "ma_20": 109.2315,
+      "e_upper": 125.6162,
+      "e_center": 109.2315,
+      "e_lower": 92.8468,
+      "rsi": 27.3663,
+      "rsi_signal": 27.4511,
+      "sto_k": 21.9809,
+      "sto_d": 26.1082,
+      "volume_ma_5": 128982420.0,
+      "volume_ratio_5": 1.2354,
+      "volume_ma_20": 102653065.0,
+      "volume_ratio_20": 1.5522
     }
   }
 }

@@ -26,6 +26,11 @@ def main(argv: list[str] | None = None) -> int:
         "--as-of", default=None, help="yyyy-mm-dd for the staleness check (default: today UTC)"
     )
     sub.add_parser("indicator-report", help="compute indicators and write the comparison report")
+    sy = sub.add_parser(
+        "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
+    )
+    sy.add_argument("--from", dest="source", required=True, help="path to a SOXL_Alert checkout")
+    sy.add_argument("--symbols", nargs="*", default=None, help="market symbols (default: all)")
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     out = Path(args.out)
@@ -42,6 +47,12 @@ def main(argv: list[str] | None = None) -> int:
             ok = data_quality.summary_ok(doc)
             print("primary series:", "usable (no ERROR)" if ok else "NOT usable (ERROR present)")
             return 0 if ok else 2
+        if args.command == "sync-store":
+            from soxl_alert.data.store import sync_store
+
+            m = sync_store(Path(args.source), PROJECT_ROOT, market=args.symbols)
+            print(f"synced {len(m['files'])} files from {m['source_commit']} -> {m['store_dir']}")
+            return 0
         if args.command == "indicator-report":
             from soxl_alert.reports import indicator_report
 

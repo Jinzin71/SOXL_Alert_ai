@@ -3,10 +3,16 @@ symbol: SOXL
 
 data:
   manifest: data/manifest.yaml
-  primary: soxl_user_daily          # manifest id of the series indicators are computed on
-  cross_checks:                     # other sources compared against the primary on overlapping dates
-    - soxl_alphavantage_daily
-    - soxl_workbook_close
+  primary: soxl_store              # SOXL from the SOXL_Alert data store (daily Yahoo ingest)
+  cross_checks:                     # compared against the primary on overlapping dates
+    - {source: soxl_user_daily, primary_column: close}           # adjusted vs adjusted
+    - {source: soxl_alphavantage_daily, primary_column: close_raw}  # as-traded
+    - {source: soxl_workbook_close, primary_column: close_raw}      # as-traded, cents
+  auxiliary:                        # validated for Phase 2 market-regime features
+    - soxx_store
+    - qqq_store
+    - spy_store
+    - vix_store
   calendar: NYSE
   timezone: America/New_York
   # Thresholds for data validation (see docs/data_validation.md for where they come from).
@@ -17,29 +23,21 @@ data:
     cross_check_relative_tolerance: 0.005
 
 indicators:
-  rsi:
-    period: 14
-    method: wilder          # wilder | cutler | ema   (vendor's method: unverified, see docs)
-    signal_period: 9
-    signal_method: sma      # sma | ema
-  stochastic:
-    k_period: 12
-    k_smoothing: 5
-    d_period: 5
-    smoothing: sma_of_k     # sma_of_k | ratio_of_sums (vendor's form: unverified)
-  volume:
-    ma_periods: [5, 20]
-  bands:
-    # The chart vendor's E_상한/E_중심/E_하한 formula is NOT established (status: pending).
-    # These are clearly-named standard alternatives for experiments only.
-    vendor_e_band:
-      status: pending
-    alternatives:
-      envelope_sma:
-        type: envelope
-        period: 20
-        percent: 6.0        # placeholder, not taken from the vendor chart
-      bollinger:
-        type: bollinger
-        period: 20
-        k: 2.0
+  # Bars dropped from the start of any series before research use (approved 2026-11-04).
+  warmup_sessions: 130
+  # The user's Meritz MTS chart settings (screenshot 2026-08-20), verified line by line by
+  # src/soxl_alert/reports/vendor_chart_check.py.
+  chart:
+    price_ma: [5, 20]
+    e_band: {period: 20, upper_percent: 15.0, lower_percent: 15.0}   # E_상한/E_중심/E_하한(20,15.00,15.00)
+    rsi: {period: 14, method: cutler, signal_period: 9, signal_method: ema}
+    stochastic: {k_period: 12, k_smoothing: 5, d_period: 5, smoothing: ema, d_method: ema}
+    volume_ma: [5, 20]
+  # Other definitions kept only to measure how much the choice matters (indicator report).
+  alternatives:
+    rsi_methods: [wilder, ema]
+    rsi_signal_methods: [sma]
+    stochastic_smoothings: [sma_of_k, ratio_of_sums]
+    bands:
+      bollinger: {type: bollinger, period: 20, k: 2.0}
+      envelope_ema: {type: envelope, period: 20, upper_percent: 15.0, lower_percent: 15.0, ma: ema}

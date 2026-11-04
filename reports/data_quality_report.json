@@ -1,7 +1,34 @@
 {
   "as_of": "2026-11-04",
-  "primary": "soxl_user_daily",
+  "primary": "soxl_store",
   "sources": {
+    "soxl_store": {
+      "source_id": "soxl_store",
+      "path": "data/raw/soxl_alert_store/market/SOXL/*.csv",
+      "sha256": "ad4ded4081caea8895e2776dda9053738ca2c044ff7e7e83773c936d6eac9d81",
+      "origin": "SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo",
+      "retrieved": "2026-11-03T20:36:43.347101+00:00",
+      "timezone": "America/New_York (dates); available_at in UTC",
+      "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+      "date_format": "yyyy-MM-dd",
+      "file_order": "ascending",
+      "rows": 4188,
+      "first_date": "2010-03-11",
+      "last_date": "2026-11-02",
+      "columns": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "close_raw",
+        "available_at"
+      ],
+      "manifest_sha256_ok": true,
+      "excluded_partial": [
+        "2026-11-03"
+      ]
+    },
     "soxl_user_daily": {
       "source_id": "soxl_user_daily",
       "path": "data/raw/soxl_daily_user_2026-09-18.csv",
@@ -23,7 +50,8 @@
         "adj_close",
         "volume"
       ],
-      "manifest_sha256_ok": true
+      "manifest_sha256_ok": true,
+      "excluded_partial": []
     },
     "soxl_alphavantage_daily": {
       "source_id": "soxl_alphavantage_daily",
@@ -45,7 +73,8 @@
         "close",
         "volume"
       ],
-      "manifest_sha256_ok": true
+      "manifest_sha256_ok": true,
+      "excluded_partial": []
     },
     "soxl_workbook_close": {
       "source_id": "soxl_workbook_close",
@@ -63,10 +92,168 @@
       "columns": [
         "close"
       ],
-      "manifest_sha256_ok": true
+      "manifest_sha256_ok": true,
+      "excluded_partial": []
+    },
+    "soxx_store": {
+      "source_id": "soxx_store",
+      "path": "data/raw/soxl_alert_store/market/SOXX/*.csv",
+      "sha256": "ad4ded4081caea8895e2776dda9053738ca2c044ff7e7e83773c936d6eac9d81",
+      "origin": "SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo",
+      "retrieved": "2026-11-03T20:36:43.347101+00:00",
+      "timezone": "America/New_York (dates); available_at in UTC",
+      "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+      "date_format": "yyyy-MM-dd",
+      "file_order": "ascending",
+      "rows": 4486,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "columns": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "close_raw",
+        "available_at"
+      ],
+      "manifest_sha256_ok": true,
+      "excluded_partial": [
+        "2026-11-03"
+      ]
+    },
+    "qqq_store": {
+      "source_id": "qqq_store",
+      "path": "data/raw/soxl_alert_store/market/QQQ/*.csv",
+      "sha256": "ad4ded4081caea8895e2776dda9053738ca2c044ff7e7e83773c936d6eac9d81",
+      "origin": "SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo",
+      "retrieved": "2026-11-03T20:36:43.347101+00:00",
+      "timezone": "America/New_York (dates); available_at in UTC",
+      "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+      "date_format": "yyyy-MM-dd",
+      "file_order": "ascending",
+      "rows": 4486,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "columns": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "close_raw",
+        "available_at"
+      ],
+      "manifest_sha256_ok": true,
+      "excluded_partial": [
+        "2026-11-03"
+      ]
+    },
+    "spy_store": {
+      "source_id": "spy_store",
+      "path": "data/raw/soxl_alert_store/market/SPY/*.csv",
+      "sha256": "ad4ded4081caea8895e2776dda9053738ca2c044ff7e7e83773c936d6eac9d81",
+      "origin": "SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo",
+      "retrieved": "2026-11-03T20:36:43.347101+00:00",
+      "timezone": "America/New_York (dates); available_at in UTC",
+      "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+      "date_format": "yyyy-MM-dd",
+      "file_order": "ascending",
+      "rows": 4486,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "columns": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "close_raw",
+        "available_at"
+      ],
+      "manifest_sha256_ok": true,
+      "excluded_partial": [
+        "2026-11-03"
+      ]
+    },
+    "vix_store": {
+      "source_id": "vix_store",
+      "path": "data/raw/soxl_alert_store/macro/vix.csv",
+      "sha256": "cec488b2eeade685816908b7bf6bad3a76c544d8d02bbe4c2f4b6d183d12c223",
+      "origin": "SOXL_Alert data store, source=Yahoo:^VIX",
+      "retrieved": "2026-11-03T20:36:43.347101+00:00",
+      "timezone": "America/New_York (dates); available_at in UTC",
+      "adjustment": "index level, no adjustment",
+      "date_format": "yyyy-MM-dd",
+      "file_order": "ascending",
+      "rows": 4488,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "columns": [
+        "close",
+        "available_at"
+      ],
+      "manifest_sha256_ok": true,
+      "excluded_partial": []
     }
   },
   "validation": {
+    "soxl_store": {
+      "source_id": "soxl_store",
+      "rows": 4188,
+      "first_date": "2010-03-11",
+      "last_date": "2026-11-02",
+      "issues": [
+        {
+          "severity": "INFO",
+          "code": "provenance",
+          "message": "origin=SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo; retrieved=2026-11-03T20:36:43.347101+00:00; timezone=America/New_York (dates); available_at in UTC; date format=yyyy-MM-dd; sha256=ad4ded4081ca…",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "adjustment_convention",
+          "message": "declared: Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "file_order",
+          "message": "rows in file are ascending; sorted ascending on load",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "WARNING",
+          "code": "partial_bars_excluded",
+          "message": "incomplete bars (missing high/low/close/volume) excluded on load",
+          "count": 1,
+          "examples": [
+            "2026-11-03"
+          ]
+        },
+        {
+          "severity": "WARNING",
+          "code": "stale",
+          "message": "last row 2026-11-02 is 1 session(s) behind 2026-11-03 (as of 2026-11-04); refresh before any live use",
+          "count": 1,
+          "examples": []
+        }
+      ],
+      "stats": {
+        "expected_sessions": 4188,
+        "flat_bars": 0,
+        "daily_return_min": -0.3859297381964645,
+        "daily_return_min_date": "2020-03-16",
+        "daily_return_max": 0.5478787833054293,
+        "daily_return_max_date": "2025-04-09",
+        "available_at_hours_after_13et_median": 3.25,
+        "sessions_behind_as_of": 1
+      },
+      "ok": true
+    },
     "soxl_user_daily": {
       "source_id": "soxl_user_daily",
       "rows": 4157,
@@ -100,13 +287,6 @@
           "message": "Adj Close equals Close on every row: the Close column is itself adjusted (or the series had no distributions). OHLC are then on the adjusted basis.",
           "count": 0,
           "examples": []
-        },
-        {
-          "severity": "WARNING",
-          "code": "stale",
-          "message": "last row 2026-09-18 is 32 session(s) behind 2026-11-03 (as of 2026-11-04); refresh before any live use",
-          "count": 32,
-          "examples": []
         }
       ],
       "stats": {
@@ -116,8 +296,7 @@
         "daily_return_min_date": "2020-03-16",
         "daily_return_max": 0.5478788510087242,
         "daily_return_max_date": "2025-04-09",
-        "adj_close_equals_close_share": 1.0,
-        "sessions_behind_as_of": 32
+        "adj_close_equals_close_share": 1.0
       },
       "ok": true
     },
@@ -195,17 +374,281 @@
         "daily_return_max_date": "2025-04-09"
       },
       "ok": true
+    },
+    "soxx_store": {
+      "source_id": "soxx_store",
+      "rows": 4486,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "issues": [
+        {
+          "severity": "INFO",
+          "code": "provenance",
+          "message": "origin=SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo; retrieved=2026-11-03T20:36:43.347101+00:00; timezone=America/New_York (dates); available_at in UTC; date format=yyyy-MM-dd; sha256=ad4ded4081ca…",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "adjustment_convention",
+          "message": "declared: Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "file_order",
+          "message": "rows in file are ascending; sorted ascending on load",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "WARNING",
+          "code": "partial_bars_excluded",
+          "message": "incomplete bars (missing high/low/close/volume) excluded on load",
+          "count": 1,
+          "examples": [
+            "2026-11-03"
+          ]
+        },
+        {
+          "severity": "WARNING",
+          "code": "stale",
+          "message": "last row 2026-11-02 is 1 session(s) behind 2026-11-03 (as of 2026-11-04); refresh before any live use",
+          "count": 1,
+          "examples": []
+        }
+      ],
+      "stats": {
+        "expected_sessions": 4486,
+        "flat_bars": 0,
+        "daily_return_min": -0.15227789230038713,
+        "daily_return_min_date": "2020-03-16",
+        "daily_return_max": 0.18571591835876422,
+        "daily_return_max_date": "2025-04-09",
+        "available_at_hours_after_13et_median": 3.25,
+        "sessions_behind_as_of": 1
+      },
+      "ok": true
+    },
+    "qqq_store": {
+      "source_id": "qqq_store",
+      "rows": 4486,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "issues": [
+        {
+          "severity": "INFO",
+          "code": "provenance",
+          "message": "origin=SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo; retrieved=2026-11-03T20:36:43.347101+00:00; timezone=America/New_York (dates); available_at in UTC; date format=yyyy-MM-dd; sha256=ad4ded4081ca…",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "adjustment_convention",
+          "message": "declared: Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "file_order",
+          "message": "rows in file are ascending; sorted ascending on load",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "WARNING",
+          "code": "partial_bars_excluded",
+          "message": "incomplete bars (missing high/low/close/volume) excluded on load",
+          "count": 1,
+          "examples": [
+            "2026-11-03"
+          ]
+        },
+        {
+          "severity": "WARNING",
+          "code": "stale",
+          "message": "last row 2026-11-02 is 1 session(s) behind 2026-11-03 (as of 2026-11-04); refresh before any live use",
+          "count": 1,
+          "examples": []
+        }
+      ],
+      "stats": {
+        "expected_sessions": 4486,
+        "flat_bars": 0,
+        "daily_return_min": -0.11978787770119004,
+        "daily_return_min_date": "2020-03-16",
+        "daily_return_max": 0.12003092232710655,
+        "daily_return_max_date": "2025-04-09",
+        "available_at_hours_after_13et_median": 3.25,
+        "sessions_behind_as_of": 1
+      },
+      "ok": true
+    },
+    "spy_store": {
+      "source_id": "spy_store",
+      "rows": 4486,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "issues": [
+        {
+          "severity": "INFO",
+          "code": "provenance",
+          "message": "origin=SOXL_Alert data store (github.com/Jinzin71/SOXL_Alert @ eb9fce260bb9b5aad8c5a2faedda7ccd21d3fed8 2026-11-03T20:39:20+00:00), source=yahoo; retrieved=2026-11-03T20:36:43.347101+00:00; timezone=America/New_York (dates); available_at in UTC; date format=yyyy-MM-dd; sha256=ad4ded4081ca…",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "adjustment_convention",
+          "message": "declared: Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "file_order",
+          "message": "rows in file are ascending; sorted ascending on load",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "WARNING",
+          "code": "partial_bars_excluded",
+          "message": "incomplete bars (missing high/low/close/volume) excluded on load",
+          "count": 1,
+          "examples": [
+            "2026-11-03"
+          ]
+        },
+        {
+          "severity": "WARNING",
+          "code": "stale",
+          "message": "last row 2026-11-02 is 1 session(s) behind 2026-11-03 (as of 2026-11-04); refresh before any live use",
+          "count": 1,
+          "examples": []
+        }
+      ],
+      "stats": {
+        "expected_sessions": 4486,
+        "flat_bars": 0,
+        "daily_return_min": -0.10942366879938148,
+        "daily_return_min_date": "2020-03-16",
+        "daily_return_max": 0.10501940051446801,
+        "daily_return_max_date": "2025-04-09",
+        "available_at_hours_after_13et_median": 3.25,
+        "sessions_behind_as_of": 1
+      },
+      "ok": true
+    },
+    "vix_store": {
+      "source_id": "vix_store",
+      "rows": 4488,
+      "first_date": "2009-01-02",
+      "last_date": "2026-11-02",
+      "issues": [
+        {
+          "severity": "INFO",
+          "code": "provenance",
+          "message": "origin=SOXL_Alert data store, source=Yahoo:^VIX; retrieved=2026-11-03T20:36:43.347101+00:00; timezone=America/New_York (dates); available_at in UTC; date format=yyyy-MM-dd; sha256=cec488b2eead…",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "adjustment_convention",
+          "message": "declared: index level, no adjustment",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "INFO",
+          "code": "file_order",
+          "message": "rows in file are ascending; sorted ascending on load",
+          "count": 0,
+          "examples": []
+        },
+        {
+          "severity": "ERROR",
+          "code": "non_session_dates",
+          "message": "rows dated on days the NYSE was closed",
+          "count": 2,
+          "examples": [
+            "2026-05-25 (Memorial Day)",
+            "2026-09-07 (Labor Day)"
+          ]
+        },
+        {
+          "severity": "WARNING",
+          "code": "suspect_jump",
+          "message": "close-to-close move beyond split-suspect bounds [-45%, +80%]",
+          "count": 1,
+          "examples": [
+            "2018-02-05"
+          ]
+        },
+        {
+          "severity": "WARNING",
+          "code": "stale",
+          "message": "last row 2026-11-02 is 1 session(s) behind 2026-11-03 (as of 2026-11-04); refresh before any live use",
+          "count": 1,
+          "examples": []
+        }
+      ],
+      "stats": {
+        "expected_sessions": 4486,
+        "daily_return_min": -0.35753873962348437,
+        "daily_return_min_date": "2025-04-09",
+        "daily_return_max": 1.1559792516603906,
+        "daily_return_max_date": "2018-02-05",
+        "available_at_hours_after_13et_median": 3.5,
+        "sessions_behind_as_of": 1
+      },
+      "ok": false
     }
   },
   "cross_checks": [
     {
-      "primary": "soxl_user_daily",
+      "primary": "soxl_store.close",
+      "other": "soxl_user_daily",
+      "overlap": 4157,
+      "only_in_primary": 31,
+      "only_in_other": 0,
+      "median_ratio": 1.0006556615518805,
+      "max_abs_rel_diff": 0.0006573781815155666,
+      "rows_over_tolerance": 0,
+      "tolerance": 0.005,
+      "ratio_by_year": {
+        "2010": 1.000656,
+        "2011": 1.000656,
+        "2012": 1.000656,
+        "2013": 1.000656,
+        "2014": 1.000656,
+        "2015": 1.000656,
+        "2016": 1.000656,
+        "2017": 1.000656,
+        "2018": 1.000656,
+        "2019": 1.000656,
+        "2020": 1.000656,
+        "2021": 1.000656,
+        "2022": 1.000656,
+        "2023": 1.000656,
+        "2024": 1.000656,
+        "2025": 1.000656,
+        "2026": 1.000656
+      },
+      "examples_over_tolerance": []
+    },
+    {
+      "primary": "soxl_store.close_raw",
       "other": "soxl_alphavantage_daily",
       "overlap": 100,
-      "only_in_primary": 4057,
+      "only_in_primary": 4088,
       "only_in_other": 0,
       "median_ratio": 1.0,
-      "max_abs_rel_diff": 5.545709358401041e-08,
+      "max_abs_rel_diff": 5.300219307891041e-08,
       "rows_over_tolerance": 0,
       "tolerance": 0.005,
       "ratio_by_year": {
@@ -214,40 +657,40 @@
       "examples_over_tolerance": []
     },
     {
-      "primary": "soxl_user_daily",
+      "primary": "soxl_store.close_raw",
       "other": "soxl_workbook_close",
       "overlap": 4151,
-      "only_in_primary": 6,
+      "only_in_primary": 37,
       "only_in_other": 0,
-      "median_ratio": 1.0475367446033776,
-      "max_abs_rel_diff": 0.11309068094535535,
-      "rows_over_tolerance": 3783,
+      "median_ratio": 1.0,
+      "max_abs_rel_diff": 0.03143585386576053,
+      "rows_over_tolerance": 340,
       "tolerance": 0.005,
       "ratio_by_year": {
-        "2010": 1.098741,
-        "2011": 1.098033,
-        "2012": 1.099698,
-        "2013": 1.098934,
-        "2014": 1.09882,
-        "2015": 1.098895,
-        "2016": 1.098895,
-        "2017": 1.048831,
-        "2018": 1.046152,
-        "2019": 1.036272,
-        "2020": 1.031485,
-        "2021": 1.030718,
-        "2022": 1.028959,
-        "2023": 1.018845,
-        "2024": 1.011204,
-        "2025": 1.000291,
+        "2010": 0.999604,
+        "2011": 0.99918,
+        "2012": 1.000695,
+        "2013": 1.0,
+        "2014": 0.999896,
+        "2015": 1.0,
+        "2016": 1.000217,
+        "2017": 1.0,
+        "2018": 1.0,
+        "2019": 1.0,
+        "2020": 1.0,
+        "2021": 1.0,
+        "2022": 1.0,
+        "2023": 1.0,
+        "2024": 1.0,
+        "2025": 1.0,
         "2026": 1.0
       },
       "examples_over_tolerance": [
-        "2012-11-14 ratio=1.1131",
-        "2012-10-24 ratio=1.1131",
-        "2010-08-25 ratio=1.1125",
-        "2011-12-20 ratio=1.1122",
-        "2012-06-01 ratio=1.1121"
+        "2011-10-27 ratio=0.9686",
+        "2010-10-06 ratio=0.9687",
+        "2025-05-22 ratio=1.0297",
+        "2012-11-14 ratio=1.0129",
+        "2012-10-24 ratio=1.0129"
       ]
     }
   ]

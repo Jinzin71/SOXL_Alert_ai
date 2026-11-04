@@ -1,78 +1,73 @@
-# 보조지표 정의 (Phase 1)
+# 보조지표 정의
 
-모든 지표의 값은 **t일 종가 시점에 확정**되며 t일까지의 데이터만 사용한다(미래 데이터 미사용).
-`tests/test_no_lookahead.py`가 모든 지표에 대해 "t 이후 데이터를 잘라내거나 바꿔도 t 이전 값이
-변하지 않는다"를 검증한다. 입력에 NaN이 있으면 계산을 거부한다(검증·정리 후 사용).
+기준은 **사용자의 메리츠 MTS 차트 설정**(스크린샷 `tests/fixtures/meritz_mts_soxl_daily_2026-08-20.jpg`)이다.
+스크린샷의 선을 픽셀에서 읽어 106개 봉(2026-03-20..08-20) 전부를 후보 수식과 대조했고, 결과는
+`reports/indicator_report.md` 1절과 `tests/test_vendor_chart.py`에 있다. 설정 위치: `config/default.yaml`의
+`indicators.chart`, 계산: `src/soxl_alert/indicators/suite.py::chart_indicators`.
 
-| 지표 | 코드 | 단위 | 첫 값이 나오는 위치(0부터) | 확인 상태 |
+모든 값은 **t일 종가 시점에 확정**되며 t일까지의 데이터만 쓴다. `tests/test_no_lookahead.py`가 모든 지표에
+대해 "t 이후 데이터를 잘라내거나 바꿔도 t 이전 값이 변하지 않는다"를 검사한다.
+
+## 차트 지표 (확정)
+
+| 차트 표기 | 계산식 | 코드 컬럼 | 스크린샷 대조 (중앙 오차) | 차선 후보 |
 |---|---|---|---|---|
-| RSI(14) | `indicators/rsi.py::rsi` | 0~100 | index 14 | 수식 검증 완료, **차트 업체의 방식은 미확인** |
-| RSI signal(9) | `rsi_signal` | 0~100 | RSI 첫 값 + 8 | 수식 검증 완료, 업체 방식 미확인 |
-| Stochastic %K(12,5) / %D(5) | `indicators/stochastic.py` | 0~100 | %K: 15, %D: 19 | 수식 검증 완료, 업체 방식 미확인 |
-| E_상한/E_중심/E_하한 | `indicators/price_bands.py` | 가격(USD) | — | **업체 계산식 미확인(pending)** |
-| 거래량 이동평균·비율 | `indicators/volume.py` | 주 / 배수 | n-1 | 수식 검증 완료 |
+| 5, 20 (이동평균) | 종가 단순이동평균 SMA(5), SMA(20) | `ma_5`, `ma_20` | MA20은 E_중심과 같아 차트에서 가려짐 | — |
+| E_상한(20,15.00,15.00) | SMA(종가,20) × 1.15 | `e_upper` | $0.17 | EMA 중심 $4.86, Bollinger $31.0 |
+| E_중심 | SMA(종가,20) | `e_center` | (MA20과 동일) | — |
+| E_하한 | SMA(종가,20) × 0.85 | `e_lower` | $0.13 | EMA 중심 $3.62, Bollinger $30.3 |
+| RSI(14) | Cutler 방식(상승·하락폭의 14일 **단순평균**) | `rsi` | 0.49pt, 마지막 값 53.531 = 차트 53.5 | Wilder 4.51pt |
+| Signal(9) | RSI의 **EMA(9)** (alpha=2/10) | `rsi_signal` | 0.51pt | SMA 1.11pt |
+| Sto %K(12,5) | fast %K(12)의 **EMA(5)** | `sto_k` | 0.40pt, 마지막 값 38.318 = 차트 38.32 | SMA 3.78pt |
+| Sto %D(5) | %K의 **EMA(5)** | `sto_d` | 0.27pt | SMA 3.21pt |
+| 거래량 | 일 거래량, 5·20일 평균과 비율 | `volume`, `volume_ma_*`, `volume_ratio_*` | 마지막 봉 50,501K = 차트 50,501K | — |
 
-## RSI
+E밴드의 "E"는 Envelope다. 괄호 안 숫자는 (기간 20, 상한 15%, 하한 15%)다. Bollinger가 아니다.
 
-변화량 Δ_t = C_t − C_{t−1}, 상승분 U_t = max(Δ_t, 0), 하락분 D_t = max(−Δ_t, 0).
-RSI = 100 − 100 / (1 + avgU / avgD). 예외: avgD = 0이면 100, 그 외 avgU = 0이면 0 (TradingView와 동일).
+### 수식 세부
 
-| method | 평균 방식 | 초기화 | 근거·대조 |
-|---|---|---|---|
-| `wilder` (기본) | avg_t = avg_{t−1} + (x_t − avg_{t−1}) / n | 첫 n개 변화량의 단순평균 | StockCharts ChartSchool 예제 19/19 일치. TradingView `ta.rsi`와 같은 정의 |
-| `cutler` | 최근 n개 변화량의 단순 이동평균 | 없음(창이 차면 시작) | 사용자의 DPsplit Google Sheet 주간 QQQ RSI와 809/827주 완전 일치(최대 차 0.045, 데이터 공급원 간 1센트 차이 때문) |
-| `ema` | alpha = 2/(n+1) 지수평균 | 첫 n개 변화량의 단순평균 | 일부 HTS 방식. 외부 대조 자료 없음 |
+- **RSI**: Δ_t = C_t − C_{t−1}, U_t = max(Δ_t,0), D_t = max(−Δ_t,0). avgU, avgD = 최근 14개의 단순평균.
+  RSI = 100 − 100/(1 + avgU/avgD). avgD = 0이면 100, 그 외 avgU = 0이면 0. 첫 값은 15번째 봉(index 14).
+  사용자의 DPsplit Google Sheet와 같은 공식이다(주간 QQQ RSI 827주 중 809주 완전 일치).
+- **Stochastic**: fast %K = 100 × (C − LL12)/(HH12 − LL12), LL/HH = 당일 포함 12일 최저가·최고가.
+  가격 범위가 0이면 값을 만들지 않고 NaN으로 둔다.
+- **EMA**: alpha = 2/(n+1). 첫 n개의 단순평균으로 시작(seed)한 뒤 avg ← avg + alpha × (x − avg).
+  메리츠의 시작 방식은 관측할 수 없다. 시작 방식의 영향은 수십 봉 안에 0.001 아래로 사라진다(아래 warm-up 참조).
+- **Envelope**: 중심 = SMA(종가, 20), 상한 = 중심 × (1 + 15/100), 하한 = 중심 × (1 − 15/100).
 
-**초기화 영향(SOXL 일봉 실측)**: 같은 Wilder RSI를 250일 늦게 시작하면 처음 차이가 7.7pt이고,
-0.1pt 미만이 되기까지 62일, 0.001pt 미만까지 125일이 걸린다. 그러므로 Phase 2에서 Feature로 쓸 때
-**데이터 시작 후 최소 ~130 거래일은 warm-up으로 제외**하는 것을 권장한다. Cutler는 창(14일)만 차면 시작
-시점과 무관하다.
+### 가격 기준
 
-**방식 선택이 결과를 바꾼다**: SOXL 일봉에서 Wilder와 Cutler의 평균 차이는 6.4pt(최대 30.9pt)이고,
-30/70 구간 판정이 17.4%의 날에서 다르다. 차트 업체가 어느 방식인지 확인해야 차트와 같은 값을 재현한다.
+차트 대조는 실제 체결가(`close_raw`) 기준으로 했다. 연구용 주 시계열(`soxl_store`)은 Yahoo의 분할·배당
+**수정주가**다. RSI·스토캐스틱은 일정한 배율에 영향받지 않지만, 배당락일 전후에서는 체결가 차트와 아주 조금
+다를 수 있다. 밴드와 이동평균의 가격 수준은 수정 배율만큼 다르다. 2025-09-23 ~ 2026-09-21 구간의 배율은
+1.00066으로 일정하고, 그 이후는 1이다.
 
-**Signal(9)**: `sma`(기본) = RSI의 9일 단순평균, `ema` = alpha 2/10 지수평균(첫 9개 단순평균으로 초기화).
-SOXL에서 두 방식의 평균 차이 1.35pt(최대 5.8pt).
+## Warm-up (승인됨: 130 거래일)
 
-## Stochastic (12, 5, 5)
+시계열 시작 후 **130 거래일**은 연구에 쓰지 않는다(`indicators.warmup_sessions`, `chart_indicators()`의
+`warm` 컬럼). 실측한 필요량은 다음과 같다. 같은 지표를 300일 늦게 시작해 전체 이력 값과 0.001 이내로 수렴할
+때까지 걸린 봉 수다.
 
-fast %K_t = 100 × (C_t − LL_t) / (HH_t − LL_t), LL/HH = t를 포함한 최근 12일 최저가/최고가.
+| 컬럼 | 필요한 봉 수 |
+|---|---:|
+| RSI(Cutler), 밴드, MA20 | 14~19 (창이 차면 즉시 정확) |
+| Sto %K / %D | 37 / 43 |
+| Signal(9) | 54 |
 
-| smoothing | slow %K | 쓰는 곳 |
-|---|---|---|
-| `sma_of_k` (기본) | SMA(fast %K, 5) | TradingView, StockCharts "Full Stochastic" |
-| `ratio_of_sums` | 100 × Σ(C−LL, 5) / Σ(HH−LL, 5) | Lane의 원래 형태, 일부 HTS |
+130은 실측 최대치의 약 2.4배인 보수적 여유다. Phase 2에서 이 지표들 위에 쌓는 Feature(장기 이동평균,
+변동성 백분위 등)는 각자의 창 길이를 더해 다시 점검한다.
 
-%D = SMA(slow %K, 5). HH = LL(가격 범위 0)이면 fast %K는 정의되지 않으므로 NaN으로 둔다(값을 만들어내지 않음).
-SOXL 일봉에서 두 형태의 %K 평균 차이 0.80pt(최대 10.6pt), %K/%D 교차 신호가 다른 날 142일(교차 약 620회 중).
+## 대체 정의 (민감도 측정용으로만 유지)
 
-## E_상한 / E_중심 / E_하한 (가격 밴드)
+`config/default.yaml`의 `indicators.alternatives`. 정의 선택이 결과를 얼마나 바꾸는지 보고서 3절에 기록한다.
 
-**차트 업체의 계산식은 확인되지 않았다.** 이름의 "E"는 국내 HTS에서 흔한 Envelope(엔벨로프)일 가능성이
-있지만 근거가 없으므로 단정하지 않는다. 사용자의 다른 저장소(soxl-galaxy-watch, dp-portfolio-manager,
-SOXL_Alert 등)에서도 계산식을 찾지 못했다.
-
-- `VendorEBand` (`vendor_e_band`): 상태 `pending`. 호출하면 `VendorFormulaPendingError`를 낸다.
-  다른 밴드로 몰래 대체하지 않기 위해서다.
-- 실험용 대체 밴드(이름으로 명확히 구분, 업체 밴드라고 주장하지 않음):
-  - `envelope`: 중심 = SMA(또는 EMA)(종가, n), 상한/하한 = 중심 × (1 ± p/100). 설정값 n=20, p=6.0은 **임시값**.
-  - `bollinger`: 중심 = SMA(n), 상한/하한 = 중심 ± k × 표준편차. 모표준편차(ddof=0, Bollinger 원정의·
-    TradingView)가 기본, ddof=1 선택 가능(폭이 √(n/(n−1)) 배, n=20에서 약 2.6% 넓음).
-- 출력 컬럼은 `upper`(E_상한), `center`(E_중심), `lower`(E_하한).
-
-**업체 수식 확정에 필요한 것** (둘 중 하나):
-1. 차트 앱의 지표 설정 화면 캡처(지표 이름, 기간, 비율/배수, 이동평균 종류, 가격 기준).
-2. 같은 날짜들의 E_상한/E_중심/E_하한 값 5개 이상(차트 화면에서 읽은 값). `reports/indicator_report.md`
-   5절의 최근 값과 대조해 어느 수식인지 판별할 수 있다.
+- RSI Wilder·EMA 방식: SOXL에서 Cutler와 평균 6.4~6.7pt 차이가 나고, 30/70 구간 판정이 17%의 날에서 다르다.
+  Wilder는 StockCharts 교재 예제(19/19)와 일치하도록 구현했다.
+- Signal SMA: 평균 2.1pt 차이.
+- Stochastic SMA형·합계비율형: %K 평균 4.3~4.5pt 차이, 교차 신호가 다른 날 약 850일.
+- Bollinger(20,2), EMA 중심 Envelope.
 
 ## 거래량
 
-`volume_sma(v, n)`: 최근 n일 거래량 단순평균. `include_current=True`(기본)는 t일 포함, `False`는 t−n..t−1.
-`volume_ratio(v, n)` = v_t / volume_sma. 평균이 0이면(종가만 있는 데이터) NaN.
-
-## 데이터 기준(수정주가)
-
-계산에 쓰는 주 시계열(`soxl_user_daily`)은 **분할·배당 모두 반영된 수정주가**다(Close = Adj Close).
-2010–2016년은 실제 체결가보다 약 9% 낮고, 2025-09-23 이후로는 차이가 0이다. 비율 지표(RSI, 스토캐스틱)는
-같은 계열 안에서 비교하므로 영향이 작지만, 같은 날 차트(실제 체결가) 값과 비교할 때는 2025-09-23 이후
-구간만 그대로 비교할 수 있다. 밴드의 가격 수준은 과거 구간에서 차트와 다르다.
+`volume_sma(v, n)`: 최근 n일 평균(당일 포함, `include_current=False`면 t−n..t−1).
+`volume_ratio(v, n)` = v_t / 평균. 평균이 0이면 NaN이다.
