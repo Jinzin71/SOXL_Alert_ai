@@ -1,0 +1,364 @@
+{
+ "debate_id": "D4-20261104T035227Z",
+ "tool_permission": "general-purpose sub-agents: all tools available; the file restriction was a prompt instruction, not a permission",
+ "access_record": "tool calls extracted from the session's sub-agent transcripts (not committed; SHA-256 per transcript below)",
+ "agents": [
+  {
+   "round": 1,
+   "role": "technical",
+   "agent_id": "a1dcdd5113264ea5c",
+   "transcript_sha256": "4abc3e1ac1bbf2bac86a25ff873a0f5800c3f16b5bc682dc1e92c8a16873d2c5",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round1_technical.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 1,
+   "role": "quant",
+   "agent_id": "a6c8b06d4d392a216",
+   "transcript_sha256": "1bcb63fade41736a78c3601e9c7372c2746028161ba601374343614771dc53a6",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round1_quant.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 1,
+   "role": "regime",
+   "agent_id": "ae6d7cc14ac267892",
+   "transcript_sha256": "2f474043a62334510fd5a82d216b47aefc6cf28b24ebb666fb0dc4e8f709b20e",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round1_regime.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 1,
+   "role": "critic",
+   "agent_id": "a22ef38d78b427041",
+   "transcript_sha256": "176362d57c9f1375e64e4608e89c15319a3f8163d76a48ae1b959e079d6d14be",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round1_critic.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 2,
+   "role": "technical",
+   "agent_id": "a777011e46ba619c1",
+   "transcript_sha256": "7f4dbaea29409edb01e178c96254daeb5554ac8d25536fae7cdc98e2ada91626",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round2_technical.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round2_technical.md",
+     "offset": 521,
+     "limit": 200,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 2,
+   "role": "quant",
+   "agent_id": "a58c26912ecd2c2bd",
+   "transcript_sha256": "cc4cd264017c965774ff43d298a5d1f8a726ffd4bb3975095b634b525913265c",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round2_quant.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round2_quant.md",
+     "offset": 533,
+     "limit": 220,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 2,
+   "role": "regime",
+   "agent_id": "a43b66146ddfba425",
+   "transcript_sha256": "cd69a1110d85b2a60108eac02d702a446515af909b3363cff49e1907c4f03050",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round2_regime.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round2_regime.md",
+     "offset": 553,
+     "limit": 210,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 2,
+   "role": "critic",
+   "agent_id": "a259ec5d831dbca8b",
+   "transcript_sha256": "8bfe446c4bac1279af0d8640f481abd3c979c43bb19d0a7ca73f9c707ed42073",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round2_critic.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round2_critic.md",
+     "offset": 564,
+     "limit": 230,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 3,
+   "role": "technical",
+   "agent_id": "a1913658e877afdfd",
+   "transcript_sha256": "fc08b02ab5dbdcf123c919bbbfc3bed3924c460e54ad21bfbb521a2584a876c1",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round3_technical.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round3_technical.md",
+     "offset": 538,
+     "limit": 230,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 3,
+   "role": "quant",
+   "agent_id": "ab18e19e6de31f5c4",
+   "transcript_sha256": "667c0061721dd98d252b9ef781e3a9ad29f13980b9df5dc364535f7fda1816fd",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round3_quant.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round3_quant.md",
+     "offset": 535,
+     "limit": 180,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 3,
+   "role": "regime",
+   "agent_id": "a6a36130399fc1b5e",
+   "transcript_sha256": "3c0c1428f79255b3e07fc2c1ebfdf4f926808361936ad44c96926e1c9fe07a11",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round3_regime.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round3_regime.md",
+     "offset": 524,
+     "limit": 170,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  },
+  {
+   "round": 3,
+   "role": "critic",
+   "agent_id": "a7df1e59232fe97fa",
+   "transcript_sha256": "ade112a4471bfe2e6bae48868a68fdd320435e3ed344cfff9dd8e017d8c7255b",
+   "tool_calls": [
+    {
+     "tool": "Read",
+     "path": "prompts/round3_critic.md",
+     "offset": null,
+     "limit": null,
+     "other_input_keys": []
+    },
+    {
+     "tool": "Read",
+     "path": "prompts/round3_critic.md",
+     "offset": 500,
+     "limit": 134,
+     "other_input_keys": []
+    },
+    {
+     "tool": "SubagentHandback",
+     "path": null,
+     "offset": null,
+     "limit": null,
+     "other_input_keys": [
+      "message"
+     ]
+    }
+   ],
+   "outside_own_prompt": []
+  }
+ ],
+ "n_calls_outside_own_prompt": 0
+}

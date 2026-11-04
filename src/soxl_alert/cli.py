@@ -33,14 +33,21 @@ def main(argv: list[str] | None = None) -> int:
     bd.add_argument("--tests", default=None, help="test summary line to embed in the report")
     sub.add_parser("baselines", help="Phase 3: baseline models, yearly walk-forward report")
     ag = sub.add_parser("agents", help="Phase 4 debate bookkeeping (sub-agents run outside)")
-    ag.add_argument("action", choices=["start", "prompts", "record", "shortlist", "adjudicate"])
+    ag.add_argument(
+        "action", choices=["start", "prompts", "record", "shortlist", "adjudicate", "audit"]
+    )
     ag.add_argument("--debate", default=None)
     ag.add_argument("--round", type=int, default=None)
     ag.add_argument("--role", default=None)
     ag.add_argument("--raw", default=None, help="file holding the agent's verbatim reply")
+    ag.add_argument("--transcripts", default=None, help="directory of sub-agent transcripts")
     ag.add_argument(
         "--call", default="{}", help="JSON: agent_type, model, started, finished, usage"
     )
+    p5 = sub.add_parser("phase5", help="Phase 5: nested Optuna search and robustness controls")
+    p5.add_argument("--run", default=None, help="existing run id to resume")
+    p5.add_argument("--stages", default="search,agents,controls,summary")
+    p5.add_argument("--targets", default=None, help="comma-separated target ids (search stage)")
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
     )
@@ -116,6 +123,15 @@ def main(argv: list[str] | None = None) -> int:
             elif args.action == "shortlist":
                 sl = A.shortlist(PROJECT_ROOT, args.debate)
                 print(f"{len(sl['candidates'])} candidates, {len(sl['rejected'])} rejected")
+            elif args.action == "audit":
+                from soxl_alert.agents import access_audit
+                from soxl_alert.agents.debate import Debate
+
+                path = access_audit.write(
+                    Debate(PROJECT_ROOT, args.debate).dir, Path(args.transcripts)
+                )
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                print(f"{path}: {doc['n_calls_outside_own_prompt']} calls outside own prompt")
             elif args.action == "adjudicate":
                 out = A.adjudicate(PROJECT_ROOT, cfg, args.debate)
                 print(f"{out['n_passed']} of {out['n_candidates']} candidates passed")
@@ -123,6 +139,15 @@ def main(argv: list[str] | None = None) -> int:
                 from soxl_alert.reports import phase4_report
 
                 print(phase4_report.write(Debate(PROJECT_ROOT, args.debate).dir, Path(args.out)))
+            return 0
+        if args.command == "phase5":
+            from soxl_alert.features.dataset import build_dataset
+            from soxl_alert.optimize.run import Phase5
+
+            ph = Phase5(PROJECT_ROOT, cfg, build_dataset(cfg), run_id=args.run)
+            print(f"run {ph.run_id} -> {ph.dir}", flush=True)
+            only = args.targets.split(",") if args.targets else None
+            ph.run(args.stages.split(","), only, log=lambda m: print(m, flush=True))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store

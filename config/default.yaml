@@ -73,3 +73,49 @@ baselines:                     # Phase 3; all inside the development period
     xgboost: {n_estimators: 300, learning_rate: 0.03, max_depth: 3, min_child_weight: 5,
               subsample: 0.8, colsample_bytree: 0.8, reg_lambda: 1.0, tree_method: hist,
               random_state: 0, n_jobs: 4}
+
+phase5:                        # docs/phase5_plan.md; fixed before any Phase 5 result was seen
+  outer_years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]
+  inner_years: 3               # Y-3..Y-1 inside each outer training block
+  targets:                     # id: [scenario, horizon, direction]; "any" = up or down barrier
+    T1: [close_fixed, 1, up]
+    T2: [barrier_fixed, 3, up]
+    T3: [barrier_fixed, 3, down]
+    T4: [barrier_fixed, 3, any]
+    T5: [barrier_vol, 3, up]
+    T6: [barrier_vol, 3, down]
+    T7: [barrier_vol, 3, any]
+    T8: [close_fixed, 1, any]    # |1-session close return| >= 5 %; pair of T1 for the direction test
+  direction_tests:             # [directional target, non-directional target, in Holm family?]
+    D1_T1: [T1, T8, true]
+    D1_T2: [T2, T4, true]
+    D1_T3: [T3, T4, true]
+    D1_T5: [T5, T7, true]
+    D1_T6: [T6, T7, true]
+  optuna:
+    trials: 40                 # per (target, outer year) study; upper bound, sequential
+    startup_trials: 10
+    timeout_s: 900             # per study; hitting it is recorded
+    seed: 20261104
+    families: [logreg, random_forest, lightgbm, xgboost]
+    stability_penalty: 0.5     # objective = mean(log2 lift) - penalty * sd(log2 lift) over inner years
+  calibration_methods: [none, platt, isotonic]
+  alert_rate_multipliers: [0.5, 0.75, 1.0, 1.5]
+  bootstrap_reps: 2000
+  bootstrap_block: 20
+  permutations: 50
+  permutation_min_shift: 250
+  random_subsets: 20
+  alpha: 0.05                  # Holm family-wise level
+  gates:
+    max_ece: 0.05
+    min_years_better: 6        # of 8 outer years, PR-AUC above naive
+    permutation_p: 0.05
+    random_subset_share: 0.10  # share of random subsets at or above the candidate
+    min_regime_events: 30
+    min_regime_lift: 1.0
+    min_events_total: 150
+    min_events_per_year: 10
+    direction_auc_lo: 0.5
+    vix_lift_loss_share: 0.5
+  agent_calls_max: 1           # one Critic interpretation call after all results, at most

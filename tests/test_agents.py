@@ -172,3 +172,41 @@ def test_holm_adjustment_matches_hand_computation():
     # sorted p: 0.01, 0.02, 0.04 -> 3*0.01, max(0.03, 2*0.02), max(0.04, 1*0.04)
     assert holm([0.04, 0.01, 0.02]) == pytest.approx([0.04, 0.03, 0.04])
     assert holm([0.6, 0.9]) == pytest.approx([1.0, 1.0])
+
+
+def test_access_audit_flags_reads_outside_own_prompt(tmp_path):
+    from soxl_alert.agents.access_audit import audit
+
+    d = tmp_path / "D"
+    (d / "prompts").mkdir(parents=True)
+    own = d / "prompts" / "round1_critic.md"
+    own.write_text("p", encoding="utf-8")
+    calls = [
+        {"round": 1, "role": "critic", "agent_id": "a1"},
+        {"round": 1, "role": "quant", "agent_id": "a2"},
+    ]
+    (d / "manifest.json").write_text(json.dumps({"debate_id": "D", "calls": calls}))
+    tr = tmp_path / "tr"
+    tr.mkdir()
+
+    def line(name, inp):
+        return json.dumps(
+            {"message": {"content": [{"type": "tool_use", "name": name, "input": inp}]}}
+        )
+
+    (tr / "agent-a1.jsonl").write_text(
+        line("Read", {"file_path": str(own)}) + "\n" + line("SubagentHandback", {}) + "\n"
+    )
+    (tr / "agent-a2.jsonl").write_text(
+        line("Read", {"file_path": str(d / "prompts" / "round1_quant.md")})
+        + "\n"
+        + line("Read", {"file_path": "/data/raw/oos.csv"})
+        + "\n"
+        + line("Bash", {"command": "ls"})
+        + "\n"
+    )
+    doc = audit(d, tr)
+    by_role = {r["role"]: r for r in doc["agents"]}
+    assert by_role["critic"]["outside_own_prompt"] == []
+    assert [c["tool"] for c in by_role["quant"]["outside_own_prompt"]] == ["Read", "Bash"]
+    assert doc["n_calls_outside_own_prompt"] == 2

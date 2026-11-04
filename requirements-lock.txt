@@ -1,12 +1,17 @@
 # Exact package versions of the project venv (.venv, created with --system-site-packages on
 # Python 3.13.18). Regenerate with: uv pip freeze --python .venv/bin/python
-# Recorded 2026-11-04 after adding lightgbm and xgboost-cpu (CPU-only build: no NVIDIA libraries).
+# Recorded 2026-11-04 after adding optuna 5.0.0 (Phase 5; numpy/pandas/scipy/scikit-learn unchanged).
+alembic==1.20.1
 cloudpickle==3.1.2
+colorlog==6.12.0
 iniconfig==2.3.1
 joblib==1.6.0
 lightgbm==4.7.0
+mako==1.4.3
+markupsafe==3.0.4
 narwhals==2.28.0
 numpy==2.5.4
+optuna==5.0.0
 packaging==26.3
 pandas==3.1.0
 pluggy==1.7.0
@@ -16,6 +21,10 @@ python-dateutil==4.0.0
 pyyaml==6.0.3
 scikit-learn==1.9.1
 scipy==1.18.1
+-e file:///home/user/SOXL_Alert_ai
+sqlalchemy==2.1.8
 threadpoolctl==3.7.0
+tqdm==4.70.1
+typing-extensions==4.16.0
 tzdata==2026.6
 xgboost-cpu==3.4.1
