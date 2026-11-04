@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p5 = sub.add_parser("phase5", help="Phase 5: nested Optuna search and robustness controls")
     p5.add_argument("--run", default=None, help="existing run id to resume")
-    p5.add_argument("--stages", default="search,agents,controls,summary")
+    p5.add_argument("--stages", default="search,agents,controls,summary,report")
     p5.add_argument("--targets", default=None, help="comma-separated target ids (search stage)")
     sy = sub.add_parser(
         "sync-store", help="copy the SOXL_Alert data store from a local checkout into data/raw"
@@ -147,7 +147,13 @@ def main(argv: list[str] | None = None) -> int:
             ph = Phase5(PROJECT_ROOT, cfg, build_dataset(cfg), run_id=args.run)
             print(f"run {ph.run_id} -> {ph.dir}", flush=True)
             only = args.targets.split(",") if args.targets else None
-            ph.run(args.stages.split(","), only, log=lambda m: print(m, flush=True))
+            stages = args.stages.split(",")
+            ph.run([s for s in stages if s != "report"], only, log=lambda m: print(m, flush=True))
+            if "report" in stages:
+                from soxl_alert.reports import phase5_report
+
+                print(phase5_report.write(ph.dir, out))
+                print(phase5_report.log_experiment(ph.dir, PROJECT_ROOT))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store
