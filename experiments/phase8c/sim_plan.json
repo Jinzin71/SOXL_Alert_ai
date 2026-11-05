@@ -1,0 +1,96 @@
+{
+ "plan_id": "P8C-SIM-v1",
+ "approved_item": "A (user decision 2026-11-06, reports/phase8c_decision_record.md)",
+ "data": "SYNTHETIC ONLY. No market, development or OOS data; no model is trained.",
+ "max_adjustment_rounds": 0,
+ "adjustment_rule": "This plan is executed once as written. Any change to grid, models, candidates, targets or selection rule needs a new plan version and a new user approval. Results are recorded unchanged.",
+ "seed": 20261108,
+ "process": {
+  "latent": "z_t AR(1) stationary N(0,1), z_t = rho z_{t-1} + sqrt(1-rho^2) e_t",
+  "daily_shock_probability": "q_t = min(0.5, a * exp(sigma * z_t - sigma^2/2))",
+  "label": "y_t = 1 if a shock occurs on any of sessions t+1..t+3 (overlapping 3-session labels)",
+  "a_calibration": "a is set per (rho, sigma, rate) by bisection so that the stationary mean of y equals the target rate on a 200,000-session synthetic series (process construction, not criteria tuning)",
+  "layout_per_replicate": {"burn_in": 200, "development": 1500, "gap": 10, "evaluation": 1008},
+  "center": {"rho": 0.97, "rate": 0.13, "sigma": 0.6},
+  "stationary_conditions": [
+   {"name": "center", "rho": 0.97, "rate": 0.13, "sigma": 0.6},
+   {"name": "rho_0.90", "rho": 0.90, "rate": 0.13, "sigma": 0.6},
+   {"name": "rho_0.95", "rho": 0.95, "rate": 0.13, "sigma": 0.6},
+   {"name": "rho_0.99", "rho": 0.99, "rate": 0.13, "sigma": 0.6},
+   {"name": "rate_0.10", "rho": 0.97, "rate": 0.10, "sigma": 0.6},
+   {"name": "rate_0.16", "rho": 0.97, "rate": 0.16, "sigma": 0.6},
+   {"name": "sigma_0.4", "rho": 0.97, "rate": 0.13, "sigma": 0.4},
+   {"name": "sigma_0.8", "rho": 0.97, "rate": 0.13, "sigma": 0.8}
+  ],
+  "drift_conditions_reported_only": [
+   {"name": "risk_up", "base": "center", "evaluation_second_half_q_multiplier": 1.5},
+   {"name": "risk_down", "base": "center", "evaluation_second_half_q_multiplier": 0.67}
+  ]
+ },
+ "models": {
+  "information": "G(s): observes x_t = z_t + N(0, s^2) at time t only; p_t = P(y_t = 1 | x_t) computed exactly from the process (grid Monte Carlo + Gauss-Hermite), i.e. calibrated under the stationary process",
+  "good_for_selection": {"G_full": {"s": 0.0}, "G_mid": {"s": 0.5}},
+  "reported_only": {"G_weak": {"s": 1.0}},
+  "bad": {
+   "B_over_1.3": "odds of G_mid x 1.3 (reported only, mild)",
+   "B_over_1.6": "odds of G_mid x 1.6",
+   "B_under_0.75": "odds of G_mid x 0.75 (reported only, mild)",
+   "B_under_0.6": "odds of G_mid x 0.6",
+   "B_extreme_0.7": "logit(G_mid) spread about logit(rate) multiplied by 1/0.7 (calibration slope 0.7)",
+   "B_flat_1.4": "logit(G_mid) spread about logit(rate) multiplied by 1/1.4 (calibration slope 1.4)",
+   "B_rank": "G(s = 2.0): calibrated, weak ranking",
+   "B_none": "constant = development event rate"
+  },
+  "comparator_for_S2": "C_equal: G(s = 0.5) with an independent noise draw (equal strength to G_mid)",
+  "sim4_margin_models": {
+   "W_abs_0.03": "G(s_w) with s_w set by bisection so that population PR-AUC(G(s_w)) = PR-AUC(G(0.5)) - 0.03 at the center condition (200,000-session series)",
+   "W_rel_0.15": "same, PR-AUC(G(0.5)) x (1 - 0.15)"
+  }
+ },
+ "alert_rules": {
+  "target_rate": 0.15,
+  "H3a": "threshold = 85th percentile of the model's scores on the last 756 development rows; WARNING+ = score >= threshold",
+  "H3b": "threshold on day t = 85th percentile of the model's own scores on the previous 252 rows (development tail first)",
+  "H3c": "fixed probability threshold p >= 0.20",
+  "used_for_S5_S6_selection": "H3a"
+ },
+ "statistics": {
+  "evaluation_lengths": [504, 756, 1008],
+  "bootstrap": {"type": "moving block", "block": 20, "reps": 200, "interval": "percentile 5-95"},
+  "per_replicate": ["events", "base", "pr_auc", "s1_lo (PR-AUC - base)", "s2_lo (PR-AUC model - comparator, paired)", "bss_hat", "bss_lo (naive = development event rate)", "citl_hat", "citl_lo", "citl_hi", "slope_hat", "slope_lo", "slope_hi", "ece (project definition, 10 equal-count bins)", "ece_null95_indep (200 independent Bernoulli draws from the model's p)", "alert_rate", "precision", "precdiff_lo (precision - base, paired)", "segments_252 and segments_126 (events, lift)"],
+  "replicates": {"per_stationary_condition": 150, "per_drift_condition": 150}
+ },
+ "candidates_strict_to_lenient": {
+  "S1": ["s1_lo > 0"],
+  "S2": ["s2_lo > -0.02", "s2_lo > -0.03", "s2_lo > -0.05", "s2_lo > -0.08"],
+  "S3": ["bss_lo > 0", "bss_lo > -0.01", "bss_lo > -0.02", "bss_hat > 0"],
+  "S4a": ["|citl_hat| <= 0.02", "|citl_hat| <= 0.03", "|citl_hat| <= 0.04", "|citl_hat| <= 0.05", "|citl_hat| <= 0.06"],
+  "S4b": ["slope_hat in [0.85, 1.18]", "slope_hat in [0.8, 1.25]", "slope_hat in [0.7, 1.4]", "slope_hat in [0.6, 1.6]", "slope_hat in [0.5, 2.0]"],
+  "S4c": ["ece <= 0.04", "ece <= 0.05", "ece <= 0.06", "ece <= 0.07", "ece <= 0.08", "ece <= 0.10"],
+  "S5": ["precision >= 1.5 base and precdiff_lo > 0", "precision >= 1.25 base and precdiff_lo > 0", "precision >= 1.5 base", "precision >= 1.25 base"],
+  "S6": ["alert_rate in [0.10, 0.20]", "alert_rate in [0.075, 0.225]", "alert_rate in [0.05, 0.25]"],
+  "S7": ["252-row segments, >= 20 events judged, any INSUFFICIENT -> INSUFFICIENT, any judged lift <= 1 -> FAIL", "252-row segments, >= 20 events judged, INSUFFICIENT segments excluded (none judged -> INSUFFICIENT), any judged lift <= 1 -> FAIL"]
+ },
+ "selection_rule": {
+  "per_criterion": "At each evaluation length, choose the strictest candidate whose pass rate is >= 0.95 for BOTH good models in EVERY stationary condition (worst case). If no candidate qualifies, record 'no qualifying candidate' for that criterion and length.",
+  "joint": "With the chosen candidates, joint PASS rate (all criteria pass; verdict precedence: any FAIL -> FAIL, else any INSUFFICIENT -> INCONCLUSIVE) must be >= 0.70 for both good models in every stationary condition.",
+  "length": "Recommend the smallest length in [504, 756, 1008] meeting the joint target with every criterion qualified. If none, record that the targets cannot be met jointly.",
+  "bad_model_check_at_recommended_length": {
+   "B_over_1.6, B_under_0.6, B_extreme_0.7, B_flat_1.4": "pass rate of S4 group (S4a and S4b and S4c) <= 0.30 in every stationary condition",
+   "B_rank": "pass rate of S1 and S2 <= 0.30",
+   "B_none": "pass rate of S1 <= 0.05"
+  },
+  "if_bad_model_check_fails": "record it; do not loosen or tighten candidates in this plan",
+  "S4c_alternative": "also report the joint result with S4c as report-only (not judged)"
+ },
+ "sim_mapping": {
+  "SIM-1": "assumption sensitivity: 8 stationary conditions",
+  "SIM-2": "realistic good models G_full, G_mid, G_weak with recorded PR-AUC lift and Brier skill",
+  "SIM-3": "bad models with fixed effect sizes",
+  "SIM-4": "S2 margin: equal, better, worse by 0.03 absolute, worse by 15% relative",
+  "SIM-5": "draft verdict rule with the sample gate: checkpoints 504 + 63k (k = 0..8), first checkpoint with >= 60 events is evaluated, none -> INCONCLUSIVE; candidates as chosen at 504",
+  "SIM-6": "clustered null of calibration statistics = distribution of ECE, CITL, slope for calibrated G models; compared with the independent-draw ECE 95th percentile",
+  "SIM-7": "alert rules H3a/H3b/H3c in stationary and drift conditions: realized alert rate and precision",
+  "SIM-8": "Monte Carlo precision: center, G_mid, length 504, 300 replicates, bootstrap 2,000 vs 200 on the same replicates"
+ }
+}
