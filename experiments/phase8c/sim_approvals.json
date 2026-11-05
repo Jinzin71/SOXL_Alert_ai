@@ -42,6 +42,34 @@
     "counter, S2, evaluation store, sync-store",
     "full pytest (contains real-data tests)"
    ]
+  },
+  {
+   "item": "SIM-v2.4-G",
+   "decision": "approved",
+   "approved_at_utc_date": "2026-11-05",
+   "authority": "delegated: the user on 2026-11-05 delegated decisions to Claude (separate session) with the words \"사용자 결정사항도 니가 판단해서 진행해줘\"; recorded in reports/phase8c_decision_record.md section 12. Not an execution approval; SIM main execution is not delegable.",
+   "plan_file": "experiments/phase8c/sim_plan_v2_4.json",
+   "plan_core_sha256": "0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205",
+   "freeze_1_commit": "53810bb",
+   "code": {
+    "location": "experiments/phase8c/generator/ (uses experiments/phase8c/exact_truth/)",
+    "commit": "82d82b3"
+   },
+   "outputs": [
+    "experiments/phase8c/v2_4_cell_list.json",
+    "experiments/phase8c/v2_4_truth_table.json",
+    "experiments/phase8c/generator/logs/generator_record.json"
+   ],
+   "scope": "cell list, truth and strength tables, convergence, monotonicity and reachability records, Monte Carlo cross-check of the plan's 12 pre-specified cells (mean of g, no y), K12 candidate hash, byte-identical regeneration check",
+   "stop_conditions": "re-verification failure, convergence failure, NON_MONOTONE, cross-check failure, any Z_L cell STRUCTURALLY_UNREACHABLE, scenario-cell STRUCTURALLY_UNREACHABLE share > 10% at any length, all POWER cells of a family or process excluded: stop and report",
+   "excluded": [
+    "freeze 2",
+    "SIM main code (decision, aggregation, S, C, V)",
+    "OCRC: method outputs on plan cells, PASS rates, size, power, d, SE_win, y",
+    "data or network access",
+    "counter, S2, evaluation store, sync-store",
+    "full pytest"
+   ]
   }
  ]
 }
