@@ -6,6 +6,13 @@ import numpy as np
 
 from experiments.phase8c.dg import forbidden_check
 from experiments.phase8c.exact_truth.kernels import Exact, Grid, d2_mask, distort
+from experiments.phase8c.exact_truth.montecarlo import gen_windows
+from experiments.phase8c.exact_truth.targeting import (
+    NON_MONOTONE,
+    OK,
+    STRUCTURALLY_UNREACHABLE,
+    solve,
+)
 
 COARSE = Grid(n_z=1201, n_gh=24, n_x=1201)
 AR = {"kind": "ar", "rho": 0.7, "sigma": 0.4, "rate": 0.15}
@@ -68,10 +75,61 @@ def test_d1_fraction_and_d2_null():
 
 
 def test_d2_mask_boundaries():
+    # one window, onset 5; only the 3 rows before onset are partial; no wrap at the end
     assert d2_mask(0, 10) == (1.0, 1.0, 1.0)
+    assert d2_mask(1, 10) == (1.0, 1.0, 1.0)
     assert d2_mask(2, 10) == (1.0, 1.0, 1.5)
-    assert d2_mask(5, 10) == (1.5, 1.5, 1.5)
-    assert d2_mask(8, 10) == (1.5, 1.0, 1.0)
+    assert d2_mask(3, 10) == (1.0, 1.5, 1.5)
+    assert d2_mask(4, 10) == (1.5, 1.5, 1.5)
+    assert d2_mask(8, 10) == (1.5, 1.5, 1.5)
+    assert d2_mask(9, 10) == (1.5, 1.5, 1.5)
+
+
+def test_d2_after_onset_only():
+    # comparator undistorted before onset: those rows contribute 0, so the window
+    # truth is frac x (full-mask difference)
+    ex = Exact(RS, COARSE)
+    s, w = 0.6, 12
+    base = ex.p0_tab(s)
+    full = ex.p0_tab(s, (1.5, 1.5, 1.5))
+    vals = [
+        (distort(base[r], "F1", 1.4, RS["rate"]) - full[r]) ** 2 - (base[r] - full[r]) ** 2
+        for r in range(ex.nr)
+    ]
+    expected = (w - w // 2) / w * ex.expect(s, vals)
+    assert math.isclose(ex.truth_d2(s, w, "F1", 1.4), expected, rel_tol=1e-12, abs_tol=1e-16)
+
+
+def test_f4_bound_is_var_p0():
+    ex = Exact(RS, COARSE)
+    assert abs(ex.loss(0.6, "F4", 0.0) - ex.var_p0(0.6)) < 1e-12
+    assert abs(ex.mean_p0(0.6) - RS["rate"]) < 1e-6  # coarse grid
+    assert ex.loss(0.6, "F4", 0.0) > ex.loss(0.6, "F4", 0.3) > ex.loss(0.6, "F4", 0.7)
+
+
+def test_targeting_rule():
+    # monotone from neutral
+    r = solve(lambda k: (k - 1.0) ** 2, "F1", 4.0)
+    assert r["status"] == OK and abs(r["strength"] - 3.0) < 1e-9 and r["grid_min_index"] == 0
+    # dip then rise: root taken on the rising branch after the minimum
+    r = solve(lambda k: (k - 2.0) ** 2 - 1.0, "F1", 0.5)
+    assert r["status"] == OK and r["min_negative"] and r["strength"] > 2.0
+    assert abs((r["strength"] - 2.0) ** 2 - 1.5) < 1e-9
+    # target beyond the end of the range
+    assert solve(lambda k: k - 1.0, "F3", 2.5)["status"] == STRUCTURALLY_UNREACHABLE
+
+    # not increasing after the minimum
+    def bumpy(k):
+        return (k - 1.2) ** 2 - 0.3 * math.exp(-(((k - 2.3) / 0.05) ** 2))
+
+    assert solve(bumpy, "F3", 0.1)["status"] == NON_MONOTONE
+
+
+def test_window_structure():
+    rng = np.random.default_rng(0)
+    z, r = gen_windows(rng, 64, 23, RS)
+    assert z.shape == (64, 23) and r.shape == (64, 23)
+    assert set(np.unique(r)) <= {0, 1}
 
 
 def test_unobserved_equals_observed_for_ar():

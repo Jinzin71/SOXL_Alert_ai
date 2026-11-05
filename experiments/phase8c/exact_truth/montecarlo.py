@@ -1,4 +1,12 @@
-"""Path Monte Carlo cross-check: mean of g_t = (p_T7 - pi)^2 - (p_new - pi)^2 (no y)."""
+"""Path Monte Carlo cross-check: mean of g_t = (p_T7 - pi)^2 - (p_new - pi)^2 (no y).
+
+Stationary cells (D0, cross, D3, X05/X06 types) use one long path and batch means.
+Window cells (D1, D2) use the replicate structure: independent windows, each with
+its own stationary latent path of n + 3 rows (n evaluation rows + 3 label-lookahead
+rows), onset = n // 2 counted inside the window, no periodic index reuse. The
+cross-check statistic for a window cell is the mean over windows of the window
+mean of g, with the SE of independent window means.
+"""
 
 import hashlib
 import math
@@ -36,6 +44,52 @@ def gen_latent(rng, n, proc):
     return z, r
 
 
+def gen_windows(rng, n_win, rows, proc):
+    """Independent stationary latent paths, one row per window: z (n_win, rows), R."""
+    rho = proc["rho"]
+    x = math.sqrt(1.0 - rho * rho) * rng.standard_normal((n_win, rows))
+    x[:, 0] = rng.standard_normal(n_win)
+    z = lfilter([1.0], [1.0, -rho], x, axis=1)
+    if proc["kind"] != "rs":
+        return z, np.zeros((n_win, rows), dtype=np.int8)
+    p_ct, p_tc = proc["p_ct"], proc["p_tc"]
+    r = np.empty((n_win, rows), dtype=np.int8)
+    r[:, 0] = rng.random(n_win) < p_ct / (p_ct + p_tc)
+    for t in range(1, rows):
+        u = rng.random(n_win)
+        prev = r[:, t - 1]
+        leave = np.where(prev == 1, u < p_tc, u < p_ct)
+        r[:, t] = np.where(leave, 1 - prev, prev)
+    return z, r
+
+
+def window_means(ex, cell, n_win, rng):
+    """Window mean of g for each of n_win independent replicate windows (D1, D2)."""
+    proc, s, kind, n = ex.proc, cell["s"], cell["kind"], cell["window"]
+    rate = proc["rate"]
+    onset = n // 2
+    z, r = gen_windows(rng, n_win, n + 3, proc)
+    if kind == "D2":
+        mult = np.where(np.arange(n + 3) >= onset, RISK_SHIFT, 1.0)[None, :]
+    else:
+        mult = 1.0
+    q = base_q(z, r, ex.a, proc, mult)
+    pi = 1.0 - (1.0 - q[:, 1:-2]) * (1.0 - q[:, 2:-1]) * (1.0 - q[:, 3:])
+    zn, rn = z[:, :n], r[:, :n]
+    xn = zn + s * rng.standard_normal(zn.shape)
+    xc = xn if cell["info"] == "shared" else zn + s * rng.standard_normal(zn.shape)
+    tab = ex.p0_tab(s)
+    pn = interp_tab(ex, s, tab, xn, rn)
+    pc = interp_tab(ex, s, tab, xc, rn)
+    after = (np.arange(n) >= onset)[None, :]
+    if cell.get("f") is None:
+        pt = pc
+    else:
+        pt = np.where(after, distort(pc, cell["f"], cell["k"], rate), pc)
+    g = (pt - pi) ** 2 - (pn - pi) ** 2
+    return g.mean(axis=1)
+
+
 def interp_tab(ex, s, tabs, x, r):
     xg = ex.xgrid(s)
     if ex.nr == 1:
@@ -52,12 +106,9 @@ def cell_g(ex, cell, n, rng):
     proc, s, kind = ex.proc, cell["s"], cell["kind"]
     rate = proc["rate"]
     z, r = gen_latent(rng, n + 3, proc)
-    mult = 1.0
-    w = cell.get("window")
-    if kind == "D2":
-        pos = np.arange(n + 3) % w
-        mult = np.where(pos >= w // 2, RISK_SHIFT, 1.0)
-    q = base_q(z, r, ex.a, proc, mult)
+    if cell.get("window"):
+        raise ValueError("window cells use window_means")
+    q = base_q(z, r, ex.a, proc)
     pi = 1.0 - (1.0 - q[1:-2]) * (1.0 - q[2:-1]) * (1.0 - q[3:])
     zn, rn = z[:n], r[:n]
     xn = zn + s * rng.standard_normal(n)
@@ -70,11 +121,6 @@ def cell_g(ex, cell, n, rng):
     elif kind == "CROSS":
         pn = distort(pn, cell["f_new"], cell["k_new"], rate)
         pt = distort(pc, cell["f_comp"], cell["k_comp"], rate)
-    elif kind == "D1":
-        half = (np.arange(n) % w) >= w // 2
-        pt = np.where(half, distort(pc, cell["f"], cell["k"], rate), pc)
-    elif kind == "D2":
-        pt = pc if cell.get("f") is None else distort(pc, cell["f"], cell["k"], rate)
     elif kind == "D3":
         pt = distort(pc, cell["f"], cell["k"], rate)
         x2 = zn + cell["s_new"] * rng.standard_normal(n)
@@ -88,10 +134,7 @@ def cell_g(ex, cell, n, rng):
         pt = np.interp(xc, ex.xgrid(s), ex.p0u_tab(s))
     else:
         raise ValueError(kind)
-    g = (pt - pi) ** 2 - (pn - pi) ** 2
-    if w:
-        g = g[: (n // w) * w]
-    return g
+    return (pt - pi) ** 2 - (pn - pi) ** 2
 
 
 def iact_geyer(x):

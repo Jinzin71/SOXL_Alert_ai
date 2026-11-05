@@ -1,4 +1,6 @@
-"""Exact-truth method verification (decision record section 11, item 2).
+"""Exact-truth method verification (decision record section 11 item 2; re-run after
+the section 12 fixes: one evaluation window per replicate, no wrap, comparator
+distortion after onset only).
 
 Pre-fixed criteria: overall chi-square at level 0.01, per-cell Bonferroni |z| at
 family level 0.01, grid-doubling change <= 1e-7. Logs comparison statistics only
@@ -11,18 +13,22 @@ import math
 import time
 from pathlib import Path
 
+import numpy as np
 from scipy.stats import chi2, norm
 
 from .kernels import Exact, Grid
-from .montecarlo import batch_se, cell_g, iact_geyer, rng_for
+from .montecarlo import batch_se, cell_g, iact_geyer, rng_for, window_means
 
-OUT = Path(__file__).resolve().parent / "logs" / "verification.json"
+OUT = Path(__file__).resolve().parent / "logs" / "verification_r2.json"
 CHI2_LEVEL = 0.01
 FAMILY_LEVEL = 0.01
 CONV_TOL = 1e-7
 BASE_GRID = Grid(n_z=8001, n_gh=64, n_x=8001)
 LOG2_N = (21, 22, 23)
 MIN_BATCHES = 60
+WINDOW_ROWS = 2**23  # total evaluation rows per window cell (independent windows)
+WINDOW_CHUNK_ROWS = 2**20
+D2_STRENGTHS = (("F1", 1.3), ("F1", 3.0), ("F3", 1.3), ("F3", 2.5))
 
 # verification-only parameters (not plan values)
 PROCS = {
@@ -89,17 +95,18 @@ def cells():
                         "window": w,
                     }
                 )
-                out.append(
-                    {
-                        "id": f"{pid}|{info}|D2|F1|w{w}",
-                        "proc": pid,
-                        "kind": "D2",
-                        "info": info,
-                        "f": "F1",
-                        "k": 1.3,
-                        "window": w,
-                    }
-                )
+                for f, k in D2_STRENGTHS:
+                    out.append(
+                        {
+                            "id": f"{pid}|{info}|D2|{f}{k}|w{w}",
+                            "proc": pid,
+                            "kind": "D2",
+                            "info": info,
+                            "f": f,
+                            "k": k,
+                            "window": w,
+                        }
+                    )
         for w in WINDOWS:
             out.append(
                 {
@@ -188,17 +195,29 @@ def main():
     results, zs, degenerate = [], [], []
     for c in cl:
         ex = exact_base[c["proc"]]
+        if c.get("window"):
+            w = c["window"]
+            per_chunk = WINDOW_CHUNK_ROWS // w
+            n_chunks = WINDOW_ROWS // WINDOW_CHUNK_ROWS
+            rng = rng_for(c["id"], "windows")
+            wm = [window_means(ex, c, per_chunk, rng) for _ in range(n_chunks)]
+            wm = np.concatenate(wm)
+            if wm.max() == wm.min():
+                ok = float(wm[0]) == 0.0 and truths[c["id"]] == 0.0
+                degenerate.append({"cell": c["id"], "exact_zero_match": ok})
+                continue
+            se = float(wm.std(ddof=1) / math.sqrt(wm.size))
+            z = (float(wm.mean()) - truths[c["id"]]) / se
+            zs.append(z)
+            results.append({"cell": c["id"], "z": round(z, 3), "windows": int(wm.size)})
+            print("CELL", c["id"], f"z={z:+.2f}", flush=True)
+            continue
         for log2n in LOG2_N:
             g = cell_g(ex, c, 2**log2n, rng_for(c["id"], log2n))
             if g.max() == g.min():
                 break
             tau = iact_geyer(g)
-            w = c.get("window")
-            b = (
-                (math.ceil(50 * tau / w) * w)
-                if w
-                else (1 << max(0, math.ceil(math.log2(50 * tau))))
-            )
+            b = 1 << max(0, math.ceil(math.log2(50 * tau)))
             if g.size // b >= MIN_BATCHES:
                 break
         if g.max() == g.min():
@@ -222,7 +241,8 @@ def main():
     out = {
         "note": (
             "comparison statistics only; verification-only parameters (not plan "
-            "P01-P10/X01-X08); no y, d, SE_win, methods or decision functions"
+            "P01-P10/X01-X08); no y, d, SE_win, methods or decision functions; "
+            "window cells D1/D2 use independent replicate windows (section 12)"
         ),
         "criteria": {
             "chi2_level": CHI2_LEVEL,

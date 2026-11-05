@@ -61,9 +61,15 @@ def distort(p, family, strength, rate):
 
 
 def d2_mask(position, window):
-    """Risk multipliers for rows t+1..t+3 of a row at window position `position`
-    (onset at window // 2; the next window starts unshifted)."""
-    return tuple(RISK_SHIFT if ((position + j) % window) >= window // 2 else 1.0 for j in (1, 2, 3))
+    """Risk multipliers for rows t+1..t+3 of a row at evaluation position `position`.
+
+    A replicate holds ONE evaluation window of `window` rows followed by the 3
+    label-lookahead rows; onset = window // 2 and every row at or after onset,
+    including the lookahead rows past the window, carries the shift (no wrap).
+    Only the 3 rows before onset get a partial mask; the last 3 rows a full mask.
+    """
+    onset = window // 2
+    return tuple(RISK_SHIFT if position + j >= onset else 1.0 for j in (1, 2, 3))
 
 
 class Exact:
@@ -116,6 +122,8 @@ class Exact:
         lo, hi = math.log(1e-6), math.log(0.5)
         for _ in range(200):
             mid = 0.5 * (lo + hi)
+            if not lo < mid < hi:
+                break
             if self.mean_pi(math.exp(mid)) < self.proc["rate"]:
                 lo = mid
             else:
@@ -176,21 +184,35 @@ class Exact:
         return frac * self.loss(s, family, strength)
 
     def truth_d2(self, s, window, family=None, strength=None):
+        """Window truth of D2: risk shift from onset = window // 2 unknown to both
+        models; the comparator is additionally distorted only on rows at or after
+        onset (decision record section 12, OI-1)."""
         rate = self.proc["rate"]
         base = self.p0_tab(s)
+        onset = window // 2
         counts = {}
         for pos in range(window):
-            m = d2_mask(pos, window)
-            counts[m] = counts.get(m, 0) + 1
+            key = (d2_mask(pos, window), family is not None and pos >= onset)
+            counts[key] = counts.get(key, 0) + 1
         total = 0.0
-        for m, c in counts.items():
+        for (m, distorted), c in counts.items():
             pm = self.p0_tab(s, m)
             vals = []
             for r in range(self.nr):
-                pt = base[r] if family is None else distort(base[r], family, strength, rate)
+                pt = distort(base[r], family, strength, rate) if distorted else base[r]
                 vals.append((pt - pm[r]) ** 2 - (base[r] - pm[r]) ** 2)
             total += c * self.expect(s, vals)
         return total / window
+
+    def var_p0(self, s):
+        """Var(p0) = E[p0^2] - rate^2 (E[p0] = E[pi] = rate); the loss of the
+        constant forecast `rate`, i.e. F4 at c = 0."""
+        t = self.p0_tab(s)
+        m1 = self.expect(s, t)
+        return self.expect(s, [v * v for v in t]) - m1 * m1
+
+    def mean_p0(self, s):
+        return self.expect(s, self.p0_tab(s))
 
     def truth_d3(self, s, family, strength, s_new):
         sq = self.expect(s, [t**2 for t in self.p0_tab(s)])
