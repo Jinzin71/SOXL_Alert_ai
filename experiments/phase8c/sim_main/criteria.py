@@ -108,7 +108,9 @@ def _best(cands, power, order, reps):
         return None, []
     lead = max(cands, key=lambda m: (power[m], -order.index(m)))
     thr = tie_threshold(power[lead], reps)
-    tied = [m for m in cands if abs(power[m] - power[lead]) < thr]
+    # the leader always belongs to its own tie set: with power exactly 0 or 1 the
+    # threshold is 0 and the strict inequality alone would leave the set empty
+    tied = [m for m in cands if m == lead or abs(power[m] - power[lead]) < thr]
     return min(tied, key=order.index), sorted(tied, key=order.index)
 
 

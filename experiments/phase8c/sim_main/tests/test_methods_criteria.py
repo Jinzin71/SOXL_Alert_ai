@@ -159,3 +159,32 @@ def test_choose_length():
     }
     assert criteria.choose_length(per, 0.8) == 1008
     assert criteria.choose_length({504: per[504]}, 0.8) is None
+
+
+def test_selection_boundary_powers():
+    # power exactly 1.0: threshold 0, the leader alone; earliest K9 among equal leaders
+    s = criteria.select(["MBB_L20", "DM_NW5"], {"DM_NW5": 1.0, "MBB_L20": 0.9}, K9, 300)
+    assert s["primary"] == "DM_NW5" and s["sensitivity"] == "MBB_L20" and s["ties"] == ["DM_NW5"]
+    both = {"DM_NW5": 1.0, "DM_NW10": 1.0, "MBB_L20": 1.0}
+    s = criteria.select(list(both), both, K9, 300)
+    assert s["primary"] == "DM_NW5" and s["sensitivity"] == "MBB_L20"
+    # power exactly 0.0 everywhere
+    zero = {"SB_L20": 0.0, "MBB_L10": 0.0, "DM_NW40": 0.0}
+    s = criteria.select(list(zero), zero, K9, 300)
+    assert s["primary"] == "DM_NW40" and s["sensitivity"] == "MBB_L10"
+    # all equal and interior: every method tied, earliest in K9 order wins
+    eq = {m: 0.5 for m in ("SB_L40", "MBB_L60", "DM_NW20")}
+    s = criteria.select(list(eq), eq, K9, 300)
+    assert s["primary"] == "DM_NW20" and s["ties"] == ["DM_NW20", "MBB_L60", "SB_L40"]
+    assert s["sensitivity"] == "MBB_L60"
+    # sensitivity side at 1.0 and 0.0
+    p = {"DM_NW5": 0.9, "MBB_L20": 1.0, "SB_L20": 1.0}
+    s = criteria.select(["DM_NW5", "MBB_L20", "SB_L20"], p, K9, 300)
+    assert s["primary"] == "MBB_L20" and s["sensitivity"] == "DM_NW5"
+    p = {"DM_NW5": 0.0, "DM_NW10": 0.0, "MBB_L20": 0.7}
+    s = criteria.select(list(p), p, K9, 300)
+    assert s["primary"] == "MBB_L20" and s["sensitivity"] == "DM_NW5"
+    # same-family fallback with the remaining methods at 1.0
+    p = {"SB_L20": 1.0, "SB_L40": 1.0, "MBB_L10": 1.0}
+    s = criteria.select(list(p), p, K9, 300)
+    assert s["primary"] == "MBB_L10" and s["sensitivity"] == "SB_L20"
