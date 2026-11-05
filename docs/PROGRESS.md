@@ -193,3 +193,28 @@
   - `reports/phase8c_sim_v2_1_plan_audit.md`는 존재하지 않음
 - [ ] 사용자 결정(U1~U12, U14)과 독립 재감사 대기
   - 시뮬레이션·데이터 접근·계수기·sync-store·F~L 없음
+## Phase 8C SIM-v2.1 독립 재감사 (감사 전용)
+- [x] `reports/phase8c_sim_v2_1_independent_reaudit.md` (`5feb98a`): 판정 **NOT_READY**
+  - 새 설계 차단 항목 N-1~N-7: 참값 정밀도, 길이 선택 낙관, 허용 규칙 비대칭, m 이하 셀, U 누락, 실행 거부 공백, 형식 정의
+## Phase 8C P8C-SIM-v2.2 계획과 독립 재감사 (실행 미승인)
+- [x] 계획 `reports/phase8c_sim_v2_2_plan.md`, `experiments/phase8c/sim_plan_v2_2.json`, 결정 상태표 (`a611668`)
+  - 라오-블랙웰 참값, 단계 V, S·C·V 공통 크기 기준, U15~U17, K1~K12. U·K 값은 비움
+- [x] 독립 재감사 `reports/phase8c_sim_v2_2_independent_reaudit.md` (`34b207e`): **NOT_READY**
+  - 방법 정의·선택 규칙 누락, 통합 크기 희석, K12 순환, 관문 미완 등 V22-1~V22-20
+## Phase 8C P8C-SIM-v2.3 계획과 독립 재감사 (실행 미승인)
+- [x] 계획 `reports/phase8c_sim_v2_3_plan.md`, `experiments/phase8c/sim_plan_v2_3.json`, 결정 상태표, 계승표 (`126dadd`)
+  - U1~U20, K1~K17, 실행 전 검사 18개, 논리 제약 12개. U13(OFF) 외 값 없음
+- [x] 독립 재감사 `reports/phase8c_sim_v2_3_independent_reaudit.md` (`6b6d44b`): **NOT_READY**
+  - BLOCKING 2(계획-코드 순서 모순, K15 무효), MAJOR 8, MINOR 12
+## Phase 8C SIM-v2.3 결함 해결 설계와 독립 재감사 (설계 전용)
+- [x] 설계 `reports/phase8c_sim_v2_3_defect_resolution_design.md` (`47e467e`): 3단계 고정, 독립 검증 참값, MAJOR 8건 해결안, UD-1~UD-10
+- [x] 독립 재감사 `reports/phase8c_sim_v2_3_defect_resolution_design_independent_reaudit.md` (`56b2159`): **NOT_READY**
+  - 새 MAJOR 5(N-A 승인 전후 경계, N-B 파일럿 보장, N-C 상한 식, N-D 결합 오류율, N-F 결합 최악 계산량)
+## Phase 8C SIM-v2.3 결함 해결 수정 설계 R2 (설계 전용)
+- [x] `reports/phase8c_sim_v2_3_defect_resolution_design_r2.md`
+  - 외부 의견 3건 판정: (a) 셀별 최악 K15′ 실현 불가 → 2층 K15″(경계 평균 상한 + 셀별 잡음 흡수), (b) 재시도 모순 → 검증 N 고정, (c) 근거 순환 → 승인 전 진단 DG(y·방법·판정 미사용)
+  - N-A~N-F 해소안, MINOR·INFO 11건 처리, 결정 기록 8절-2 ①~⑥ 추적, 질문 16개(지금 8, 닫힌 식 뒤 4, 진단 뒤 4)
+  - 자체 감사 없음. 독립 재감사는 새 세션에서
+- [ ] 대기: R2 독립 재감사, 4.1절 질문 8개 답, (별도) DG 진단 승인, v2.4 작성 승인
+  - SIM 실행·진단 실행·코드 작성 미승인. 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지
+  - T7 판정(`REG-4bb43ef43d6d4636`) 변경 없음
