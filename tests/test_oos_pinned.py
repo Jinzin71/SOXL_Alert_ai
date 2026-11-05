@@ -19,7 +19,16 @@ def test_final_oos_boundary_is_the_approved_one():
     assert p.embargo_sessions == APPROVED_EMBARGO
 
 
-def test_final_oos_not_yet_evaluated():
-    """The final OOS evaluation has not been run (user decision 2026-11-04). Flipping this flag
-    is allowed only after the approved one-time evaluation is recorded."""
-    assert load_config()["research"]["oos_evaluated"] is False
+def test_final_oos_evaluated_exactly_once():
+    """The one registered final OOS evaluation ran on 2026-11-05 (REG-4bb43ef43d6d4636). The flag
+    stays true for good; the lock and the result are committed and must not be removed."""
+    import json
+
+    from conftest import ROOT
+
+    assert load_config()["research"]["oos_evaluated"] is True
+    oos = ROOT / "experiments" / "oos"
+    lock = json.loads((oos / "LOCK").read_text())
+    result = json.loads((oos / "result.json").read_text())
+    assert lock["registration_id"] == result["registration_id"] == "REG-4bb43ef43d6d4636"
+    assert result["operational_approval"] == "NOT_GRANTED"

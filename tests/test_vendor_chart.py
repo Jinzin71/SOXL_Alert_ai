@@ -27,6 +27,11 @@ pytestmark = [
         not raw_available("soxl_daily_user_2026-09-18.csv"), reason="raw data not present"
     ),
     pytest.mark.skipif(_sealed(), reason="screenshot window is inside the sealed final OOS period"),
+    pytest.mark.skipif(
+        __import__("os").environ.get("SOXL_RUN_MTS_DIAGNOSTIC") != "1",
+        reason="MTS screenshot check is a separate post-OOS diagnostic, run only on request "
+        "(SOXL_RUN_MTS_DIAGNOSTIC=1); never used for the OOS verdict, model or thresholds",
+    ),
 ]
 
 

@@ -46,8 +46,12 @@ def test_development_date_end_to_end_and_csv_input_agree(env, tmp_path):
 
 def test_sealed_and_missing_inputs(env, tmp_path):
     cfg, ds = env
+    import copy
+
+    sealed = copy.deepcopy(cfg)
+    sealed["research"]["oos_evaluated"] = False  # the guard as it stood before the evaluation
     with pytest.raises(OOSSealed):
-        run_alert(ROOT, cfg, ds, dt.date(2024, 1, 2))
+        run_alert(ROOT, sealed, ds, dt.date(2024, 1, 2))
     with pytest.raises(ValueError):
         run_alert(ROOT, cfg, ds, dt.date(2023, 12, 16))  # Saturday
     from soxl_alert.config import PROJECT_ROOT

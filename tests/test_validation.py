@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 from conftest import MANIFEST, ROOT, raw_available
 
+from soxl_alert.config import load_config
 from soxl_alert.data.loader import OhlcvData, SourceMeta, load_source
 from soxl_alert.data.validation import cross_check_close, validate_ohlcv
 
@@ -134,9 +135,14 @@ def test_user_soxl_file_is_clean():
     d = load_source(MANIFEST, "soxl_user_daily", ROOT)
     rep = validate_ohlcv(d)
     assert rep.ok, [i for i in rep.issues if i.severity == "ERROR"]
-    # Sealed view (final OOS from 2024-01-02 withheld). The full file (4,157 rows to 2026-09-18) was
-    # validated in Phase 1 (reports/data_quality_report.md) before the seal was enforced.
-    assert rep.rows == 3476 and rep.first_date == "2010-03-11" and rep.last_date == "2023-12-29"
+    # While the final OOS was sealed only rows before 2024-01-02 were visible (3,476 rows to
+    # 2023-12-29); since the one evaluation (2026-11-05) the whole file is read again.
+    sealed = load_config()["research"]["oos_evaluated"] is False
+    if sealed:
+        assert rep.rows == 3476 and rep.last_date == "2023-12-29"
+    else:
+        assert rep.rows == 4157 and rep.last_date == "2026-09-18"
+    assert rep.first_date == "2010-03-11"
     assert "missing_sessions" not in rep.codes()
     assert rep.stats["adj_close_equals_close_share"] == 1.0
 

@@ -212,10 +212,11 @@ def test_default_loading_is_sealed_on_the_real_store():
     from soxl_alert.data.loader import load_source
     from soxl_alert.features.dataset import build_dataset
 
-    cfg = load_config()
+    cfg = copy.deepcopy(load_config())
+    cfg["research"]["oos_evaluated"] = False  # the seal as it applies before an evaluation
     start = pd.Timestamp(str(cfg["research"]["final_oos_start"]))
     for sid in [cfg["features"]["primary"], *cfg["features"]["auxiliary"].values()]:
-        f = load_source(PROJECT_ROOT / cfg["data"]["manifest"], sid, PROJECT_ROOT).frame
+        f = load_source(PROJECT_ROOT / cfg["data"]["manifest"], sid, PROJECT_ROOT, cfg=cfg).frame
         assert f.index.max() < start
     d = build_dataset(cfg)
     assert d.sealed_before == start

@@ -49,7 +49,7 @@ research:
   final_oos_start: 2024-01-02
   embargo_sessions: 5          # >= the longest label horizon
   decision_time_et: "18:00"
-  oos_evaluated: false         # the alert engine refuses as-of dates in the final OOS period while false    # alerts are computed after the close; inputs must be available by then
+  oos_evaluated: true          # set 2026-11-05 after the one registered evaluation (REG-4bb43ef43d6d4636, result commit a849979); never reset    # alerts are computed after the close; inputs must be available by then
 
 labels:
   scenarios_file: config/label_scenarios.yaml
