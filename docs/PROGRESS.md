@@ -168,3 +168,9 @@
 - [x] SIM-v2 계획 작성(`reports/phase8c_sim_v2_plan.md`, `experiments/phase8c/sim_plan_v2.json`). **실행 미승인**, 코드 없음
 - [x] C embargo 규칙 초안 수정(검토 초안 5절). 확정은 G
 - [ ] E 보류, 실데이터 시험 12개 미확인, F~L 미승인, `sync-store` 실행 금지 유지
+## Phase 8C SIM-v2 실행 전 사전 감사 (DRAFT — USER REVIEW REQUIRED)
+- [x] `reports/phase8c_sim_v2_preflight_audit.md`: 판정 **NOT_READY**
+  - 중대 2건: 셀 교차 설계 미정, 방법 선택용 α·허용 오차·m·형식 미고정으로 사후 조합 선택 가능
+  - 보통 6건, 경미 7건. 수정은 제안만 함
+- [ ] 사용자 검토 대기: 제안 반영 여부(새 계획 판 필요), SIM-v2 실행은 미승인
+  - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 실행 금지 유지
