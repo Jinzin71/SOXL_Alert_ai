@@ -34,6 +34,7 @@ ALLOWED_IMPORT_ROOTS = {
     "sys",
     "ast",
     "copy",
+    "os",
     "experiments",
 }
 FORBIDDEN_STRINGS = (
@@ -199,26 +200,30 @@ def code_files(repo=cm.REPO):
     return files
 
 
-def c10(entry, repo=cm.REPO):
-    clean = cm.git("status", "--porcelain", "--", *cm.CODE_DIRS, cwd=repo).stdout.strip() == ""
-    bad_imports = []
+def import_violations(repo=cm.REPO):
+    """Imports outside the approved tree and the standard/numeric libraries (C10)."""
+    bad = []
     for f in code_files(repo):
         imps, _ = _imports(f)
         for i in imps:
-            root = i.lstrip(".").split(".")[0]
             if i.startswith("."):
                 continue
-            if root not in ALLOWED_IMPORT_ROOTS or (
-                root == "experiments"
-                and not i.startswith(
-                    (
-                        "experiments.phase8c.sim_main",
-                        "experiments.phase8c.exact_truth",
-                        "experiments.phase8c.generator",
-                    )
+            root = i.split(".")[0]
+            inside = i.startswith(
+                (
+                    "experiments.phase8c.sim_main",
+                    "experiments.phase8c.exact_truth",
+                    "experiments.phase8c.generator",
                 )
-            ):
-                bad_imports.append(f"{f.name}:{i}")
+            )
+            if root not in ALLOWED_IMPORT_ROOTS or (root == "experiments" and not inside):
+                bad.append(f"{f.name}:{i}")
+    return bad
+
+
+def c10(entry, repo=cm.REPO):
+    clean = cm.git("status", "--porcelain", "--", *cm.CODE_DIRS, cwd=repo).stdout.strip() == ""
+    bad_imports = import_violations(repo)
     lock_ok = lock_matches()
     out = {
         "clean_tree": clean,

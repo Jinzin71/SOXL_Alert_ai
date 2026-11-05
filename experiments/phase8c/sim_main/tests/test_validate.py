@@ -42,3 +42,8 @@ def test_static_isolation():
 
 def test_c14_binding():
     assert V.c14()["result"] == "PASS"
+
+
+def test_code_imports_inside_the_approved_set():
+    # every import of sim_main, exact_truth and generator code (tests excluded) is allowed
+    assert V.import_violations() == []
