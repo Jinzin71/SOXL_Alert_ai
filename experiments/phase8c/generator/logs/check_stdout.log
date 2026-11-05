@@ -1,0 +1,14 @@
+MC Z|P01|shared|F1-F2|0|D0|504 z=-0.82
+MC PW|P01|different|F3|0.001|D0|504 z=-1.40
+MC PW|P01|different|F2|0.002|D1|504 z=-0.12
+MC PW|P01|different|F1|0.001|D2|504 z=-0.86
+MC D3|P01|different|F1x2|computed|D3|504 z=-0.77
+MC Z|P09|shared|F1-F2|0|D0|504 z=+0.53
+MC PW|P09|different|F3|0.001|D0|504 z=+0.06
+MC PW|P09|different|F2|0.002|D1|504 z=+0.74
+MC PW|P09|different|F1|0.001|D2|504 z=-2.06
+MC D3|P09|different|F1x2|computed|D3|504 z=-0.61
+MC SX|X05|different|F1|0.001|D0|504 z=+1.26
+MC SX|X06|different|none|computed|D0|504 z=-1.10
+GENERATOR COMPLETE {"any_Z_L_unreachable": false, "scenario_share_over_10pct": false, "family_with_all_power_unreachable": [], "process_with_all_power_unreachable": [], "non_monotone_or_convergence_fail": 0}
+ELAPSED_MIN 0.4
