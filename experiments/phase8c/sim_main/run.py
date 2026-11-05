@@ -5,6 +5,11 @@
   record S|C|V                     build the selection / length / verification record
   report C|V                       report-only tables
   reproduce                        Q17 reproduction
+  next [--max-minutes M] [--workers W]
+                                   one step of S -> record -> C -> record -> V (started
+                                   automatically after the committed length record) ->
+                                   record -> final status record
+  final                            final status record (INCOMPLETE_V, steps 1-7)
 
 Every command except validate refuses before generating or computing any cell unless
 validate() returns READY, i.e. the user's SIM-v2.4-execution entry exists and matches
@@ -38,6 +43,8 @@ def build_context(outdir=cm.RESULTS):
         tables=tables,
         outdir=outdir,
         cell_list_sha=cm.sha256_bytes(cells_bytes),
+        code_tree=cm.code_tree(),
+        lock_sha=cm.sha256_file(cm.LOCK),
     )
 
 
@@ -53,7 +60,9 @@ def require_ready():
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["validate", "stage", "record", "report", "reproduce"])
+    ap.add_argument(
+        "command", choices=["validate", "stage", "record", "report", "reproduce", "next", "final"]
+    )
     ap.add_argument("stage", nargs="?", choices=["S", "C", "V"])
     ap.add_argument("--max-minutes", type=float, default=None)
     ap.add_argument("--workers", type=int, default=1)
@@ -79,6 +88,10 @@ def main(argv=None):
         from .report import stage_report
 
         print("REPORT", stage_report(ctx, a.stage))
+    elif a.command == "next":
+        print("NEXT", stages.advance(ctx, a.max_minutes, a.workers))
+    elif a.command == "final":
+        print("FINAL", stages.final_record(ctx))
     else:
         print("REPRODUCTION", stages.reproduce(ctx))
     return 0

@@ -7,8 +7,8 @@ STRUCTURALLY_UNREACHABLE counts. Report only: nothing here feeds a decision.
 import math
 import statistics
 
-from .common import ALPHAS, M_GRID, dumps, is_committed
-from .stages import _stage_results, methods_for
+from .common import ALPHAS, M_GRID, is_committed
+from .stages import _stage_results, guard, methods_for, write_json
 
 
 def _rate(r, j, ia, im):
@@ -90,6 +90,7 @@ def unreachable_counts(all_cells, length):
 
 
 def stage_report(ctx, stage, committed=is_committed):
+    guard(ctx)
     mbl, L = methods_for(ctx, stage, committed)
     cells, res, _ = _stage_results(ctx, stage, mbl, L)
     rep = {"report": f"stage {stage} (report only)", "plan_sha256": ctx.plan_sha, "lengths": {}}
@@ -102,6 +103,4 @@ def stage_report(ctx, stage, committed=is_committed):
             "structurally_unreachable": unreachable_counts(ctx.cells, length),
             "cells": rows,
         }
-    p = ctx.outdir / f"report_{stage}.json"
-    p.write_bytes(dumps(rep))
-    return p
+    return write_json(ctx.outdir / f"report_{stage}.json", rep)

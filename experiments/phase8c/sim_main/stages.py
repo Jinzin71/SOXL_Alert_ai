@@ -3,6 +3,12 @@ record; reproduction (Q17); K11 stop at stage boundaries.
 
 Each stage reads only committed records of earlier stages (C13, C14). Shards are
 skipped when already complete, so a stopped stage resumes where it stopped.
+
+r2 (audit): every entry point checks the approval itself (m5); K11 is checked only
+when a stage starts (M5); records carry the code tree, lock and the result hashes of
+the shards they used (M4); reproduce records V as NOT_APPLICABLE when no length was
+selected (M2); `advance` starts V automatically after the committed length record and
+`final_record` collects INCOMPLETE_V and final_selection_priority steps 1-7 (m3).
 """
 
 import math
@@ -40,6 +46,28 @@ def _work(args):
     return str(sh.run_shard(_CTX, stage, idx, cells, mbl))
 
 
+def guard(ctx):
+    """The approval check of every entry point (C9, C10 via pre_execution_validation).
+    Tests bypass it only by injecting ctx.guard explicitly."""
+    if ctx.guard is None:
+        if getattr(ctx, "_validated", False):
+            return
+        from .validate import validate
+
+        v = validate(outdir=ctx.outdir)
+        if v["status"] != "READY":
+            raise SystemExit("REFUSED: pre_execution_validation is " + v["status"])
+        ctx._validated = True  # one validation per process (one CLI command)
+    else:
+        ctx.guard()
+
+
+def write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sh.atomic_write(path, dumps(obj))
+    return path
+
+
 def record_path(ctx, stage):
     return ctx.outdir / RECORD[stage]
 
@@ -49,9 +77,19 @@ def committed_record(ctx, stage, committed=is_committed):
     if not p.exists() or not committed(p):
         raise SystemExit(f"REFUSED: the {RECORD[stage]} record is missing or not committed")
     rec = load_json(p)
-    if rec.get("plan_sha256") != ctx.plan_sha or rec.get("cell_list_sha256") != ctx.cell_list_sha:
-        raise SystemExit(f"REFUSED: {RECORD[stage]} carries other plan or cell-list hashes")
+    for key, want in (
+        ("plan_sha256", ctx.plan_sha),
+        ("cell_list_sha256", ctx.cell_list_sha),
+        ("code_tree", ctx.code_tree),
+        ("lock_sha256", ctx.lock_sha),
+    ):
+        if rec.get(key) != want:
+            raise SystemExit(f"REFUSED: {RECORD[stage]} carries another {key}")
     return rec
+
+
+def selected_length(ctx, committed=is_committed):
+    return committed_record(ctx, "C", committed)["selected_length"]
 
 
 def methods_for(ctx, stage, committed=is_committed):
@@ -81,32 +119,39 @@ def k11_exceeded(ctx):
     return sh.consumed_cpu_hours(ctx) > cap
 
 
+def stage_started(ctx, stage):
+    d = ctx.outdir / stage
+    return d.exists() and any(d.glob("shard_*"))
+
+
 def write_incomplete(ctx, stage):
-    p = ctx.outdir / "incomplete_record.json"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(
-        dumps(
-            {
-                "status": "INCOMPLETE",
-                "stopped_before_stage": stage,
-                "consumed_cpu_hours": sh.consumed_cpu_hours(ctx),
-                "K11": ctx.plan["confirmation_items"]["K11_compute_cap"]["value"],
-                "plan_sha256": ctx.plan_sha,
-            }
-        )
+    acc = sh.cpu_accounting(ctx)
+    return write_json(
+        ctx.outdir / "incomplete_record.json",
+        {
+            "status": "INCOMPLETE",
+            "stopped_before_stage": stage,
+            "consumed_cpu_hours": acc["cpu_hours"],
+            "damaged_meta_skipped": acc["damaged_meta"],
+            "K11": ctx.plan["confirmation_items"]["K11_compute_cap"]["value"],
+            "plan_sha256": ctx.plan_sha,
+        },
     )
-    return p
 
 
 def run_stage(ctx, stage, max_minutes=None, workers=1, committed=is_committed):
-    """Runs missing shards of the stage. Returns 'DONE', 'PARTIAL' or 'INCOMPLETE'."""
-    if k11_exceeded(ctx):
+    """Runs missing shards of the stage. Returns 'DONE', 'PARTIAL' or 'INCOMPLETE'.
+    K11 is checked only before a stage's first shard (stop at stage boundary)."""
+    guard(ctx)
+    mbl, sel_len = methods_for(ctx, stage, committed)
+    if not stage_started(ctx, stage) and k11_exceeded(ctx):
         write_incomplete(ctx, stage)
         return "INCOMPLETE"
-    mbl, sel_len = methods_for(ctx, stage, committed)
     cells = sh.stage_cells(ctx, stage, mbl, sel_len)
     parts = sh.partition(cells)
-    todo = [(stage, i, p, mbl) for i, p in enumerate(parts) if not sh.shard_done(ctx, stage, i)]
+    todo = [
+        (stage, i, p, mbl) for i, p in enumerate(parts) if not sh.shard_done(ctx, stage, i, p, mbl)
+    ]
     t0 = time.monotonic()
     if workers > 1 and todo:
         with get_context("fork").Pool(workers, initializer=_init, initargs=(ctx,)) as pool:
@@ -121,7 +166,7 @@ def run_stage(ctx, stage, max_minutes=None, workers=1, committed=is_committed):
             if max_minutes is not None and (time.monotonic() - t0) / 60 > max_minutes:
                 break
             _work(job)
-    done = all(sh.shard_done(ctx, stage, i) for i in range(len(parts)))
+    done = all(sh.shard_done(ctx, stage, i, p, mbl) for i, p in enumerate(parts))
     return "DONE" if done else "PARTIAL"
 
 
@@ -129,11 +174,13 @@ def _stage_results(ctx, stage, mbl, sel_len):
     cells = sh.stage_cells(ctx, stage, mbl, sel_len)
     parts = sh.partition(cells)
     res, lo05 = {}, {}
+    manifest = []
     for i, part in enumerate(parts):
-        if not sh.shard_done(ctx, stage, i):
+        if not sh.shard_done(ctx, stage, i, part, mbl):
             raise SystemExit(f"REFUSED: stage {stage} shard {i} is not complete")
         jp, ap, _ = sh.shard_paths(ctx, stage, i)
         body = load_json(jp)
+        manifest.append({"stage": stage, "shard": i, "result_sha256": sha256_file(jp)})
         arr = sh.load_lo05(ap) if "lo05_sha256" in body else None
         off = 0
         for c, r in zip(part, body["cells"], strict=True):
@@ -143,6 +190,7 @@ def _stage_results(ctx, stage, mbl, sel_len):
             if arr is not None:
                 lo05[c["cell_id"]] = arr[off : off + r["reps"]]
                 off += r["reps"]
+    ctx._last_manifest = manifest
     return cells, res, lo05
 
 
@@ -171,11 +219,14 @@ def _hashes(ctx):
     return {
         "plan_sha256": ctx.plan_sha,
         "cell_list_sha256": ctx.cell_list_sha,
+        "code_tree": ctx.code_tree,
+        "lock_sha256": ctx.lock_sha,
         "code_commit": head_commit(),
     }
 
 
 def selection_record(ctx):
+    guard(ctx)
     alpha, tau, gamma, m, _ = _consts(ctx)
     mbl, _ = methods_for(ctx, "S")
     cells, res, lo05 = _stage_results(ctx, "S", mbl, None)
@@ -206,13 +257,17 @@ def selection_record(ctx):
             "scenario_cells_used": len(sc),
             "Z_L_cells": len(z),
         }
-    rec = {"record": "selection", **_hashes(ctx), "per_length": per_length}
-    p = record_path(ctx, "S")
-    p.write_bytes(dumps(rec))
-    return p
+    rec = {
+        "record": "selection",
+        **_hashes(ctx),
+        "per_length": per_length,
+        "shards": ctx._last_manifest,
+    }
+    return write_json(record_path(ctx, "S"), rec)
 
 
 def length_record(ctx, committed=is_committed):
+    guard(ctx)
     alpha, tau, gamma, m, u6 = _consts(ctx)
     level = ctx.plan["decisions"]["U16_B_bound_level"]
     mbl, _ = methods_for(ctx, "C", committed)
@@ -251,13 +306,13 @@ def length_record(ctx, committed=is_committed):
         "methods_at_selected_length": mbl.get(chosen) if chosen else None,
         "status": "LENGTH_SELECTED" if chosen else "NOT_DECIDABLE_AT_THIS_SCALE",
         "selection_record_sha256": sha256_file(record_path(ctx, "S")),
+        "shards": ctx._last_manifest,
     }
-    p = record_path(ctx, "C")
-    p.write_bytes(dumps(rec))
-    return p
+    return write_json(record_path(ctx, "C"), rec)
 
 
 def verification_record(ctx, committed=is_committed):
+    guard(ctx)
     alpha, tau, gamma, m, u6 = _consts(ctx)
     reps_v = ctx.plan["confirmation_items"]["K5_replicates"]["value"]["V_power"]
     mbl, L = methods_for(ctx, "V", committed)
@@ -283,10 +338,9 @@ def verification_record(ctx, committed=is_committed):
         "power_limit": criteria.v_power_limit(u6, reps_v),
         "status": status,
         "length_record_sha256": sha256_file(record_path(ctx, "C")),
+        "shards": ctx._last_manifest,
     }
-    p = record_path(ctx, "V")
-    p.write_bytes(dumps(rec))
-    return p
+    return write_json(record_path(ctx, "V"), rec)
 
 
 def reproduction_cells(ctx, cells):
@@ -296,10 +350,23 @@ def reproduction_cells(ctx, cells):
 
 
 def reproduce(ctx, committed=is_committed):
-    """Q17: recompute a seeded 10% of the S and C cells and every V cell; compare with
-    the stored shard results (exact equality of the per-cell result objects)."""
-    out = {"record": "reproduction", **_hashes(ctx), "stages": {}}
-    for stage in ("S", "C", "V"):
+    """Q17: recompute a seeded 10% of the S and C cells and every V cell at the selected
+    length; compare with the stored shard results (exact equality). Without a selected
+    length (NOT_DECIDABLE_AT_THIS_SCALE) V is recorded as NOT_APPLICABLE and S and C
+    are still reproduced."""
+    guard(ctx)
+    out = {
+        "record": "reproduction",
+        **_hashes(ctx),
+        "stages": {},
+        "environment": "same environment unless run from a fresh clone elsewhere",
+    }
+    stages_ = ["S", "C"]
+    if selected_length(ctx, committed) is None:
+        out["stages"]["V"] = {"status": "NOT_APPLICABLE (NOT_DECIDABLE_AT_THIS_SCALE)"}
+    else:
+        stages_.append("V")
+    for stage in stages_:
         mbl, L = methods_for(ctx, stage, committed)
         cells, res, lo05 = _stage_results(ctx, stage, mbl, L)
         chosen = cells if stage == "V" else reproduction_cells(ctx, cells)
@@ -318,14 +385,118 @@ def reproduce(ctx, committed=is_committed):
             "mismatches": mismatch,
             "cpu_seconds": time.process_time() - t0,
         }
-    out["status"] = (
-        "REPRODUCED"
-        if not any(v["mismatches"] for v in out["stages"].values())
-        else ("NOT_REPRODUCED")
-    )
-    p = ctx.outdir / "reproduction_record.json"
-    p.write_bytes(dumps(out))
-    (ctx.outdir / "R").mkdir(parents=True, exist_ok=True)
-    cpu = sum(v["cpu_seconds"] for v in out["stages"].values())
-    (ctx.outdir / "R" / "reproduction.meta.json").write_bytes(dumps({"cpu_seconds": cpu}))
+    bad = any(v.get("mismatches") for v in out["stages"].values())
+    out["status"] = "NOT_REPRODUCED" if bad else "REPRODUCED"
+    p = write_json(ctx.outdir / "reproduction_record.json", out)
+    cpu = sum(v.get("cpu_seconds", 0.0) for v in out["stages"].values())
+    write_json(ctx.outdir / "R" / "reproduction.meta.json", {"cpu_seconds": cpu})
     return p
+
+
+def _record_state(ctx, stage, committed):
+    p = record_path(ctx, stage)
+    if not p.exists():
+        return "missing"
+    return "committed" if committed(p) else "uncommitted"
+
+
+def advance(ctx, max_minutes=None, workers=1, committed=is_committed):
+    """One step of the fixed order S -> selection record -> C -> length record -> V ->
+    verification record -> final record. V starts automatically once the length record
+    is committed and names a length (plan: 'mandatory after the C length record
+    (auto-started)'). Returns a short state string."""
+    guard(ctx)
+    if (ctx.outdir / "incomplete_record.json").exists():
+        final_record(ctx, committed)
+        return "INCOMPLETE"
+    for stage in ("S", "C"):
+        st = _record_state(ctx, stage, committed)
+        if st == "missing":
+            r = run_stage(ctx, stage, max_minutes, workers, committed)
+            if r != "DONE":
+                if r == "INCOMPLETE":
+                    final_record(ctx, committed)
+                return f"{stage}_{r}"
+            if stage == "S":
+                selection_record(ctx)
+            else:
+                length_record(ctx, committed)
+            return f"COMMIT {RECORD[stage]}"
+        if st == "uncommitted":
+            return f"WAITING_FOR_COMMIT {RECORD[stage]}"
+    if selected_length(ctx, committed) is None:
+        final_record(ctx, committed)
+        return "NOT_DECIDABLE_AT_THIS_SCALE"
+    st = _record_state(ctx, "V", committed)
+    if st == "missing":
+        r = run_stage(ctx, "V", max_minutes, workers, committed)
+        if r != "DONE":
+            if r == "INCOMPLETE":
+                final_record(ctx, committed)
+            return f"V_{r}"
+        verification_record(ctx, committed)
+        return "COMMIT verification_record.json"
+    if st == "uncommitted":
+        return "WAITING_FOR_COMMIT verification_record.json"
+    final_record(ctx, committed)
+    return "FINAL"
+
+
+def final_record(ctx, committed=is_committed):
+    """final_selection_priority steps 1-7 and the overall status, from committed records
+    only. A selected length without a committed verification record is INCOMPLETE_V."""
+    dec = ctx.plan["decisions"]
+    steps = {"1": {"alpha": dec["U1_alpha"], "m": dec["U3_m"], "format": dec["U4_format"]}}
+    sel = record_path(ctx, "S")
+    if sel.exists() and committed(sel):
+        rec = load_json(sel)
+        steps["2"] = {
+            L: {"primary": r["primary"], "sensitivity": r["sensitivity"], "status": r["status"]}
+            for L, r in rec["per_length"].items()
+        }
+    else:
+        steps["2"] = "NOT_REACHED"
+    lp = record_path(ctx, "C")
+    length = None
+    if lp.exists() and committed(lp):
+        lrec = load_json(lp)
+        length = lrec["selected_length"]
+        steps["3"] = {
+            "selected_length": length,
+            "per_length_status": {L: r["status"] for L, r in lrec["per_length"].items()},
+        }
+    else:
+        steps["3"] = "NOT_REACHED"
+    steps["4"] = dec["U10_stopping"]
+    vp = record_path(ctx, "V")
+    v_status = None
+    if vp.exists() and committed(vp):
+        v_status = load_json(vp)["status"]
+    inc = ctx.outdir / "incomplete_record.json"
+    if inc.exists():
+        status = "INCOMPLETE"
+    elif steps["3"] == "NOT_REACHED":
+        status = "NOT_REACHED_C"
+    elif length is None:
+        status = "NOT_DECIDABLE_AT_THIS_SCALE"
+    elif v_status is None:
+        status = "INCOMPLETE_V"
+    else:
+        status = v_status
+    steps["5"] = (
+        "NOT_DECIDABLE_AT_THIS_SCALE"
+        if (steps["3"] != "NOT_REACHED" and length is None)
+        else "NOT_APPLICABLE"
+    )
+    steps["6"] = v_status if v_status else ("INCOMPLETE_V" if length else "NOT_APPLICABLE")
+    steps["7"] = "NOT_APPLICABLE (U16 = A_plus_B)"
+    repro = ctx.outdir / "reproduction_record.json"
+    rec = {
+        "record": "final_status",
+        **_hashes(ctx),
+        "status": status,
+        "final_selection_priority": steps,
+        "reproduction": load_json(repro)["status"] if repro.exists() else "NOT_RUN",
+        "cpu": sh.cpu_accounting(ctx),
+    }
+    return write_json(ctx.outdir / "final_status_record.json", rec)

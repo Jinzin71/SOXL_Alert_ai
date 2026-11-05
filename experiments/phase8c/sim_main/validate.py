@@ -73,7 +73,30 @@ def c3_full(plan):
     return _r(not bad, ", ".join(bad))
 
 
+def freeze_hashes(plan):
+    """Audit M3: the files frozen in plan_final.freeze_record must still have the recorded
+    SHA-256 (truth/strength table, generator record, pilot record, freeze-1 record,
+    cell list)."""
+    fr = plan.get("freeze_record", {})
+    files = {
+        "truth_table": cm.TRUTH_TABLE,
+        "generator_record": cm.GEN_RECORD,
+        "pilot_record": cm.PILOT_RECORD,
+        "freeze_1_record": cm.FREEZE1,
+        "cell_list": cm.CELL_LIST,
+    }
+    out = {}
+    for key, path in files.items():
+        want = fr.get(key, {}).get("sha256")
+        have = cm.sha256_file(path) if Path(path).exists() else None
+        out[key] = {"recorded": want, "file": have, "match": want is not None and want == have}
+    return out
+
+
 def c6(plan, grec, cells, truth):
+    fh = freeze_hashes(plan)
+    if not (fh["truth_table"]["match"] and fh["generator_record"]["match"]):
+        return _r(False, "truth table or generator record differs from plan_final.freeze_record")
     probs = truth["problems"].values()
     conv = all(p.get("abs_change", 0.0) <= 1e-7 for p in probs)
     bad_status = [p for p in probs if p["status"] in ("NON_MONOTONE", "CONVERGENCE_FAIL")]
@@ -83,17 +106,77 @@ def c6(plan, grec, cells, truth):
     return _r(ok, json.dumps(stops) if not ok else "")
 
 
-def c7(plan, cells_bytes, cells, grec):
+def regenerate_cell_list(plan, truth):
+    """Rebuild the cell list from plan_core and the frozen truth table exactly as
+    generator G wrote it (cells.build + statuses of the problems each cell needs)."""
+    cl = gcells.build(plan)
+    probs = truth["problems"]
+    for c in cl:
+        bad = [probs[p]["status"] for p in c["problems"] if probs[p]["status"] != "OK"]
+        c["generator_status"] = bad[0] if bad else "OK"
+        if c["generator_status"] == "STRUCTURALLY_UNREACHABLE":
+            c["status_reason"] = "target outside the family's attainable range on the core range"
+        else:
+            c["status_reason"] = "" if not bad else "generator stop: " + bad[0]
+    return gcells.serialize([{k: v for k, v in c.items() if k != "problems"} for c in cl])
+
+
+def c7(plan, cells_bytes, cells, grec, truth):
+    """Audit m4: regenerate the cell list and compare bytes; hash = K12 = the generator's
+    K12 candidate; every cell has a pre-assigned role."""
     k12 = plan["confirmation_items"]["K12_cell_list_sha256"]["value"]
-    h_ok = cm.sha256_bytes(cells_bytes) == k12
+    h = cm.sha256_bytes(cells_bytes)
+    regen_ok = regenerate_cell_list(plan, truth) == cells_bytes
+    k12_ok = h == k12 == grec.get("K12_candidate_sha256")
     roles_ok = all(c["role"] in ("SIZE_BOUNDARY", "POWER", "REPORT_ONLY") for c in cells)
-    rebuilt = [(c["cell_id"], c["role"]) for c in gcells.build(plan)]
-    same = rebuilt == [(c["cell_id"], c["role"]) for c in cells]
-    regen = grec["outputs"]["v2_4_cell_list.json"]["regeneration_identical"]
-    return _r(
-        h_ok and roles_ok and same and regen,
-        "" if h_ok and roles_ok and same and regen else "cell list hash/roles/regeneration",
-    )
+    ok = regen_ok and k12_ok and roles_ok
+    return {
+        **_r(ok, "" if ok else f"regen={regen_ok} k12={k12_ok} roles={roles_ok}"),
+        "regeneration_identical": regen_ok,
+    }
+
+
+def c4_full(f1_c4, plan, cells_bytes, grec):
+    """L12 checked for real at freeze 2: K12 equals the generator output."""
+    out = {"result": f1_c4["result"], "constraints": dict(f1_c4["constraints"])}
+    k12 = plan["confirmation_items"]["K12_cell_list_sha256"]["value"]
+    l12 = k12 == grec.get("K12_candidate_sha256") == cm.sha256_bytes(cells_bytes)
+    out["constraints"]["L12"] = "PASS" if l12 else "FAIL"
+    if not l12:
+        out["result"] = "FAIL"
+    return out
+
+
+def all_seeds(plan, cells, plan_sha, core):
+    """Every S, C and V replicate seed of the cell list (V at every length, since the
+    length is chosen later) and every pilot seed (namespaces pilot and pilot_r2)."""
+    out = []
+    for c in cells:
+        if c["generator_status"] != "OK":
+            continue
+        for st, reps in c["reps_per_stage"].items():
+            for r in range(reps):
+                out.append(cm.replicate_seed(plan_sha, st, c["cell_id"], r))
+    units = ["MBB_L10", "MBB_L20", "MBB_L40", "MBB_L60", "SB_L20", "SB_L40"]
+    for ns in ("pilot", "pilot_r2"):
+        for n in plan["cells"]["lengths"]:
+            out += [cm.seed_int("|".join([ns, core, "gen", str(n), str(i)])) for i in range(60)]
+            out.append(cm.seed_int("|".join([ns, core, "series", str(n), "0"])))
+            for u in units:
+                out += [cm.seed_int("|".join([ns, core, u, str(n), str(i)])) for i in range(6)]
+    return out
+
+
+def seed_collisions(seeds):
+    import numpy as np
+
+    arr = np.asarray(seeds, dtype=np.uint64)
+    uniq = np.unique(arr)
+    return {
+        "seeds": int(arr.size),
+        "distinct": int(uniq.size),
+        "collisions": int(arr.size - uniq.size),
+    }
 
 
 def _imports(path):
@@ -178,7 +261,7 @@ def c11(plan, prec):
     return _r(f * pred <= k11, f"{f} x {pred:.2f} vs {k11}")
 
 
-def c12(grec, prec):
+def c12(grec, prec, collisions=None):
     keys = set()
 
     def walk(o):
@@ -194,24 +277,93 @@ def c12(grec, prec):
     walk(grec)
     no_ocrc = not any(o.lower() in k.lower() for k in keys for o in OCRC_KEYS)
     ns = prec.get("seed_namespace") == "pilot_r2" and grec.get("approval") == "SIM-v2.4-G"
-    return _r(no_ocrc and ns, "" if no_ocrc and ns else "schema or namespace")
+    col_ok = collisions is None or collisions["collisions"] == 0
+    ok = no_ocrc and ns and col_ok
+    out = _r(ok, "" if ok else f"schema={no_ocrc} namespace={ns} seeds={collisions}")
+    out["seed_collision_check"] = collisions
+    return out
 
 
-def c13_c15(outdir, plan_sha, cell_sha):
-    """Stage records (if any) in order and carrying current hashes; shard results (if
-    any) carry the current plan and cell-list hashes (no change after outputs)."""
-    recs = [
-        outdir / n
-        for n in ("selection_record.json", "length_record.json", "verification_record.json")
-    ]
+RECORD_FILES = ("selection_record.json", "length_record.json", "verification_record.json")
+
+
+def c13(outdir, plan_sha, cell_sha, committed=cm.is_committed):
+    """Records present in stage order, each committed and unchanged, carrying the
+    current plan and cell-list hashes."""
+    recs = [outdir / n for n in RECORD_FILES]
     present = [p.exists() for p in recs]
     order_ok = present == sorted(present, reverse=True)
-    hashes_ok = all(cm.load_json(p).get("plan_sha256") == plan_sha for p in recs if p.exists())
-    shard_ok = True
-    for p in sorted(outdir.glob("*/shard_*.json")) if outdir.exists() else []:
-        b = cm.load_json(p)
-        shard_ok &= b.get("plan_sha256") == plan_sha and b.get("cell_list_sha256") == cell_sha
-    return _r(order_ok and hashes_ok, "record order or hashes"), _r(shard_ok, "shard hashes")
+    bad = []
+    for p in recs:
+        if p.exists():
+            r = cm.load_json(p)
+            if r.get("plan_sha256") != plan_sha or r.get("cell_list_sha256") != cell_sha:
+                bad.append(f"{p.name}: hashes")
+            if not committed(p):
+                bad.append(f"{p.name}: not committed")
+    ok = order_ok and not bad
+    return _r(ok, "" if ok else f"order={order_ok} {bad}")
+
+
+def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha):
+    """No change after outputs: every shard and record carries the current plan, cell
+    list, code tree and lock (the approved ones when an entry exists); shard method
+    lists and B match the committed selection / length records (audit m6); every
+    record's shard manifest matches the shard files."""
+    bad = []
+    if not outdir.exists():
+        return _r(True)
+    k6 = plan["confirmation_items"]["K6_bootstrap_reps"]["value"]
+    k9 = plan["confirmation_items"]["K9_methods"]["value"]
+    sel_p, len_p = outdir / "selection_record.json", outdir / "length_record.json"
+    sel = cm.load_json(sel_p) if sel_p.exists() else None
+    lrec = cm.load_json(len_p) if len_p.exists() else None
+
+    def methods_for(stage, length):
+        if stage == "S":
+            return k9
+        if stage == "C" and sel is not None:
+            r = sel["per_length"].get(str(length), {})
+            return [m for m in (r.get("primary"), r.get("sensitivity")) if m]
+        if stage == "V" and lrec is not None:
+            return lrec.get("methods_at_selected_length")
+        return None
+
+    want = {
+        "plan_sha256": plan_sha,
+        "cell_list_sha256": cell_sha,
+        "code_tree": code_tree,
+        "lock_sha256": lock_sha,
+    }
+    for p in sorted(outdir.glob("*/shard_*.json")):
+        if p.name.endswith(".meta.json"):
+            continue
+        try:
+            b = cm.load_json(p)
+        except (OSError, ValueError):
+            continue  # damaged shard: not an output, recomputed by the runner
+        for k, v in want.items():
+            if b.get(k) != v:
+                bad.append(f"{p.parent.name}/{p.name}: {k}")
+        for r in b.get("cells", []):
+            length = int(r["cell_id"].rsplit("|", 1)[1])
+            m = methods_for(b["stage"], length)
+            if m is None or r["methods"] != m or r["B"] != k6[b["stage"]]:
+                bad.append(f"{p.parent.name}/{p.name}: methods or B of {r['cell_id']}")
+                break
+    for name in RECORD_FILES:
+        p = outdir / name
+        if not p.exists():
+            continue
+        r = cm.load_json(p)
+        for k, v in want.items():
+            if r.get(k) != v:
+                bad.append(f"{name}: {k}")
+        for item in r.get("shards", []):
+            sp = outdir / item["stage"] / f"shard_{item['shard']:05d}.json"
+            if not sp.exists() or cm.sha256_file(sp) != item["result_sha256"]:
+                bad.append(f"{name}: shard {item['stage']}/{item['shard']} changed")
+    return _r(not bad, "; ".join(bad[:20]))
 
 
 def c14():
@@ -254,10 +406,17 @@ def c17(plan, frec1, plan_sha, frec2):
         and set(ci) <= {"K11_compute_cap", "K12_cell_list_sha256", "K20_cost_safety"}
     )
     ok = ok and plan_sha == frec2["plan_final_sha256"]
-    return {**_r(ok, ""), "top_level_changed": top, "confirmation_items_changed": ci}
+    fh = freeze_hashes(plan)
+    ok = ok and all(v["match"] for v in fh.values())
+    return {
+        **_r(ok, ""),
+        "top_level_changed": top,
+        "confirmation_items_changed": ci,
+        "freeze_record_hashes": fh,
+    }
 
 
-def validate(outdir=None, approvals=None):
+def validate(outdir=None, approvals=None, committed=cm.is_committed, seed_check=True):
     plan_bytes = cm.PLAN.read_bytes()
     plan = json.loads(plan_bytes)
     plan_sha = cm.sha256_bytes(plan_bytes)
@@ -269,23 +428,28 @@ def validate(outdir=None, approvals=None):
     entry = execution_entry(plan_sha, approvals)
     outdir = Path(outdir) if outdir else cm.RESULTS
     f1 = plan_check.freeze1_checks(plan)
-    c13, c15 = c13_c15(outdir, plan_sha, cm.sha256_bytes(cells_bytes))
+    cell_sha = cm.sha256_bytes(cells_bytes)
+    c10_res = c10(entry)
+    tree = entry.get("code_tree") if entry else c10_res["code_tree"]
+    lock = entry.get("lock_sha256") if entry else c10_res["lock_sha256"]
+    core = plan_check.core_sha256(plan)
+    collisions = seed_collisions(all_seeds(plan, cells, plan_sha, core)) if seed_check else None
     checks = {
         "C1": f1["C1"],
         "C2": f1["C2"],
         "C3": c3_full(plan),
-        "C4": f1["C4"],
+        "C4": c4_full(f1["C4"], plan, cells_bytes, grec),
         "C5": f1["C5"],
         "C6": c6(plan, grec, cells, truth),
-        "C7": c7(plan, cells_bytes, cells, grec),
+        "C7": c7(plan, cells_bytes, cells, grec, truth),
         "C8": f1["C8"],
         "C9": _r(True) if entry else {"result": PENDING, "reason": "no SIM-v2.4-execution entry"},
-        "C10": c10(entry),
+        "C10": c10_res,
         "C11": c11(plan, prec),
-        "C12": c12(grec, prec),
-        "C13": c13,
+        "C12": c12(grec, prec, collisions),
+        "C13": c13(outdir, plan_sha, cell_sha, committed),
         "C14": c14(),
-        "C15": c15,
+        "C15": c15(outdir, plan, plan_sha, cell_sha, tree, lock),
         "C16": c16(),
         "C17": c17(plan, frec1, plan_sha, frec2),
         "C18": _r(isinstance(grec.get("mc_cross_check"), dict) and grec["mc_cross_check"]["pass"]),

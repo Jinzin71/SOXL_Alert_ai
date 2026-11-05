@@ -5,12 +5,18 @@ integer decision counts per method (and, in S, the replicates' L_0.05 as a gzip'
 float32 .npy for c_M,L and size-adjusted ranking). Results depend only on the plan
 hash, stage, cell and replicate index, so a resumed run equals a one-shot run. CPU
 time goes to a separate .meta.json (not part of the result bytes).
+
+r2 (audit M1, M4, m6): every file is written to a temporary file and moved into place
+with os.replace; a damaged or partial file counts as "not done"; each shard records
+the code tree and lock hashes, and an existing complete shard produced by other code,
+lock, methods or B is refused instead of being reused or silently recomputed.
 """
 
 import gzip
 import io
+import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -31,6 +37,9 @@ class Context:
     tables: Tables
     outdir: object  # pathlib.Path
     cell_list_sha: str
+    code_tree: dict = field(default_factory=dict)
+    lock_sha: str = ""
+    guard: object = None  # None: stages validate the approval themselves (audit m5)
 
     @property
     def methods(self):
@@ -153,6 +162,20 @@ def npy_gz(arr):
     return gzip.compress(buf.getvalue(), mtime=0)
 
 
+def atomic_write(path, data):
+    """Write to a temporary file in the same directory, then os.replace (atomic on POSIX)."""
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+
+
+def provenance(ctx):
+    return {"code_tree": ctx.code_tree, "lock_sha256": ctx.lock_sha}
+
+
 def run_shard(ctx, stage, idx, cells, methods_by_length):
     t0 = time.process_time()
     results, arrays = [], []
@@ -165,6 +188,7 @@ def run_shard(ctx, stage, idx, cells, methods_by_length):
     body = {
         "plan_sha256": ctx.plan_sha,
         "cell_list_sha256": ctx.cell_list_sha,
+        **provenance(ctx),
         "stage": stage,
         "shard": idx,
         "cells": results,
@@ -172,41 +196,84 @@ def run_shard(ctx, stage, idx, cells, methods_by_length):
     jp, ap, mp = shard_paths(ctx, stage, idx)
     jp.parent.mkdir(parents=True, exist_ok=True)
     if arrays:
-        ap.write_bytes(npy_gz(np.concatenate(arrays)))
-        body["lo05_sha256"] = sha256_bytes(ap.read_bytes())
+        arr = npy_gz(np.concatenate(arrays))
+        atomic_write(ap, arr)
+        body["lo05_sha256"] = sha256_bytes(arr)
     data = dumps(body)
-    jp.write_bytes(data)
-    mp.write_bytes(
-        dumps({"cpu_seconds": time.process_time() - t0, "result_sha256": sha256_bytes(data)})
+    atomic_write(jp, data)
+    atomic_write(
+        mp, dumps({"cpu_seconds": time.process_time() - t0, "result_sha256": sha256_bytes(data)})
     )
     return jp
 
 
-def shard_done(ctx, stage, idx):
+def _read(path):
+    try:
+        return load_json(path)
+    except (OSError, ValueError):
+        return None
+
+
+def shard_state(ctx, stage, idx, cells=None, methods_by_length=None):
+    """'missing', 'damaged' (partial or inconsistent files: recompute) or 'done'.
+    A complete shard produced under another plan, cell list, code tree, lock, method
+    list or B raises SystemExit (no change after outputs, C15)."""
     jp, ap, mp = shard_paths(ctx, stage, idx)
-    if not (jp.exists() and mp.exists()):
-        return False
-    meta = load_json(mp)
+    if not jp.exists() and not mp.exists():
+        return "missing"
+    meta, body = _read(mp), _read(jp)
+    if meta is None or body is None or not isinstance(meta.get("cpu_seconds"), (int, float)):
+        return "damaged"
     if meta.get("result_sha256") != sha256_bytes(jp.read_bytes()):
-        return False
-    body = load_json(jp)
-    if body.get("plan_sha256") != ctx.plan_sha:
-        return False
+        return "damaged"
     if "lo05_sha256" in body and (
         not ap.exists() or sha256_bytes(ap.read_bytes()) != body["lo05_sha256"]
     ):
-        return False
-    return True
+        return "damaged"
+    for key, want in (
+        ("plan_sha256", ctx.plan_sha),
+        ("cell_list_sha256", ctx.cell_list_sha),
+        ("code_tree", ctx.code_tree),
+        ("lock_sha256", ctx.lock_sha),
+    ):
+        if body.get(key) != want:
+            raise SystemExit(f"REFUSED: {jp.name} was produced with another {key} (C15)")
+    if cells is not None:
+        got = [(r["cell_id"], r["methods"], r["B"]) for r in body["cells"]]
+        want = [
+            (
+                c["cell_id"],
+                ctx.methods if stage == "S" else methods_by_length[c["length"]],
+                ctx.B(stage),
+            )
+            for c in cells
+        ]
+        if got != want:
+            raise SystemExit(f"REFUSED: {jp.name} holds other cells, methods or B (C15)")
+    return "done"
 
 
-def consumed_cpu_hours(ctx):
-    total = 0.0
+def shard_done(ctx, stage, idx, cells=None, methods_by_length=None):
+    return shard_state(ctx, stage, idx, cells, methods_by_length) == "done"
+
+
+def cpu_accounting(ctx):
+    """CPU hours of all readable .meta.json files; damaged ones are skipped and counted."""
+    total, damaged = 0.0, []
     for stage in ("S", "C", "V", "R"):
         d = ctx.outdir / stage
         if d.exists():
             for mp in sorted(d.glob("*.meta.json")):
-                total += load_json(mp)["cpu_seconds"]
-    return total / 3600.0
+                meta = _read(mp)
+                if meta is None or not isinstance(meta.get("cpu_seconds"), (int, float)):
+                    damaged.append(str(mp.relative_to(ctx.outdir)))
+                    continue
+                total += meta["cpu_seconds"]
+    return {"cpu_hours": total / 3600.0, "damaged_meta": damaged}
+
+
+def consumed_cpu_hours(ctx):
+    return cpu_accounting(ctx)["cpu_hours"]
 
 
 def load_lo05(path):

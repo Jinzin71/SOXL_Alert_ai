@@ -15,17 +15,25 @@ def test_execution_entry_lookup():
 
 
 def test_record_order_and_shard_hashes(tmp_path):
-    ok13, ok15 = V.c13_c15(tmp_path, "p", "c")
-    assert ok13["result"] == "PASS" and ok15["result"] == "PASS"
-    (tmp_path / "length_record.json").write_bytes(cm.dumps({"plan_sha256": "p"}))
-    bad13, _ = V.c13_c15(tmp_path, "p", "c")
-    assert bad13["result"] == "FAIL"
+    yes = lambda p: True  # noqa: E731
+    assert V.c13(tmp_path, "p", "c", committed=yes)["result"] == "PASS"
+    (tmp_path / "length_record.json").write_bytes(
+        cm.dumps({"plan_sha256": "p", "cell_list_sha256": "c"})
+    )
+    assert V.c13(tmp_path, "p", "c", committed=yes)["result"] == "FAIL"  # order
     (tmp_path / "S").mkdir()
     (tmp_path / "S" / "shard_00000.json").write_bytes(
-        cm.dumps({"plan_sha256": "other", "cell_list_sha256": "c"})
+        cm.dumps({"plan_sha256": "other", "cell_list_sha256": "c", "stage": "S", "cells": []})
     )
-    _, bad15 = V.c13_c15(tmp_path, "p", "c")
-    assert bad15["result"] == "FAIL"
+    (tmp_path / "S" / "shard_00000.meta.json").write_bytes(cm.dumps({"cpu_seconds": 1.0}))
+    plan = {
+        "confirmation_items": {
+            "K6_bootstrap_reps": {"value": {"S": 1}},
+            "K9_methods": {"value": ["DM_NW5"]},
+        }
+    }
+    bad = V.c15(tmp_path, plan, "p", "c", {}, "")
+    assert bad["result"] == "FAIL" and "meta" not in bad["reason"]
 
 
 def test_static_isolation():

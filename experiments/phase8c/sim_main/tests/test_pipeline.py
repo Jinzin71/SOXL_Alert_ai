@@ -34,6 +34,11 @@ PLAN_SHA = "0" * 64
 YES = lambda p: True  # noqa: E731  (record commit check replaced in the sandbox)
 
 
+def NO_GUARD():
+    """Explicit test injection: the approval check is bypassed only here (audit m5)."""
+    return None
+
+
 def _plan():
     plan = json.loads(cm.PLAN.read_text())
     plan = copy.deepcopy(plan)
@@ -102,6 +107,9 @@ def _mini(tmp):
         tables=tables,
         outdir=Path(tmp),
         cell_list_sha="1" * 64,
+        code_tree={"sim_main": "t" * 40},
+        lock_sha="l" * 64,
+        guard=NO_GUARD,
     )
 
 
