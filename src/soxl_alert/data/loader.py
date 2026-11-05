@@ -201,8 +201,29 @@ def load_manifest(path: str | Path) -> dict[str, dict]:
     return doc.get("sources", {})
 
 
-def load_source(manifest_path: str | Path, source_id: str, root: str | Path = ".") -> OhlcvData:
-    """Load a manifest source; required columns follow the manifest's ``columns`` list."""
+def load_source(
+    manifest_path: str | Path,
+    source_id: str,
+    root: str | Path = ".",
+    *,
+    cfg: dict | None = None,
+    oos_access: str | None = None,
+) -> OhlcvData:
+    """Load a manifest source; required columns follow the manifest's ``columns`` list.
+
+    Sealed by default: rows on or after the final-OOS start are withheld (see
+    ``research.periods.seal_cutoff``). Only the one-time final evaluation passes ``oos_access``."""
+    from soxl_alert.config import load_config
+    from soxl_alert.research.periods import seal_cutoff
+
+    before = seal_cutoff(cfg if cfg is not None else load_config(), oos_access)
+    data = _load_source(manifest_path, source_id, root, before)
+    if before is not None and len(data.frame) and data.frame.index.max() >= before:
+        raise AssertionError(f"{source_id}: sealed rows leaked through the loader")
+    return data
+
+
+def _load_source(manifest_path, source_id, root, before) -> OhlcvData:
     sources = load_manifest(manifest_path)
     if source_id not in sources:
         raise DataSchemaError(f"Source '{source_id}' not in manifest {manifest_path}")
@@ -211,13 +232,17 @@ def load_source(manifest_path: str | Path, source_id: str, root: str | Path = ".
         from soxl_alert.data import store
 
         if "symbol" in entry:
-            return store.load_store_market(Path(root), entry["symbol"], source_id)
-        return store.load_store_macro(Path(root), entry["macro"], source_id)
+            return store.load_store_market(Path(root), entry["symbol"], source_id, before)
+        return store.load_store_macro(Path(root), entry["macro"], source_id, before)
     columns = tuple(c for c in entry.get("columns", ["date", "close"]) if c != "adj_close")
     data = load_ohlcv(
         Path(root) / entry["path"], source_id=source_id, required=columns, manifest_entry=entry
     )
     data = OhlcvData(data.frame, replace(data.meta, path=entry["path"]))  # repo-relative
+    if before is not None:  # single-file CSV sources: parsed, then the sealed rows are dropped
+        kept = data.frame.loc[data.frame.index < before]
+        last = kept.index[-1].date().isoformat() if len(kept) else None
+        data = OhlcvData(kept, replace(data.meta, rows=len(kept), last_date=last))
     if data.meta.manifest_sha256_ok is False:
         raise DataSchemaError(
             f"{source_id}: sha256 {data.meta.sha256} does not match the manifest. The file changed;"

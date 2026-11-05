@@ -165,9 +165,14 @@ def sensitivity(ohlcv: pd.DataFrame, chart: dict, alt: dict) -> dict:
 def build(cfg: dict, root: Path = PROJECT_ROOT) -> dict:
     icfg = cfg["indicators"]
     chart, alt = icfg["chart"], icfg.get("alternatives", {})
-    data = load_source(root / cfg["data"]["manifest"], cfg["data"]["primary"], root)
+    data = load_source(root / cfg["data"]["manifest"], cfg["data"]["primary"], root, cfg=cfg)
     df = data.frame
-    vendor = vendor_chart_check.run(df) if vendor_chart_check.SCREENSHOT.exists() else None
+    vendor = None
+    if vendor_chart_check.SCREENSHOT.exists():
+        try:
+            vendor = vendor_chart_check.run(df)
+        except ValueError as e:  # the screenshot window lies in the sealed final OOS period
+            vendor = {"skipped": f"{e} (final OOS period sealed)"}
     suite = chart_indicators(df, chart, icfg["warmup_sessions"])
     cols = [c for c in suite.columns if c not in ("volume", "warm")]
     latest = pd.concat([df[["close"]], suite[cols]], axis=1).tail(5).round(4)
@@ -202,6 +207,12 @@ def to_markdown(doc: dict) -> str:
     o += ["## 1. Verification against the Meritz MTS chart screenshot", ""]
     if v is None:
         o += ["Screenshot fixture not present; check skipped.", ""]
+    elif "skipped" in v:
+        o += [
+            f"Check skipped: {v['skipped']}. The verified result of Phase 1 stands; see "
+            "docs/indicator_definitions.md.",
+            "",
+        ]
     else:
         o += [
             f"Screenshot `{v['screenshot']}`: SOXL daily, 106 bars 2026-03-20..2026-08-20. "

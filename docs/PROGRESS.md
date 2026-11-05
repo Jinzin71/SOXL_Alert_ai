@@ -78,5 +78,8 @@
 - [x] 6-5 모델 고정 `T7-F6-20261104T235208Z`: 로지스틱(C 1.41), 변동성·거래량 Feature 10개, 보정 없음, 임계값은 2021~23 내부 OOF 743개
 - [x] 6-6 OOS 프로토콜 `docs/oos_protocol.md`, 평가기 `final/oos.py`(해시 등록·승인 문구·배타 잠금, 합성 데이터로만 시험)
 - [x] 6-7 경보 엔진 `soxl-alert alert` (`docs/alert_schema.md`), 개발 구간 날짜로 end-to-end 확인, OOS 날짜 거부
-- [ ] 최종 OOS 평가: 사용자 별도 승인 대기 (미개봉)
+- [x] 준비성 검토 1차(2026-11-05): NOT READY. 2차 수정(같은 날): 로더 기본 봉인, hash 범위를 패키지 전체·설정·manifest·의존성·환경으로 확대,
+  커밋된 lock과 git 이력 검사, 기존 등록 superseded 보존, 표본 규칙과 PASS/FAIL/INCONCLUSIVE 판정, 전향적 검증 사전 등록(`docs/prospective_protocol.md`)
+- [ ] 사용자 결정 대기: 재동기화 시 개발 구간 미세 변화 처리, 봉인 중 MTS 스크린샷 대조 테스트 처리 → 그 뒤 새 등록
+- [ ] 최종 OOS 평가: 사용자 별도 승인 대기 (미개봉, 활성 등록 없음)
 ## Phase 7 — 최종 감사·문서

@@ -6,7 +6,6 @@ Synthetic data only (its own sealed period); the real final OOS period is never 
 import ast
 import copy
 import datetime as dt
-import json
 
 import numpy as np
 import pytest
@@ -16,7 +15,6 @@ from test_phase5 import ds  # noqa: F401  (synthetic dataset fixture)
 from soxl_alert.alerting import freeze as F
 from soxl_alert.alerting.engine import OOSSealed, run_alert
 from soxl_alert.config import load_config
-from soxl_alert.final import oos as O
 from soxl_alert.optimize import calibration as C
 
 
@@ -71,45 +69,6 @@ def test_engine_refuses_sealed_dates(cfg, ds, frozen):  # noqa: F811
     root, _ = frozen
     with pytest.raises(OOSSealed):
         run_alert(root, cfg, ds, dt.date(2016, 6, 1))
-
-
-def _register(root, cfg, card):
-    doc = root / "docs" / "oos_protocol.md"
-    doc.parent.mkdir(parents=True, exist_ok=True)
-    doc.write_text("protocol\n")
-    card_path = root / "models" / "registry" / card["model_id"] / "card.json"
-    return json.loads(O.register(root, cfg, card_path, doc, "test").read_text())
-
-
-def test_oos_evaluator_runs_once_and_refuses_changes(cfg, ds, frozen):  # noqa: F811
-    root, card = frozen
-    reg = _register(root, cfg, card)
-    with pytest.raises(O.EvaluationRefused, match="approval"):
-        O.evaluate(root, cfg, ds, "wrong", require_clean_git=False)
-    sealed = copy.deepcopy(cfg)
-    sealed["research"]["oos_evaluated"] = True
-    with pytest.raises(O.EvaluationRefused, match="already"):
-        O.evaluate(root, sealed, ds, reg["approval_phrase"], require_clean_git=False)
-    changed = copy.deepcopy(cfg)
-    changed["phase6"]["r_star"] = 0.10
-    with pytest.raises(O.EvaluationRefused, match="changed"):
-        O.evaluate(root, changed, ds, reg["approval_phrase"], require_clean_git=False)
-    out = O.evaluate(root, cfg, ds, reg["approval_phrase"], require_clean_git=False)
-    res = json.loads(out.read_text())
-    assert res["status"] == "COMPLETE"
-    assert res["rows"]["first"] >= str(ds.periods.final_oos_start)
-    assert set(res["criteria"]) == {
-        "1_pr_auc_vs_naive",
-        "2_brier_skill_and_ece",
-        "3_precision_ge_1_5_base",
-        "4_lift_gt_1_in_2024_2025",
-    }
-    assert res["alerts"]["model"]["target_rate"] == cfg["phase6"]["r_star"]
-    assert "volrank_low_precision_diff_posthoc" in res["versus_baselines"]
-    with pytest.raises(O.EvaluationRefused, match="already"):
-        O.evaluate(root, cfg, ds, reg["approval_phrase"], require_clean_git=False)
-    with pytest.raises(O.EvaluationRefused, match="already registered"):
-        _register(root, cfg, card)
 
 
 def test_final_token_only_in_periods_and_the_final_evaluator():

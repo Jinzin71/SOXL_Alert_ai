@@ -7,11 +7,25 @@ from soxl_alert.data.loader import load_source
 from soxl_alert.reports import vendor_chart_check as vc
 
 pytest.importorskip("PIL")
+
+
+def _sealed() -> bool:
+    """The screenshot window (2026-03-20..08-20) lies in the final OOS period; while that period
+    is sealed the loader withholds those rows and this check cannot run (decision pending with the
+    user, see docs/oos_readiness_review.md, round 2)."""
+    from soxl_alert.config import load_config
+    from soxl_alert.research.periods import seal_cutoff
+
+    cut = seal_cutoff(load_config())
+    return cut is not None and cut <= __import__("pandas").Timestamp("2026-03-20")
+
+
 pytestmark = [
     pytest.mark.needs_raw_data,
     pytest.mark.skipif(
         not raw_available("soxl_daily_user_2026-09-18.csv"), reason="raw data not present"
     ),
+    pytest.mark.skipif(_sealed(), reason="screenshot window is inside the sealed final OOS period"),
 ]
 
 

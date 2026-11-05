@@ -122,13 +122,36 @@ def _verified(root: Path, manifest: dict, rel: str) -> Path:
     return path
 
 
-def load_store_market(root: Path, symbol: str, source_id: str | None = None) -> OhlcvData:
-    """All years of one symbol, verified against the store manifest. Partial bars are excluded."""
+def _read_before(path: Path, before: pd.Timestamp | None) -> pd.DataFrame:
+    """Read a store CSV. With ``before``, rows dated on or after it are skipped BEFORE their values
+    are parsed: only the date column is read to find them (sealed final-OOS rows never reach the
+    returned frame)."""
+    if before is None:
+        return pd.read_csv(path)
+    dates = pd.read_csv(path, usecols=["as_of_date"], dtype=str)["as_of_date"]
+    drop = {i + 1 for i, d in enumerate(dates) if d >= before.strftime("%Y-%m-%d")}
+    return pd.read_csv(path, skiprows=lambda i: i in drop)
+
+
+def _year_of(rel: str) -> int | None:
+    stem = Path(rel).stem
+    return int(stem) if stem.isdigit() else None
+
+
+def load_store_market(
+    root: Path, symbol: str, source_id: str | None = None, before: pd.Timestamp | None = None
+) -> OhlcvData:
+    """All years of one symbol, verified against the store manifest. Partial bars are excluded.
+    ``before`` withholds rows dated on or after it; later yearly files are not opened."""
     manifest = _read_manifest(root)
     rels = sorted(r for r in manifest["files"] if Path(r).parts[:2] == ("market", symbol))
+    if before is not None:
+        rels = [r for r in rels if _year_of(r) is None or _year_of(r) <= before.year]
     if not rels:
         raise DataSchemaError(f"symbol {symbol} was not synced")
-    raw = pd.concat([pd.read_csv(_verified(root, manifest, r)) for r in rels], ignore_index=True)
+    raw = pd.concat(
+        [_read_before(_verified(root, manifest, r), before) for r in rels], ignore_index=True
+    )
     missing = [c for c in ("as_of_date", *MARKET_COLUMNS, "available_at") if c not in raw]
     if missing:
         raise DataSchemaError(f"{symbol}: store files lack columns {missing}")
@@ -159,11 +182,13 @@ def load_store_market(root: Path, symbol: str, source_id: str | None = None) -> 
     return OhlcvData(frame=frame.sort_index(kind="stable"), meta=meta)
 
 
-def load_store_macro(root: Path, name: str, source_id: str | None = None) -> OhlcvData:
-    """A macro series (e.g. vix) as a close-only frame."""
+def load_store_macro(
+    root: Path, name: str, source_id: str | None = None, before: pd.Timestamp | None = None
+) -> OhlcvData:
+    """A macro series (e.g. vix) as a close-only frame; ``before`` as in ``load_store_market``."""
     manifest = _read_manifest(root)
     rel = str(Path("macro") / f"{name}.csv")
-    raw = pd.read_csv(_verified(root, manifest, rel))
+    raw = _read_before(_verified(root, manifest, rel), before)
     raw.index = pd.DatetimeIndex(pd.to_datetime(raw["as_of_date"], format="%Y-%m-%d"), name="date")
     empty = raw["value"].isna()
     frame = pd.DataFrame({"close": raw.loc[~empty, "value"].astype(float)})

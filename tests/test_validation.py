@@ -134,13 +134,22 @@ def test_user_soxl_file_is_clean():
     d = load_source(MANIFEST, "soxl_user_daily", ROOT)
     rep = validate_ohlcv(d)
     assert rep.ok, [i for i in rep.issues if i.severity == "ERROR"]
-    assert rep.rows == 4157 and rep.first_date == "2010-03-11" and rep.last_date == "2026-09-18"
+    # Sealed view (final OOS from 2024-01-02 withheld). The full file (4,157 rows to 2026-09-18) was
+    # validated in Phase 1 (reports/data_quality_report.md) before the seal was enforced.
+    assert rep.rows == 3476 and rep.first_date == "2010-03-11" and rep.last_date == "2023-12-29"
     assert "missing_sessions" not in rep.codes()
     assert rep.stats["adj_close_equals_close_share"] == 1.0
 
 
 @needs_raw
 @pytest.mark.needs_raw_data
+@pytest.mark.skipif(
+    __import__("soxl_alert.research.periods", fromlist=["seal_cutoff"]).seal_cutoff(
+        __import__("soxl_alert.config", fromlist=["load_config"]).load_config()
+    )
+    is not None,
+    reason="the Alpha Vantage overlap (2026) lies in the sealed final OOS period",
+)
 def test_user_file_agrees_with_alpha_vantage_on_recent_sessions():
     a = load_source(MANIFEST, "soxl_user_daily", ROOT)
     b = load_source(MANIFEST, "soxl_alphavantage_daily", ROOT)

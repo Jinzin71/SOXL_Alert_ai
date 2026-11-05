@@ -51,9 +51,9 @@ def pipeline_invariance(cfg: dict, root: Path, ds: Dataset, seed: int = 1) -> di
             f.loc[m, "volume"] = rng.uniform(1e6, 1e8, int(m.sum()))
         return f
 
-    soxl = scramble(load_source(manifest, fcfg["primary"], root).frame)
+    soxl = scramble(load_source(manifest, fcfg["primary"], root, cfg=cfg).frame)
     aux = {
-        k: scramble(load_source(manifest, sid, root).frame)
+        k: scramble(load_source(manifest, sid, root, cfg=cfg).frame)
         for k, sid in fcfg.get("auxiliary", {}).items()
     }
     feats, _, _ = build_features(soxl, aux, cfg["indicators"]["chart"])

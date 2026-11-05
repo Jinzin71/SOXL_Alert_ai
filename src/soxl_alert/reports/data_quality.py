@@ -16,20 +16,20 @@ def build(cfg: dict, as_of: dt.date, root: Path = PROJECT_ROOT) -> dict:
     vcfg = cfg["data"].get("validation", {})
     thresholds = Thresholds.from_config(vcfg)
     tol = float(vcfg.get("cross_check_relative_tolerance", 0.005))
-    primary = load_source(manifest, cfg["data"]["primary"], root)
+    primary = load_source(manifest, cfg["data"]["primary"], root, cfg=cfg)
     reports = {primary.meta.source_id: validate_ohlcv(primary, as_of=as_of, thresholds=thresholds)}
     metas = {primary.meta.source_id: primary.meta.to_dict()}
     checks = []
     for spec in cfg["data"].get("cross_checks", []):
         spec = spec if isinstance(spec, dict) else {"source": spec}
         sid = spec["source"]
-        other = load_source(manifest, sid, root)
+        other = load_source(manifest, sid, root, cfg=cfg)
         reports[sid] = validate_ohlcv(other, thresholds=thresholds)
         metas[sid] = other.meta.to_dict()
         col = spec.get("primary_column", "close")
         checks.append(cross_check_close(primary, other, tol, primary_column=col).to_dict())
     for sid in cfg["data"].get("auxiliary", []):
-        aux = load_source(manifest, sid, root)
+        aux = load_source(manifest, sid, root, cfg=cfg)
         reports[sid] = validate_ohlcv(aux, as_of=as_of, thresholds=thresholds)
         metas[sid] = aux.meta.to_dict()
     return {

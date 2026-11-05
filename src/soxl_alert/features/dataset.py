@@ -41,6 +41,7 @@ class Dataset:
     periods: ResearchPeriods
     sources: dict[str, dict]
     prices: pd.DataFrame | None = None  # primary OHLCV (research basis), for MFE/MAE
+    sealed_before: pd.Timestamp | None = None  # rows from this date were withheld at load time
 
 
 def load_scenarios(path: Path) -> tuple[list[LabelScenario], list[int]]:
@@ -49,11 +50,19 @@ def load_scenarios(path: Path) -> tuple[list[LabelScenario], list[int]]:
     return scs, [int(h) for h in doc["horizons"]]
 
 
-def build_dataset(cfg: dict, root: Path = PROJECT_ROOT) -> Dataset:
+def build_dataset(cfg: dict, root: Path = PROJECT_ROOT, oos_access: str | None = None) -> Dataset:
+    """Sealed by default: only rows before the final-OOS start are loaded (the sealed rows are not
+    read into memory). ``oos_access`` is for the one-time final evaluation only."""
+    from soxl_alert.research.periods import seal_cutoff
+
     manifest = root / cfg["data"]["manifest"]
     fcfg = cfg["features"]
-    soxl = load_source(manifest, fcfg["primary"], root)
-    aux = {k: load_source(manifest, sid, root) for k, sid in fcfg.get("auxiliary", {}).items()}
+    sealed_before = seal_cutoff(cfg, oos_access)
+    kw = {"cfg": cfg, "oos_access": oos_access}
+    soxl = load_source(manifest, fcfg["primary"], root, **kw)
+    aux = {
+        k: load_source(manifest, sid, root, **kw) for k, sid in fcfg.get("auxiliary", {}).items()
+    }
     features, specs, disabled = build_features(
         soxl.frame, {k: v.frame for k, v in aux.items()}, cfg["indicators"]["chart"]
     )
@@ -80,6 +89,7 @@ def build_dataset(cfg: dict, root: Path = PROJECT_ROOT) -> Dataset:
         periods,
         sources,
         soxl.frame[["open", "high", "low", "close", "volume"]],
+        sealed_before,
     )
 
 

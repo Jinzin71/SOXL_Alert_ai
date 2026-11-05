@@ -168,3 +168,13 @@ phase6:                        # docs/phase6_plan.md; fixed before any Phase 6 r
     volrank_low:               # POST-HOC sensitivity baseline, added after seeing 6-2 results: score = 1 - rank
       direction: low
       status: post-hoc
+  oos_sample_rules:            # fixed before the final OOS is opened (user decision 2026-11-05); never changed after
+    overall_min_events: 50     # pooled OOS events; fewer -> criteria 1-3 INSUFFICIENT_SAMPLE
+    full_years: [2024, 2025]   # criterion 4 years (as registered); each needs:
+    full_year_min_events: 20
+    full_year_min_days: 200
+    partial_year: 2026         # descriptive only, NOT part of criterion 4 (as registered)
+    partial_year_min_events: 15
+    partial_year_min_days: 120
+    verdict: "FAIL if any criterion with sufficient sample fails; else INCONCLUSIVE if any criterion lacks sample; else PASS"
+    inconclusive_recommendation: HOLD

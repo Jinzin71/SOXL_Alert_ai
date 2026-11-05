@@ -56,6 +56,23 @@ def development_rows(frame: pd.DataFrame, label_end: pd.Series | None, p: Resear
     return frame.loc[development_mask(frame.index, label_end, p)]
 
 
+def seal_cutoff(cfg: dict, oos_access: str | None = None) -> pd.Timestamp | None:
+    """The date from which raw rows are withheld when data are loaded.
+
+    Default (no ``oos_access``) and while ``research.oos_evaluated`` is false: the final-OOS start,
+    so loaders return development-period rows only and the sealed rows never reach a caller.
+    Only the one-time final evaluation passes the token and gets every row. After that
+    evaluation is recorded (``oos_evaluated: true``) the period is no longer held out.
+    """
+    if oos_access is not None:
+        if oos_access != FINAL_EVALUATION_TOKEN:
+            raise SealedPeriodError("wrong token: the final OOS period stays sealed")
+        return None
+    if cfg["research"].get("oos_evaluated"):
+        return None
+    return pd.Timestamp(str(cfg["research"]["final_oos_start"]))
+
+
 def final_oos_rows(frame: pd.DataFrame, p: ResearchPeriods, token: str) -> pd.DataFrame:
     """The sealed OOS rows. Only the single final evaluation (Phase 5/7) may pass the token."""
     if token != FINAL_EVALUATION_TOKEN:

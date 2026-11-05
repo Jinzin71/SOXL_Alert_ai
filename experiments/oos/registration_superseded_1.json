@@ -24,5 +24,7 @@
    "labels/events.py": "c487ac62bb7cd4c177924a151c5079774b22c316fea163ccc2c1ddb2e0e35bc3"
   }
  },
- "approval_phrase": "APPROVED-OOS-7cf9b63d70ec"
+ "approval_phrase": "APPROVED-OOS-7cf9b63d70ec",
+ "status": "superseded",
+ "superseded_utc": "2026-11-05T00:30:45+00:00"
 }

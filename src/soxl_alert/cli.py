@@ -234,16 +234,16 @@ def main(argv: list[str] | None = None) -> int:
                     PROJECT_ROOT,
                     cfg,
                     Path(args.card).resolve(),
-                    PROJECT_ROOT / "docs" / "oos_protocol.md",
                     git_state(PROJECT_ROOT),
                 )
             )
             return 0
         if args.command == "oos-evaluate":
-            from soxl_alert.features.dataset import build_dataset
             from soxl_alert.final.oos import evaluate
 
-            print(evaluate(PROJECT_ROOT, cfg, build_dataset(cfg), args.approval))
+            # no dataset is built here: the evaluator loads the sealed rows only after its
+            # preflight, hash, approval and committed-lock steps
+            print(evaluate(PROJECT_ROOT, cfg, args.approval))
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store

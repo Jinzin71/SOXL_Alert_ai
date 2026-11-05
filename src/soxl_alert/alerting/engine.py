@@ -122,9 +122,12 @@ def build_inference_features(
     soxl = (
         soxl_override
         if soxl_override is not None
-        else load_source(manifest, f["primary"], root).frame
+        else load_source(manifest, f["primary"], root, cfg=cfg).frame
     )
-    aux = {k: load_source(manifest, sid, root).frame for k, sid in f.get("auxiliary", {}).items()}
+    aux = {
+        k: load_source(manifest, sid, root, cfg=cfg).frame
+        for k, sid in f.get("auxiliary", {}).items()
+    }
     soxl = _truncate(soxl, as_of)
     aux = {k: _truncate(v, as_of) for k, v in aux.items()}
     feats, _, _ = build_features(soxl, aux, cfg["indicators"]["chart"])
