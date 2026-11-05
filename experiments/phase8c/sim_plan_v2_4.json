@@ -1,6 +1,6 @@
 {
  "plan_id": "P8C-SIM-v2.4",
- "status": "DRAFT REVISION r2 (decision record section 12). Freeze 1 fixes plan_core by core_hash_rule; freeze 2 is NOT approved. Not an execution approval. pre_execution_validation must refuse while K11, K12 or K20 is null, the cell list or truth tables are absent, or no execution approval exists.",
+ "status": "FROZEN CORE (freeze 1, 2026-11-05; plan_core_sha256 0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205, record experiments/phase8c/v2_4_freeze1_record.json). Freeze 2 NOT approved; not an execution approval. pre_execution_validation must refuse while K11, K12 or K20 is null, the cell list or truth tables are absent, or no execution approval exists. Any change of plan_core needs a new version.",
  "relation_to_previous_versions": {
   "rule": "v2.4 restates every element it keeps; an element of v2.3 not restated here is retired or mapped as listed in reports/phase8c_sim_v2_4_plan.md section 13 (v2.3 key map). Text of v2.3 and earlier is NOT implicitly in force.",
   "previous_files_kept_unchanged": [

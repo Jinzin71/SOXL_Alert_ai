@@ -1,0 +1,74 @@
+{
+ "record": "P8C-SIM-v2.4 freeze 1 (plan_core)",
+ "date_utc": "2026-11-05",
+ "authority": "delegation by the user on 2026-11-05 (decision record section 12); not an execution approval",
+ "plan_file": "experiments/phase8c/sim_plan_v2_4.json",
+ "base_commit": "13dadf5",
+ "plan_file_sha256_at_base_commit": "36e6b15c6abd1704044b1e7456fa3bb3d77a46129fb0fe84440fdc08ebb4d6b2",
+ "plan_core_sha256": "0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205",
+ "core_hash_rule": {
+  "plan_core": "the JSON object of this file with the top-level keys 'status' and 'freeze_record' removed and confirmation_items K11_compute_cap, K12_cell_list_sha256, K20_cost_safety removed",
+  "serialization": "json.dumps(plan_core, sort_keys=True, ensure_ascii=True, separators=(',', ':')) encoded as UTF-8",
+  "hash": "plan_core_sha256 = SHA-256 of that byte string",
+  "implementation": "experiments/phase8c/generator/plan_check.py",
+  "plan_final": "SHA-256 of the exact bytes of the freeze-2 file (seeds.plan_sha256)"
+ },
+ "deferred_to_freeze_2": [
+  "K11_compute_cap",
+  "K12_cell_list_sha256",
+  "K20_cost_safety"
+ ],
+ "static_checks": {
+  "C1": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C2": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C3": {
+   "result": "PASS",
+   "reason": "",
+   "deferred_to_freeze_2": [
+    "K11_compute_cap",
+    "K12_cell_list_sha256",
+    "K20_cost_safety"
+   ]
+  },
+  "C4": {
+   "result": "PASS",
+   "constraints": {
+    "L1": "PASS",
+    "L2": "PASS",
+    "L3": "PASS",
+    "L4": "PASS",
+    "L5": "PASS",
+    "L6": "PASS",
+    "L7": "PASS",
+    "L8": "PASS",
+    "L9": "PASS",
+    "L10": "PASS",
+    "L11": "PASS",
+    "L12": "DEFERRED (freeze 2: K12 equals generator output)"
+   }
+  },
+  "C5": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C8": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "not_checkable_at_freeze_1": {
+   "C6": "needs generator output",
+   "C7": "needs the cell list (K12)",
+   "C9": "needs the execution approval",
+   "C10": "needs the main code tree",
+   "C11": "needs K11, K20 and pilot costs",
+   "C12-C18": "need generator, pilot, freeze 2 or stage records"
+  }
+ },
+ "note": "the status line was updated after hashing; status and freeze_record are outside plan_core, so the core hash is unchanged (checked)"
+}
