@@ -11,8 +11,9 @@ pytest.importorskip("PIL")
 
 def _sealed() -> bool:
     """The screenshot window (2026-03-20..08-20) lies in the final OOS period; while that period
-    is sealed the loader withholds those rows and this check cannot run (decision pending with the
-    user, see docs/oos_readiness_review.md, round 2)."""
+    is sealed the loader withholds those rows and this check does not run. User decision
+    2026-11-05 (option a): run it only after the final OOS evaluation, as a separate diagnostic that
+    never feeds the OOS verdict, the model or the thresholds."""
     from soxl_alert.config import load_config
     from soxl_alert.research.periods import seal_cutoff
 

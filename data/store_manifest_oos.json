@@ -1,0 +1,2290 @@
+{
+  "source_repository": "github.com/Jinzin71/SOXL_Alert",
+  "source_commit": "5dbaaebb43b6fcf4bb5f07e82a56d87e0163664d 2026-11-04T20:57:41+00:00",
+  "synced_at": "2026-11-05T00:43:38+00:00",
+  "store_dir": "data/raw/soxl_alert_store_oos",
+  "role": "oos",
+  "adjustment": "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new distribution); close_raw is the as-traded close",
+  "upstream_market_status": {
+    "status": "partial",
+    "last_attempt": "2026-11-04T20:55:01.724312+00:00",
+    "last_success": "2026-11-04T20:55:01.724312+00:00",
+    "source": "yahoo",
+    "symbols": [
+      "ACLS",
+      "ADI",
+      "ALAB",
+      "AMAT",
+      "AMD",
+      "ARM",
+      "ASML",
+      "ASX",
+      "AVGO",
+      "AZTA",
+      "CRDO",
+      "CRUS",
+      "ENTG",
+      "INTC",
+      "KLAC",
+      "LRCX",
+      "LSCC",
+      "MCHP",
+      "MKSI",
+      "MPWR",
+      "MRVL",
+      "MTSI",
+      "MU",
+      "NVDA",
+      "NVMI",
+      "NXPI",
+      "OLED",
+      "ON",
+      "ONTO",
+      "QCOM",
+      "QQQ",
+      "QRVO",
+      "RMBS",
+      "SLAB",
+      "SMTC",
+      "SOXL",
+      "SOXX",
+      "SPY",
+      "STM",
+      "SWKS",
+      "SYNA",
+      "TER",
+      "TSM",
+      "TXN",
+      "UMC",
+      "WOLF"
+    ],
+    "missing": [
+      "CCMP",
+      "IPHI",
+      "MXIM",
+      "XLNX"
+    ],
+    "errors": [
+      "no data for CCMP, IPHI, MXIM, XLNX"
+    ]
+  },
+  "files": {
+    "market/ACLS/2009.csv": {
+      "sha256": "a228b2794432e8112664dec887ed7c31c56678febdaae8a5d256b8a12f99c582"
+    },
+    "market/ACLS/2010.csv": {
+      "sha256": "96f90b352a68a477ab1fbc336238cc46ec5e29111be3a0acdc471800c9567332"
+    },
+    "market/ACLS/2011.csv": {
+      "sha256": "c135e93d26fdc7ceb94ee5a59175334ef88b7eaf788b6c871185cb956dcb32d7"
+    },
+    "market/ACLS/2012.csv": {
+      "sha256": "3f1adfdf24abd71ef565a34ddc0ba4d1a926a1c92fcd1c7a4aa0823b788c0359"
+    },
+    "market/ACLS/2013.csv": {
+      "sha256": "4357f40268d6ba0d1670cc6bee3acbb7b3868faa029ef5647db3ce4fab64d3c2"
+    },
+    "market/ACLS/2014.csv": {
+      "sha256": "c8aeb504c282380cac4a2c280a3ecc02d779b696801ba7cf09175ea37de39948"
+    },
+    "market/ACLS/2015.csv": {
+      "sha256": "41f79be09029092d98ade1bb38abf7e59e173caaee46610355b4fcb644ec0154"
+    },
+    "market/ACLS/2016.csv": {
+      "sha256": "3e31b02e9cc57ae95f51b7bf00fac7ecb875da2fdd1a697634d36d0c32b9b145"
+    },
+    "market/ACLS/2017.csv": {
+      "sha256": "84299af0e7f4db3bc6d90f6921c55f9553cd32cdd428b79ea130a1e2be0fd8cb"
+    },
+    "market/ACLS/2018.csv": {
+      "sha256": "1f7924f2976b2d9da61654ffef282f4ce12d958098e14cb82d46ecdbfbd28483"
+    },
+    "market/ACLS/2019.csv": {
+      "sha256": "0f5e28c6e5f69195e0cfb346b47c1212270d2a2067a903260cf3472f13e6b14f"
+    },
+    "market/ACLS/2020.csv": {
+      "sha256": "84af4d67c8a146354a344734cb35229a7e56dc4ae42905685e7924a81bdf5848"
+    },
+    "market/ACLS/2021.csv": {
+      "sha256": "5d3150ee399294350a86760a1e37e708a3e4a001eba249ff6b4eee615f484c1b"
+    },
+    "market/ACLS/2022.csv": {
+      "sha256": "bab6c9258c2af86a6a48650a5608865369ab4096027bb458fbfd25acb1d3ad3a"
+    },
+    "market/ACLS/2023.csv": {
+      "sha256": "d2177745073a762e8f087c62265a43537620bfd598a284191fbb6184f8576cf7"
+    },
+    "market/ACLS/2024.csv": {
+      "sha256": "fc2c6683be2c6c427bd78ec23888c00ba1c5edd73ac04293051da14b105a78fd"
+    },
+    "market/ACLS/2025.csv": {
+      "sha256": "f96d350acd9d911e8b2b793d7b4ad76375045763d67a0d65d2bd207c05ca7e26"
+    },
+    "market/ACLS/2026.csv": {
+      "sha256": "d010172f6e4dbf1ff4db7c3ddd244fab28138fdb082536bd48c42c63249beb71"
+    },
+    "market/ADI/2009.csv": {
+      "sha256": "6ada927db5350119f05fc7a24f852999d3deced359e76c85f1a27aadb5c9e65e"
+    },
+    "market/ADI/2010.csv": {
+      "sha256": "58e362609aa05e30109a1dea839bf2e46bc1e19231edbf81c6bae0b4a6200fce"
+    },
+    "market/ADI/2011.csv": {
+      "sha256": "32d85209bf38decee33b7bce798b0b75e871fdb89a026a68c90a388c973de643"
+    },
+    "market/ADI/2012.csv": {
+      "sha256": "21be30f854dfc152bd7f63286fbbba4cb917574c605a67bfed8e63c878839d0a"
+    },
+    "market/ADI/2013.csv": {
+      "sha256": "da5db8b49cc8bf4f0c7b491a5ff486711aa6718ea06c8906919fe284ca37b2db"
+    },
+    "market/ADI/2014.csv": {
+      "sha256": "b4c8838c80b92edf18c526a47d9653bc3937fa7bd2ea958f883dd5f6898fa392"
+    },
+    "market/ADI/2015.csv": {
+      "sha256": "f655363c035381e1b28fa2a1d47f63fad4a92613771e7626a0653b7ddf3c542c"
+    },
+    "market/ADI/2016.csv": {
+      "sha256": "ae098c8c1b1b36c4a99ef4533e8087eb2fc8be6c00487af255cac4c4ea1e8144"
+    },
+    "market/ADI/2017.csv": {
+      "sha256": "71ffca55693b6ed0421e8fcb045be6dfcfb42375ab57393bc24b1a35bc7efca6"
+    },
+    "market/ADI/2018.csv": {
+      "sha256": "9e09dfd3640571e8428fb20ba31058a06bddcd9c83efa39ba822617439872ce5"
+    },
+    "market/ADI/2019.csv": {
+      "sha256": "a0a22d4ad1878612ceec522d13d626835a5fc81122f228f09d9e373d9fd49ebf"
+    },
+    "market/ADI/2020.csv": {
+      "sha256": "75287ec10baeb2992b87b2c0457e07769416e664ad7144e77e25d6dc2a7b1447"
+    },
+    "market/ADI/2021.csv": {
+      "sha256": "8260bf7174fa4a54bde23fc7dce7f3d917b3378ea3012d3f2807d2aa83e7eb34"
+    },
+    "market/ADI/2022.csv": {
+      "sha256": "2ed67740307f1ddfa617db80d24f50373f7a265b8ee3111b299d49b45de056e1"
+    },
+    "market/ADI/2023.csv": {
+      "sha256": "b0a3b5aa9fa6cccfa6ec50173485c2539d6ea0a78d4e8c5419bf1b236b737d62"
+    },
+    "market/ADI/2024.csv": {
+      "sha256": "bf63c7c5161c3730d250977d2b5182fbc172aaea4781b412e5f794c2c3bcf837"
+    },
+    "market/ADI/2025.csv": {
+      "sha256": "a42d2bf54b041642f1ccbb0113c8f5ca2e0d65b0bfbf33851f2bcd591ecded99"
+    },
+    "market/ADI/2026.csv": {
+      "sha256": "d910a23692332f86bb485ffed083058aa12d00af8e6d017feb990c073bbbf233"
+    },
+    "market/ALAB/2024.csv": {
+      "sha256": "6b2178a132af456515011d226ca14c25cf38bc2fe366e693208db3d98a38a082"
+    },
+    "market/ALAB/2025.csv": {
+      "sha256": "562aae934a1728a3dd2b3cb931d025e7f256368943c81b980f70ede34f59e74b"
+    },
+    "market/ALAB/2026.csv": {
+      "sha256": "fa0bd54899824f666046490c3c923ad4979711dd93126806b37b87f0c80e0bfd"
+    },
+    "market/AMAT/2009.csv": {
+      "sha256": "2fce267c727d883a9ec9359c57d1ace635f4372212905f53f5435a6a72648281"
+    },
+    "market/AMAT/2010.csv": {
+      "sha256": "7a3f2d5410dd6d1bbcb53c0b808f82a3f88f7d52212336163c76df1ab0c64dba"
+    },
+    "market/AMAT/2011.csv": {
+      "sha256": "5ce2836e811676f1d715ac53d208ebd709a338c59bb67553336cd71394367e29"
+    },
+    "market/AMAT/2012.csv": {
+      "sha256": "06f28e685a91650562b60519a643e0a98030e88d686535c586c48f1d9bc79030"
+    },
+    "market/AMAT/2013.csv": {
+      "sha256": "2eb7e2e468bb06ce3b8ec333a5e3f6982b5eba35a123e30ed977fa63f0bda81b"
+    },
+    "market/AMAT/2014.csv": {
+      "sha256": "9be97ef623c7d0556eeac6a426e001b8dbf2646cb06b1f3a48b30b14caf9f4f8"
+    },
+    "market/AMAT/2015.csv": {
+      "sha256": "26f8de8ac544c8b07410811752516804773f05ba03406af415bfbb0fd5a581c7"
+    },
+    "market/AMAT/2016.csv": {
+      "sha256": "186739adcaf22cc5f47b91e3bdd84f5255841722c3caf71fe3823a70e7a9d745"
+    },
+    "market/AMAT/2017.csv": {
+      "sha256": "e56fa75f83794021647d74d99a4552e0195e4e2cb37880cbc23643be4a1e9a0b"
+    },
+    "market/AMAT/2018.csv": {
+      "sha256": "47a5bc67fc9eafb5ec890b0e767c9a53bda95e0c04349a401dc083e85b0abe81"
+    },
+    "market/AMAT/2019.csv": {
+      "sha256": "a35ec6d84390a94b93f0ff35e07883207c9cb3308c52679a3749da98a05cd062"
+    },
+    "market/AMAT/2020.csv": {
+      "sha256": "077f7bb7c40df1d225c12bee5aae3df223d1d0bc5049d987ea8737917f1affa6"
+    },
+    "market/AMAT/2021.csv": {
+      "sha256": "2c6fe3fedc1cb6fd9d72434bc2bfd9077d4ac4f2f64ee7461f4ae1ba9ec89ec8"
+    },
+    "market/AMAT/2022.csv": {
+      "sha256": "dd8dd110a9d8bd054af080b02ee2e4617f97843f56792976549688df09de4cd3"
+    },
+    "market/AMAT/2023.csv": {
+      "sha256": "4913a8ab6688b2b516d2b430968ee7b39506d4d4829429386ca155252c2ed758"
+    },
+    "market/AMAT/2024.csv": {
+      "sha256": "4bd13c06ef4cd5569ee769515eea4df56363a8d8803b090f8ccf18108fb49d3e"
+    },
+    "market/AMAT/2025.csv": {
+      "sha256": "987832938de59f40a5e7dcc29d86be35cfa5c685fab89fcb3022d0b043734e09"
+    },
+    "market/AMAT/2026.csv": {
+      "sha256": "87776ab39e1c709bb3ca6b88dd51aed35a34b8c6d0dceb8d3e27f46437a7bcec"
+    },
+    "market/AMD/2009.csv": {
+      "sha256": "d978c757fa000ab94fcbb8646b94bc91d64e23d2a2822871e4b3d4e6ce6b55eb"
+    },
+    "market/AMD/2010.csv": {
+      "sha256": "4b89afacc61540653716824e8805c9a788f70316cd6c2232448bbdd44203082d"
+    },
+    "market/AMD/2011.csv": {
+      "sha256": "7d09fa5cbfa0ed970264a06278dc1c13c639aa380a925b6b74da2555942e5eeb"
+    },
+    "market/AMD/2012.csv": {
+      "sha256": "5610d7431f50cb6ab61e6c4b737a496a66967936a2922ca54bb5123318a7c7d3"
+    },
+    "market/AMD/2013.csv": {
+      "sha256": "dbc9644c94d871bb8dd45001b4aa762736d4779550fcc7b4d6d74c2b80047ec4"
+    },
+    "market/AMD/2014.csv": {
+      "sha256": "ffbecc4b016957b2043e243fbc7d8d4557dc02733e7cbe0f5a5009fa03f2ac4b"
+    },
+    "market/AMD/2015.csv": {
+      "sha256": "464213e6a5e302b550ce4cdc66f5652a2d881430c619dc78690a3f4bbe6e08e2"
+    },
+    "market/AMD/2016.csv": {
+      "sha256": "f5ec9ebf2f58aec5a9a3170f2497b5f19d9e727e5388f87da742bfbca18f777c"
+    },
+    "market/AMD/2017.csv": {
+      "sha256": "bdabd0185eac9afe6afefbeb3f0680889737a445006a7b1b2d0bd86f3b6dda71"
+    },
+    "market/AMD/2018.csv": {
+      "sha256": "acf0b6a74de645dc86869e85c916482b01390f6b4dd2aca74a4607ba2d09d0f7"
+    },
+    "market/AMD/2019.csv": {
+      "sha256": "4b7bd241514922850f44a6344421cd30d795f3b59aeb219df872bb64ed66bcb8"
+    },
+    "market/AMD/2020.csv": {
+      "sha256": "b9c412892f0f90763c2cda0bb136816e79bb4790d345b36dee27907f0c0794b4"
+    },
+    "market/AMD/2021.csv": {
+      "sha256": "91a9cd2766a160ce804bf652cf5077d638d5cc5de217c881bd993752cc617006"
+    },
+    "market/AMD/2022.csv": {
+      "sha256": "f92f416d147e6925e33ac5ffdf9a7c5d25a2f642d6d5c35099e557e9038b29f3"
+    },
+    "market/AMD/2023.csv": {
+      "sha256": "3c5582f953b97efb90585202e7afda8f2eae6be9bd92bca927018394627e85a4"
+    },
+    "market/AMD/2024.csv": {
+      "sha256": "b2968ad0e9745951d254412b2d98a65ad9e2547c796f4d2b8707e5bfee8e7507"
+    },
+    "market/AMD/2025.csv": {
+      "sha256": "75e399ce1cdd298b41f210654cd5d9c22da101de3a8c626985c2f75487e67d42"
+    },
+    "market/AMD/2026.csv": {
+      "sha256": "92716f37ba34525274d324da12ffe743670c014040a08cbc42462574510e8bbf"
+    },
+    "market/ARM/2023.csv": {
+      "sha256": "93f1f116f36c461606085cdf26c370af04c2ef95c8a0d5d80f008d23c270505e"
+    },
+    "market/ARM/2024.csv": {
+      "sha256": "93da90bd370665a646cae56ce1d3565473ae925aa9f48f7b0f1221c609c34b44"
+    },
+    "market/ARM/2025.csv": {
+      "sha256": "6d51f380d6c68c1f1fd1829dbc56ce788cb6cb7fd256efb2c8a736b67281aaa6"
+    },
+    "market/ARM/2026.csv": {
+      "sha256": "bca3cdae28e8e14eb50fc97000db7ef9f8560ffc7062d347e9db3f2d79eed6f6"
+    },
+    "market/ASML/2009.csv": {
+      "sha256": "3e54177e3abcd91ed67394d5d674aa132c427b10379bbaa0569d242fde02e23f"
+    },
+    "market/ASML/2010.csv": {
+      "sha256": "858569aeb87e46348feb0317c42ec5783284b6ca4d9a8386bdd0306927ebeb4d"
+    },
+    "market/ASML/2011.csv": {
+      "sha256": "04131117c376fb5761fd255babf09fd97084dfb4a9d05f82e9480b7b2de10d79"
+    },
+    "market/ASML/2012.csv": {
+      "sha256": "42c049c3ccdedba3f75d7a6543605b3032d5520f63079fb15f74f7de6ad64715"
+    },
+    "market/ASML/2013.csv": {
+      "sha256": "46a301a307c541376f18804bbff5c4329e964df97ee597d36cdd15ffb4eeea11"
+    },
+    "market/ASML/2014.csv": {
+      "sha256": "005b9a78cf52738ddee5a9372dae22da11e0a96b2f290876bba28b73c7255684"
+    },
+    "market/ASML/2015.csv": {
+      "sha256": "50f69b789bc765e5e5ace681f4ca8d64007d2a509947fe6f5f8f9fd1c7f8926d"
+    },
+    "market/ASML/2016.csv": {
+      "sha256": "c231f5953bac9aae598d3eedfc870e2f7df9378079aba044daf1b66b5265b059"
+    },
+    "market/ASML/2017.csv": {
+      "sha256": "8cafc2921361be814067055a1845686679e446902f1e79efa3b05779b8a5f038"
+    },
+    "market/ASML/2018.csv": {
+      "sha256": "6173b0019336c796ed99b6d146c1d7eaa01f7dcbd920e8e75fd0aa426fdd6d88"
+    },
+    "market/ASML/2019.csv": {
+      "sha256": "cbae09a3bfd1ceda9893b176546c6250b1149bda949a52e9330d64440bd3171d"
+    },
+    "market/ASML/2020.csv": {
+      "sha256": "21d41059632be34b509aee59e393ecca55ed716bb0260f4a9b914858047c06a8"
+    },
+    "market/ASML/2021.csv": {
+      "sha256": "2affca1c2a83601ddfac5da878fb0be2b697abf0f75d1ffdcd32d06f5421ea11"
+    },
+    "market/ASML/2022.csv": {
+      "sha256": "e8b5c1ade614ba7714e6d058d44345ab1d327845e279d2f2d2727876ed6257d4"
+    },
+    "market/ASML/2023.csv": {
+      "sha256": "11bf80700757c7223d60e16057f3207fc016eb8c6a10942b293445bac61155bc"
+    },
+    "market/ASML/2024.csv": {
+      "sha256": "d65225674bae5aac620da91612b28fa6da5e9657e0af298c496ff8e69cbf4f69"
+    },
+    "market/ASML/2025.csv": {
+      "sha256": "596889eedc57add83eff21ebb9d83415e0f6abf2b70a073d666f33a257936bdf"
+    },
+    "market/ASML/2026.csv": {
+      "sha256": "a6fd34b3731bd389d532ec9f86253dd0d9a7e47e2e483405bc3c833c513054d8"
+    },
+    "market/ASX/2009.csv": {
+      "sha256": "987c07af43da0482771d9564537c968dc94938f4a325642527205be8e5cd9a60"
+    },
+    "market/ASX/2010.csv": {
+      "sha256": "0d67ed8c0f1c57d8373657aa8a8c7390446cacf4adc5af7249a590e2b176aebb"
+    },
+    "market/ASX/2011.csv": {
+      "sha256": "4ee47426d567d136f3e442b821787fe184e95bcdba948e2387b41d8f00e5447d"
+    },
+    "market/ASX/2012.csv": {
+      "sha256": "05b5b02d00ea925cc2a8a065267f9d20a66f46d3952b5aa6751d5b52f20d0167"
+    },
+    "market/ASX/2013.csv": {
+      "sha256": "dfdbe830cc2a82213382bf5ebba0cb2fcc25e0527e64b6b0723290ce17ce1ecd"
+    },
+    "market/ASX/2014.csv": {
+      "sha256": "f4adab3d07a19c703b0aeb1ce58f6627cccc2c2cb81ead1f4698d54ee1ef4fcd"
+    },
+    "market/ASX/2015.csv": {
+      "sha256": "afcfb110da1f811ad365e52a5d9f7837537a6768445cf90a726e2f51b6d12767"
+    },
+    "market/ASX/2016.csv": {
+      "sha256": "8cfb44bcc82d5b0cb30c97c8b137bb3019978777e2ce61a77fa8da0c55698429"
+    },
+    "market/ASX/2017.csv": {
+      "sha256": "14c869060de51815aef088c49f247785e77da813c8c694f34212bb5d4c1108e7"
+    },
+    "market/ASX/2018.csv": {
+      "sha256": "4e94abd2d1ee4f111422de56e915446502aeb2729f98af5ee761454117253158"
+    },
+    "market/ASX/2019.csv": {
+      "sha256": "434901cb17e13c7c9c4fc5e3b5945fc1788039c965712b2eae695fe9d025f5b2"
+    },
+    "market/ASX/2020.csv": {
+      "sha256": "2940d7316d6cc7361af3734f3dbf015180637db845b6aa397ba518efd1292a68"
+    },
+    "market/ASX/2021.csv": {
+      "sha256": "9bf512cd54e9cb2967c81e6102b782897bc500cb0ca451f37931a9fa2ca6ce3b"
+    },
+    "market/ASX/2022.csv": {
+      "sha256": "e6da59a99749a6420c658370a6d5d5ab43a37342896dd40605ae26c83c62dab8"
+    },
+    "market/ASX/2023.csv": {
+      "sha256": "760fe71620556effd9e4846ba3a115f647f2e5b9079d856ea5d885a8ff2c65ff"
+    },
+    "market/ASX/2024.csv": {
+      "sha256": "17ffd18bcbb1a30149de7d08a0b3dcf6b1cc4b5b36b1e6ce0b51596e8b8bc1d7"
+    },
+    "market/ASX/2025.csv": {
+      "sha256": "c0902b76937fb277db866593b435b9f45e9b7d90d55bd85a31da74dc7cb4c4b8"
+    },
+    "market/ASX/2026.csv": {
+      "sha256": "5e05bedb3f722f7c8bd3bd4b224893fc78b0280ac58720257ea817245475afca"
+    },
+    "market/AVGO/2009.csv": {
+      "sha256": "7b6db38d28564d127ecc2d8b57bf8c4382c349b28a489f4ea03a4caf6afd290a"
+    },
+    "market/AVGO/2010.csv": {
+      "sha256": "92973f6e15f348a7207746fc85202790e80c37f454da1a178d31eafbec8ec532"
+    },
+    "market/AVGO/2011.csv": {
+      "sha256": "6a2e67aeb54c83c9a41c2c69710c843be747ad966345bc583df8bad5b0b00c23"
+    },
+    "market/AVGO/2012.csv": {
+      "sha256": "b877a8c102a17e2fb93794bd23881c8faa7f7f3fad504efbe617325e87bff8a9"
+    },
+    "market/AVGO/2013.csv": {
+      "sha256": "2a46c6625da76c014f7a5054079598b15006c63ed76ea1e5268f107f15440eb8"
+    },
+    "market/AVGO/2014.csv": {
+      "sha256": "a44d8fb4807d54f2324f617f85a118a0feacbe906e8174aae2ce9aa4dbf82fbe"
+    },
+    "market/AVGO/2015.csv": {
+      "sha256": "92b307380130a49553b8f67ced2766d694d182640db8db2d7e815c87fa8a4cd3"
+    },
+    "market/AVGO/2016.csv": {
+      "sha256": "a33fd33bce8a9e19286ccd08edbe5236cf12d5fe225fbefe2a8639e8d69ce4af"
+    },
+    "market/AVGO/2017.csv": {
+      "sha256": "ad441c060254be9c3abd3e55cb221c055890e1fc9f7040c43245c23ccc8c980e"
+    },
+    "market/AVGO/2018.csv": {
+      "sha256": "0e3c93b5330d7d8cf770c717761d2b512ded32412012adf01023e8c07e0ce2b2"
+    },
+    "market/AVGO/2019.csv": {
+      "sha256": "806e8bcd8410d493ad0f46c44462122cb5636f9eef4dcf6f8a95dadbf21fb64d"
+    },
+    "market/AVGO/2020.csv": {
+      "sha256": "1fb974938047c082442d5e8045b13fba29e25fbb3a73f32f1589c40b54b1e2f8"
+    },
+    "market/AVGO/2021.csv": {
+      "sha256": "dffd7a2fbff6ffa869de0fb186ef99ee84dcd1acf81e2d0694d2196c840b1f74"
+    },
+    "market/AVGO/2022.csv": {
+      "sha256": "ab8d881828055389709554cf0406984ca5dcb4582b87974969eb904fd9f99cb3"
+    },
+    "market/AVGO/2023.csv": {
+      "sha256": "4add093d9292359dad04cf22390f4c1c908004962020ad756512135656cf32bf"
+    },
+    "market/AVGO/2024.csv": {
+      "sha256": "ff6ceab58e9b91662137afdd6524b620f076dc7ff225e8e5a64b393be88e3c45"
+    },
+    "market/AVGO/2025.csv": {
+      "sha256": "04c4188ccc5365b1d5136145034f01dd291b7ff492ca9a397a5ff339b98b3ea6"
+    },
+    "market/AVGO/2026.csv": {
+      "sha256": "945c1bcf192e87ec410ba0d8c72d525b438f68c210ea060f193dce0a548cdffd"
+    },
+    "market/AZTA/2009.csv": {
+      "sha256": "d26629ed10becd793975912ea06d4268279a7304fca9a8dbd5b1e5d392564853"
+    },
+    "market/AZTA/2010.csv": {
+      "sha256": "54e77b5c10ef13fe1eb261809de71f091620035d8c1f10f5fba75e8ffe6bc149"
+    },
+    "market/AZTA/2011.csv": {
+      "sha256": "7a5eabf132e825a2ed8a7e5dcb297afe8eef19c694c2c8a3a98b20f42f96d544"
+    },
+    "market/AZTA/2012.csv": {
+      "sha256": "73197ab1e11ec449443d011c8fcbcb910b50170063af5d0674587d92b83281d4"
+    },
+    "market/AZTA/2013.csv": {
+      "sha256": "728823aa03413ca8118b07ee644b417f9dae345905664c910bb69208655856bb"
+    },
+    "market/AZTA/2014.csv": {
+      "sha256": "952468593ca90098adcf2bc3c22fd20a1d924cd2a8f5bc023b42a8b241ff9f8a"
+    },
+    "market/AZTA/2015.csv": {
+      "sha256": "48960230c0cf90fb76b1e517de3994fbb31b275c8e11136647344d576c84727a"
+    },
+    "market/AZTA/2016.csv": {
+      "sha256": "e89a0a846d939c10c653ee6a0aea639d1b9484cfe1dc28882ffe7fd7eb6cee18"
+    },
+    "market/AZTA/2017.csv": {
+      "sha256": "8715c37d2bb76771d27e7c288cbd10f64695c03f2896b04fcb7f7c25ad79606d"
+    },
+    "market/AZTA/2018.csv": {
+      "sha256": "d35f737410c0c35079d752d22f67a3dc9dc150818152d39756435850723749f7"
+    },
+    "market/AZTA/2019.csv": {
+      "sha256": "e1368fc7a5d266b562782889f7886842eae2db700b5aa5143bf9be56f2b6e0a3"
+    },
+    "market/AZTA/2020.csv": {
+      "sha256": "8b20d2cb95b525968f1dababcd5b5b3db3b0af31bc316dcedc9cf7065cc0429a"
+    },
+    "market/AZTA/2021.csv": {
+      "sha256": "7ccee76c4d3d2cf1787b7f7f165f9845436c876722efbd8af6bf35c7ad010eec"
+    },
+    "market/AZTA/2022.csv": {
+      "sha256": "5cac159e5c03025b665931a2ed5e65bf79e09d054b95fb2579cc8ecc1a583ba0"
+    },
+    "market/AZTA/2023.csv": {
+      "sha256": "22cdba1df5656a01cfe70b6d091aeddddca2324b4d6ea3a9411a0afb85eff095"
+    },
+    "market/AZTA/2024.csv": {
+      "sha256": "31e312b511762e965390269bf2cf165a69d2184ef924f5220f38ffba64d44165"
+    },
+    "market/AZTA/2025.csv": {
+      "sha256": "4157b50c853572398040c1022fd95fdb225fa8e5a7136b892b9415eda656b552"
+    },
+    "market/AZTA/2026.csv": {
+      "sha256": "522dd01c69f0e36e845a7fcc3596b7d204a9a98a9980bc586b8cdf2b80546d4e"
+    },
+    "market/CRDO/2022.csv": {
+      "sha256": "ecb5e4c707adae044bdb58bfcf4fb03a49fc63a1e58e6e4cde6d5d941ad8db18"
+    },
+    "market/CRDO/2023.csv": {
+      "sha256": "e5ee1d2753143dc134e1e4f84b23154c17e9249c35826aac185703e4d46ac0b9"
+    },
+    "market/CRDO/2024.csv": {
+      "sha256": "b57ca4c58a88b305abd243702c0a5126b2230596a3a66796f20ba44ab80ce4a6"
+    },
+    "market/CRDO/2025.csv": {
+      "sha256": "5b98ab482c382f0e9f5b947ea3ab7056e5034884cb70dc005d6a3198d9e86e75"
+    },
+    "market/CRDO/2026.csv": {
+      "sha256": "367583cd32b07a5fe6bee283c70859ec7b427fb52b5d125e537e1b7ec9ca7408"
+    },
+    "market/CRUS/2009.csv": {
+      "sha256": "8c7e88868d1c875bc2eecae52ee593a80f2457ee208b573a3f7577aca8c4ffcc"
+    },
+    "market/CRUS/2010.csv": {
+      "sha256": "224e40fdee0e773ae01863b2527facbd00f49a00a981779969255015533390fd"
+    },
+    "market/CRUS/2011.csv": {
+      "sha256": "cee641e25caca56a70198aa2b95e035ebdad17aa2becd12067baceb4b8b2913f"
+    },
+    "market/CRUS/2012.csv": {
+      "sha256": "44ee83fa08c3634d4e26e75a7eace170da64f8002e44f48d0ee7440af4739bf9"
+    },
+    "market/CRUS/2013.csv": {
+      "sha256": "1ed9774423ca6f5681f81d0fdc1f0b6c3766cd46a312d25ba4c4512c2b51d1ba"
+    },
+    "market/CRUS/2014.csv": {
+      "sha256": "c4d0947abaa16f28b6ef176f1923de622f75b8753359c6943bc15fd8e7b5ee98"
+    },
+    "market/CRUS/2015.csv": {
+      "sha256": "9e274285fd66283628cc1e181f54a0c4320e9a38929e6e752db220234752b349"
+    },
+    "market/CRUS/2016.csv": {
+      "sha256": "e48a319a4b7360e8c743415eff6d43ac82245374addfe5a10e7dfa399d841f22"
+    },
+    "market/CRUS/2017.csv": {
+      "sha256": "e33e55ba0167ea5fc770ff75d6b33f4ba70b8437e7dfcb54e728e4e5739b4540"
+    },
+    "market/CRUS/2018.csv": {
+      "sha256": "893417a1312a6505af070742d59eab4d78298853d575d745f69e259264668a0d"
+    },
+    "market/CRUS/2019.csv": {
+      "sha256": "0a5bed81c24fe4a5065032fd2db88ffd815681d10fac9f0387b02466c05f48ff"
+    },
+    "market/CRUS/2020.csv": {
+      "sha256": "7d88f593c7c97dcd79ee9753b5906c7eefc971ce6469d131c8d1bd374f85da28"
+    },
+    "market/CRUS/2021.csv": {
+      "sha256": "8b6fe2b0c0721d4a00eca875174c16830557cbbc0d632464ae0f0f1846f7e7f9"
+    },
+    "market/CRUS/2022.csv": {
+      "sha256": "076cbbb422cb87cf2b8f1d50c1e957901ba6717abb23e529d42b4f81a23c5867"
+    },
+    "market/CRUS/2023.csv": {
+      "sha256": "477b4a2b57a23eac45cd4deb61c2078bb39976f10bec501cf97a016aea98e5de"
+    },
+    "market/CRUS/2024.csv": {
+      "sha256": "bddd7d8d23fb5dcc65afac758e5150024d555cf12c9005dd3010dd0e50bac266"
+    },
+    "market/CRUS/2025.csv": {
+      "sha256": "cd4e8c0ed9cd73ca5399c1d16173756db5b365b1f30fc0ec78763ef1dc2b9bf4"
+    },
+    "market/CRUS/2026.csv": {
+      "sha256": "830acbe613ca1280ba9256d820854bf29a0c7625222ba03baf078933d7395820"
+    },
+    "market/ENTG/2009.csv": {
+      "sha256": "ff700f83f3077adf1e265d1a49b7036c51105c683466670d8a05042b51ad9d29"
+    },
+    "market/ENTG/2010.csv": {
+      "sha256": "80ed503a7fedc40d80311372532373990c0012fc297820b4cebf84997a64d70d"
+    },
+    "market/ENTG/2011.csv": {
+      "sha256": "b441d9e1a45010b746e8ae06919b3036c4f59239edf03ba3b55199f22840a8e7"
+    },
+    "market/ENTG/2012.csv": {
+      "sha256": "31f3d18e5a014001f2dfe292b57cac8613390c4cbae5bcd5e321b2a6aee9e588"
+    },
+    "market/ENTG/2013.csv": {
+      "sha256": "d09bde8f7750766b6424901df126b9486908ad16b0df18537fe4aa0f18f16ca4"
+    },
+    "market/ENTG/2014.csv": {
+      "sha256": "5cbb108983dc7d0ffb5f9d2d9f8727a40dee107e80a4fe6b9eac852f0d419440"
+    },
+    "market/ENTG/2015.csv": {
+      "sha256": "9cf390431452f96e63d5493cf22a096f5cc8542f23f0a884ba65510cccf86d0f"
+    },
+    "market/ENTG/2016.csv": {
+      "sha256": "7f63ecd2ae269bdb79ecbd5701b96c8500195d4d232ea2e85e024ff520757859"
+    },
+    "market/ENTG/2017.csv": {
+      "sha256": "c523882cce0e21691ee15f126ea346438582097fc687a161328860eff021589a"
+    },
+    "market/ENTG/2018.csv": {
+      "sha256": "a97f6a437d4fc6ade3aa77de397ad37090e65dc76e0e716fdd970891d61ee034"
+    },
+    "market/ENTG/2019.csv": {
+      "sha256": "053853952c7a397e1dbe5d2838d4bef21ac11da54062fbd8486c727ef3ef89f2"
+    },
+    "market/ENTG/2020.csv": {
+      "sha256": "ef4c16b440f5e4078dd268edd5d77170f9126cfd77a4463d241c29700eb0f53b"
+    },
+    "market/ENTG/2021.csv": {
+      "sha256": "fa148fe7145d0163b815c6b6a315c186c53a2603bfe14a201fb95c6b815d7c7a"
+    },
+    "market/ENTG/2022.csv": {
+      "sha256": "60155c1c74751fc2744e7c5e9d6586d244170463afbe3b675e2310a4579b9f1c"
+    },
+    "market/ENTG/2023.csv": {
+      "sha256": "6c523abf970c1c96b5d839c1d30038a6f4fb0593f1f51e3f5a2420ffaaf4ca57"
+    },
+    "market/ENTG/2024.csv": {
+      "sha256": "4b207d2d82035c448c0b8230df5631c03061fa68412b423534544782a387fc0f"
+    },
+    "market/ENTG/2025.csv": {
+      "sha256": "66fd7e1270c7d1b7e42b72043b5fffdda4ca7746d0a4d9430df73b23fb9961ee"
+    },
+    "market/ENTG/2026.csv": {
+      "sha256": "b5faabcc8b048337daa5976c322c1b527e07a460259ec874f96d896ef4754c23"
+    },
+    "market/INTC/2009.csv": {
+      "sha256": "acc02f35f6cc1e73bc98eaea4fbb7ffde30646ef24802134b6b103692f914ee0"
+    },
+    "market/INTC/2010.csv": {
+      "sha256": "e24c899affe6930cf0fe0ba29e99fcd9de9e4df475d20a64b88fd7830eff2de8"
+    },
+    "market/INTC/2011.csv": {
+      "sha256": "69f67b4ac7168517ef6ef8e5c572601091d7e21ff054a37aae78f12d1cc71e22"
+    },
+    "market/INTC/2012.csv": {
+      "sha256": "52e413d31c9a47b0f50fb8f197ddc069e0967d1a3ad2df4d2f3742b96214adf3"
+    },
+    "market/INTC/2013.csv": {
+      "sha256": "80229715b9c1f0c5a711ff03418a7d1671598dca08ad4cf0616725ca03f30fe2"
+    },
+    "market/INTC/2014.csv": {
+      "sha256": "24c43258026dea7405469f93f62d13a0e95bbd42f281a992744b1fb560a42a97"
+    },
+    "market/INTC/2015.csv": {
+      "sha256": "c53a817cf680b513c2ace29bea44f89b917077132c0715826d17abedfe85cc9e"
+    },
+    "market/INTC/2016.csv": {
+      "sha256": "8ba0006f0456be1b3450e1a2c674333bf02667f7f0b1ddc2ecdeef5b57120821"
+    },
+    "market/INTC/2017.csv": {
+      "sha256": "40d36de46c4e25a51a5e038c8af261328561aa2e915ebdd0d82f8615a982c60a"
+    },
+    "market/INTC/2018.csv": {
+      "sha256": "023db735482dcab2e5efd5d4b2b2c0a42a069afa3d6c9c51450294f4148611c8"
+    },
+    "market/INTC/2019.csv": {
+      "sha256": "681cf85c9c1859ba08410db6ba5af2e923b6e28c0e7866b98f3834a2272b5b33"
+    },
+    "market/INTC/2020.csv": {
+      "sha256": "a97092406e6e5433203e641711d639bbc9e6197ec9638560d62f8a7617fe0712"
+    },
+    "market/INTC/2021.csv": {
+      "sha256": "33508c1b88a87ffcd1e026a7aa4fd0c62e99136c851afea8cfd4d3736cf4f0f2"
+    },
+    "market/INTC/2022.csv": {
+      "sha256": "29c70e93ef166e1d30d929dc7bb5f9aa15d3bb0d3d648960edaf0394d38fc460"
+    },
+    "market/INTC/2023.csv": {
+      "sha256": "b60b57f45601e31d414875daf3554fcc20a51fe61f7d0377ce914e7cca80825f"
+    },
+    "market/INTC/2024.csv": {
+      "sha256": "18201f880eb63d43355ca8488f2f90d371816f35703e4e6caaa3fa583d1136e7"
+    },
+    "market/INTC/2025.csv": {
+      "sha256": "138c72a15b2f40d211ac279f3b2356c3e547a6f0e20dde7e04f7a039eea3be4c"
+    },
+    "market/INTC/2026.csv": {
+      "sha256": "a2faada462a95bac06e0268d845980d4e3297fab98fc9b5f6d4405c65bcd72ec"
+    },
+    "market/KLAC/2009.csv": {
+      "sha256": "556d44e7684f1bbbaadfd986fd91e8c69552d81c08dc5378336fc492906cbfe2"
+    },
+    "market/KLAC/2010.csv": {
+      "sha256": "982d9551bd2b8a5cc9da203f0ba5c54c5634f3cac5cb4cb625837ccf07721548"
+    },
+    "market/KLAC/2011.csv": {
+      "sha256": "b904a29c80c67f26b4be131fdf00e8cf3284bebe26bdf944b9e84c4daaa59f5e"
+    },
+    "market/KLAC/2012.csv": {
+      "sha256": "451e6c8e8d3c47c8e72513a4ee367bb802e2b55a4a9447e3db439cdc35ca928f"
+    },
+    "market/KLAC/2013.csv": {
+      "sha256": "5c185db43ff4a05a1a596bb95336b58f31d6ba33ae218cffbcdcca16869ac377"
+    },
+    "market/KLAC/2014.csv": {
+      "sha256": "f97574ae50ca4e873fa8c6b0f4f249b2cfbff20b0e4efbbfb747509728f33e0c"
+    },
+    "market/KLAC/2015.csv": {
+      "sha256": "4d5561e6aa288d7333ec27a0873c3446a35cb92bcc296d9021a1259632fd1ead"
+    },
+    "market/KLAC/2016.csv": {
+      "sha256": "bfa783d497bc9b810a48af39b2a064ee28b72ebd2c589781f5dbaf8ad45f926f"
+    },
+    "market/KLAC/2017.csv": {
+      "sha256": "2003d8a1454ad4dd2cc921370401011ae0d3a44d0aeb6204b1da50efb7bc4cb0"
+    },
+    "market/KLAC/2018.csv": {
+      "sha256": "ee21a2a20ec03f5e2dfe99fbf7ca41a1e760fdea040c9c5abfac57f1d9960bf9"
+    },
+    "market/KLAC/2019.csv": {
+      "sha256": "082ef7e71a72e5dfd23a01d84a9b19faa2d999bf00687255b166e03549e5a768"
+    },
+    "market/KLAC/2020.csv": {
+      "sha256": "9566e1b3876cd11505f47bf04f16e3b9beb72d1e4e8fc5acaeeff56777c2e57d"
+    },
+    "market/KLAC/2021.csv": {
+      "sha256": "c789a38dbc5f3d181c430802def0ea2634ccf620bbebab631d57a08287720d13"
+    },
+    "market/KLAC/2022.csv": {
+      "sha256": "90b645772154a556ac8059c697074d487a234a905ae557117fe0d266e1c8b192"
+    },
+    "market/KLAC/2023.csv": {
+      "sha256": "37836f59711122ee08fb8814a0cf5c28d626d774520d05babd1bcc498f535bbf"
+    },
+    "market/KLAC/2024.csv": {
+      "sha256": "d4680d953c6b3ae42ee6b64a97c77e16492f0533509ec57ee8fbcbce77250f8d"
+    },
+    "market/KLAC/2025.csv": {
+      "sha256": "4c25937bf85e28e98e1e46b5f374d176cc1a6232dec36379f2bc6c51cd310fa2"
+    },
+    "market/KLAC/2026.csv": {
+      "sha256": "89b5cf971366732880ddbd5ad00acc81930d0bcd59c1cac5f7cf90797233d732"
+    },
+    "market/LRCX/2009.csv": {
+      "sha256": "093ff7047a42f98ea75072256e132b92a5a1f2494834c450512eadacc59cb504"
+    },
+    "market/LRCX/2010.csv": {
+      "sha256": "ea2b94404e50b07d0189e72ddfdeb2c2823bdbca0755c0963689f69ccdaaea23"
+    },
+    "market/LRCX/2011.csv": {
+      "sha256": "dfb2ac35dd115991ce121d2fb721f777cd8b37142de96e422d026b19f07f0374"
+    },
+    "market/LRCX/2012.csv": {
+      "sha256": "26f4ab30882150ef0400568a50a308657908f845d2ba61c976376fa540a226d6"
+    },
+    "market/LRCX/2013.csv": {
+      "sha256": "507c2d47f70f5b0c0a2d9d223a94b8ff6e73ea84ee95462d8975ea837ca13ee2"
+    },
+    "market/LRCX/2014.csv": {
+      "sha256": "0c4fa0fa7c0906795928e78de521981639f0bab6a4ebd9258438a625dc39e075"
+    },
+    "market/LRCX/2015.csv": {
+      "sha256": "957de02501d78619eb64149ff038c08111d8ca196dd6061e33caac381799d013"
+    },
+    "market/LRCX/2016.csv": {
+      "sha256": "f2a2d112cbbd89d8787b5a42cefc32805f03d3916604ff056236c818db551169"
+    },
+    "market/LRCX/2017.csv": {
+      "sha256": "30bf9fd69007c27610b8c31684173bb71a544d874550db03bb9191598e01d113"
+    },
+    "market/LRCX/2018.csv": {
+      "sha256": "0989d395b38e7f1cec928b10941a99e3994d06d3fb4ad545aeedc0b4022e5aa1"
+    },
+    "market/LRCX/2019.csv": {
+      "sha256": "323b237a456f51ddf90ebe071ffe0efba7984c338e0d64422257115f04a2ffd5"
+    },
+    "market/LRCX/2020.csv": {
+      "sha256": "f73dcb3d64b9222d35ce0575e6534a769ff363798fa9e1152c8ac5c12fccc3ff"
+    },
+    "market/LRCX/2021.csv": {
+      "sha256": "d3e89ca51e4858233804ca94152940d28b2d5f58b633b885bb4348a709875cb8"
+    },
+    "market/LRCX/2022.csv": {
+      "sha256": "5c7fdfd28aa7b6e26a3efe854134281818ee846593ad57855abb8cde06be1d47"
+    },
+    "market/LRCX/2023.csv": {
+      "sha256": "ef056ecc97bc8b19ba382787a8fdd7c34d9c04cffd7af1820f5e9ae6962fee9d"
+    },
+    "market/LRCX/2024.csv": {
+      "sha256": "321e636b526c2413cf197dcff066f992e5a83896dfcb78077459f9c251a2ba55"
+    },
+    "market/LRCX/2025.csv": {
+      "sha256": "e1133dc764a6a98245eaac0b9d663594612ec73abcec6b3ab51348bd22353b25"
+    },
+    "market/LRCX/2026.csv": {
+      "sha256": "d3f9c1cdb76bf6fe42c97fad19bc8234b1ba534d3c8c57366177b74011f1d74a"
+    },
+    "market/LSCC/2009.csv": {
+      "sha256": "f0bc3e35910c07ed886f06bd590bbc4f1244c73064ff3e6000d7aa5bd8dce95e"
+    },
+    "market/LSCC/2010.csv": {
+      "sha256": "a2651e53c76282d4f32452962df18fde74b3980abf347e0339f509290bc52f32"
+    },
+    "market/LSCC/2011.csv": {
+      "sha256": "8823e4701c069fdc6d7be2562912f3e81a54d9eb7ae308b0d55e4ebc4a32fd05"
+    },
+    "market/LSCC/2012.csv": {
+      "sha256": "1cb91377f3c4ce53eb2fda2e3c86b07295abdc916325d35999419511d55b1aec"
+    },
+    "market/LSCC/2013.csv": {
+      "sha256": "0901ffe7874e2664cf8420d436f022024de9aea3acb49fb6e0d92c7eabba8ee5"
+    },
+    "market/LSCC/2014.csv": {
+      "sha256": "a43cba8f33ad49ab6462db3b40f053f957f0429fa812555d0187ea2b09d2c249"
+    },
+    "market/LSCC/2015.csv": {
+      "sha256": "1638a85a8bbcb4056a4e5f79cff9550d63dca77e8e6c13783542b941d7f7c4fa"
+    },
+    "market/LSCC/2016.csv": {
+      "sha256": "de567d73f6268aa822cab4201de52051dbe0b4e2a4053a803d60ed8fdea7d2ff"
+    },
+    "market/LSCC/2017.csv": {
+      "sha256": "8638ed779853cbeae7b68629d3e4e113639a98bcfe345f8a8b3b50b984e28b79"
+    },
+    "market/LSCC/2018.csv": {
+      "sha256": "f64d10fb2d7310bf5bf610ffad4de2680d01b9594aefc97e1edd2aaf93fb88c7"
+    },
+    "market/LSCC/2019.csv": {
+      "sha256": "38d22f1403c902dee8f7488de1aae2f4faf63dedad7252c9daab9be2a53fdcbc"
+    },
+    "market/LSCC/2020.csv": {
+      "sha256": "dd88f849379252569e9fe399ff76f4ce3e05b94a8fb8a73a04e264d7cf9cfe4a"
+    },
+    "market/LSCC/2021.csv": {
+      "sha256": "7edd82f4b61e1637aefbc30561a4a667f2213f3d8dc83e3b077dc8625fd46a50"
+    },
+    "market/LSCC/2022.csv": {
+      "sha256": "abc1b4b674b6729acb5d47fdf1ecff23245a7d8bd23309ec243632e10b953be2"
+    },
+    "market/LSCC/2023.csv": {
+      "sha256": "669d1edb553931aac4d1c38e21753cdcaf443e8a37dfe89b812ed197657eac10"
+    },
+    "market/LSCC/2024.csv": {
+      "sha256": "ddf3e38cd21ec668e420252d103bfa0d89990fbe8e8538fd6c3e878565632ffc"
+    },
+    "market/LSCC/2025.csv": {
+      "sha256": "1c4eb71f10213a9b300b59bb99e18f44f92d9cf27ef929bd621e55417fd5fa88"
+    },
+    "market/LSCC/2026.csv": {
+      "sha256": "a556ecd8c2c3d3976bb51080eef42432c68078d80fd0d765908e1450c124294b"
+    },
+    "market/MCHP/2009.csv": {
+      "sha256": "2c72bd418a6660db0490b80a1e6c592b1b8252813166362e7bf694e47b2fbd29"
+    },
+    "market/MCHP/2010.csv": {
+      "sha256": "9a160f461487c2eec8c1371e135dc378911c611884eba2dcfa8f185f8ca3d9af"
+    },
+    "market/MCHP/2011.csv": {
+      "sha256": "f25600c9a24658a6a1d2deb5259720c80922eb2068faaaae9d27199623bae0c5"
+    },
+    "market/MCHP/2012.csv": {
+      "sha256": "8386bb96a25db2da65f689c479ad2e873bf335e388992d151f27baa4bfbf36c3"
+    },
+    "market/MCHP/2013.csv": {
+      "sha256": "efbc3ff850a94558e32dce48c963be957e935a1f67c72c92f05f3d93833a8360"
+    },
+    "market/MCHP/2014.csv": {
+      "sha256": "dd114e90d2649d8a84bb1d68ffed050e0941b47c0621de716b6e9de2a59e94e3"
+    },
+    "market/MCHP/2015.csv": {
+      "sha256": "03a49f735752f2419d5f1b8c7dc4fdfe857449873b107e082b70808ca5d1525f"
+    },
+    "market/MCHP/2016.csv": {
+      "sha256": "14fb2bbab57c51f4eb383e53838fc3cb59846d1fdde7a82e6069551b76ee83f6"
+    },
+    "market/MCHP/2017.csv": {
+      "sha256": "c1584ec6114caa1bcc946251a30a38b5c48a9f43a263152d7766441e87497db5"
+    },
+    "market/MCHP/2018.csv": {
+      "sha256": "10dc3588105014b28e8c966c1acbddc22673c0e5a730d78f8cb891b69a7f00dc"
+    },
+    "market/MCHP/2019.csv": {
+      "sha256": "54e7d2fd361dc4be487fe71d55ab7b852f5e78343cb53427ea5737c59ec07bbd"
+    },
+    "market/MCHP/2020.csv": {
+      "sha256": "cbae1d66c17455727cbd912130f593a98f1ad67f10befe96941372a9edab06f7"
+    },
+    "market/MCHP/2021.csv": {
+      "sha256": "4c6ae0496989d7f001a668346d96c86c2a50bea60600f1af40230767cabe7fc2"
+    },
+    "market/MCHP/2022.csv": {
+      "sha256": "2bde0ae902185cb6b87a0395f86d945ac2797626a7358676a983191cf12b8ee8"
+    },
+    "market/MCHP/2023.csv": {
+      "sha256": "4cf6c25ef027f57f97db2e1b8f863605ca1ce45ef02610ac8e6da21d4776f5ae"
+    },
+    "market/MCHP/2024.csv": {
+      "sha256": "63e2b6ffd4e21b1ea5e40dbe84179e1b75fe25c265732ffea43587bbffa145f3"
+    },
+    "market/MCHP/2025.csv": {
+      "sha256": "f58b16d07d795326ed49e8e4503b057bfb9a7d178a2c8f76c25208ce69c31f28"
+    },
+    "market/MCHP/2026.csv": {
+      "sha256": "370248b749c60afc0616ad9c99cc13f7b9cfc60ff4a16b9ea0b286d33dfd56be"
+    },
+    "market/MKSI/2009.csv": {
+      "sha256": "f280044ca7198454942a8b2e5d7b8c97b3aa283f48abe591824eb8a927e2c73e"
+    },
+    "market/MKSI/2010.csv": {
+      "sha256": "fc661adf1600b12af125f3f0001e0f95a6e3c74afe5c74abba051b125cc5aea3"
+    },
+    "market/MKSI/2011.csv": {
+      "sha256": "3a8d0a48f55ef5cf863f51a3ee95999dffb9689bbb1b9b20f690ceecdc5989b3"
+    },
+    "market/MKSI/2012.csv": {
+      "sha256": "e7817f4dcac2ffaeac857f9799dacb06796d213f2c976c174f8a9b1ba8ef1566"
+    },
+    "market/MKSI/2013.csv": {
+      "sha256": "59056d2d33787e77b7def8246da7dc8c9753ac371abcf85b661ea9c8285a4c17"
+    },
+    "market/MKSI/2014.csv": {
+      "sha256": "aaa82db73cc336c44e70c4fc1a0f02524f89cc462e8c8883a454a1e7e60eb075"
+    },
+    "market/MKSI/2015.csv": {
+      "sha256": "7503203d82eecadcf23f540b0ee04f99291e10a19afbc350697047d0d8fd675e"
+    },
+    "market/MKSI/2016.csv": {
+      "sha256": "729817f29e77ac179d4a36c92e16b5192c35bde368ef92bd130952674b3d51a6"
+    },
+    "market/MKSI/2017.csv": {
+      "sha256": "879a646daee1bb8caf9fd7bd0573340bcdd85b8c420c881d3e36800a4965de62"
+    },
+    "market/MKSI/2018.csv": {
+      "sha256": "1c8768635f5b6f49472c62006ef0ca6eaeab5b4fda4276f5097f08789a6a7766"
+    },
+    "market/MKSI/2019.csv": {
+      "sha256": "3616b8935008517373ac3e007a62bace8b8e813edabf33765114edef1c832697"
+    },
+    "market/MKSI/2020.csv": {
+      "sha256": "c15e1ab01453c9f3c184816afac9b6a79ab0a0d92ad8ac656f9f5a6acb1d774a"
+    },
+    "market/MKSI/2021.csv": {
+      "sha256": "49a74bb338fa9314b79b1cae4f3c6694a6dbf249dc9fc59b9bd0c43b46816cf0"
+    },
+    "market/MKSI/2022.csv": {
+      "sha256": "1b5f7f58339d53eec27027d01c2710260c53940253a798714cb06761a5804a7a"
+    },
+    "market/MKSI/2023.csv": {
+      "sha256": "48fb0720c44408b4731c0a71d058bdeb5e14420b02abd51bfcf602bf051fb2c6"
+    },
+    "market/MKSI/2024.csv": {
+      "sha256": "bbc913da1df9dfce1e1b91c45bab9213cf1522a98e37b33f87cb217ad81f0b2e"
+    },
+    "market/MKSI/2025.csv": {
+      "sha256": "0b29e1cb53d85f3b39220c89091b3e431fbfa6d718a1b3f134ec2e396614eb31"
+    },
+    "market/MKSI/2026.csv": {
+      "sha256": "c77944dedae0bb53dc2630705539f2db510bb6ec85eeb559dec79bdf99dcce15"
+    },
+    "market/MPWR/2009.csv": {
+      "sha256": "22c15269d7cf38fa8386ef683d2bea2ac28dfbdc1df6eaec982e6cb33649c61a"
+    },
+    "market/MPWR/2010.csv": {
+      "sha256": "6e9adb994ec1f8d155733260b89710925c2f853d889af35a2b4b9c326bc15910"
+    },
+    "market/MPWR/2011.csv": {
+      "sha256": "01c5de644c45e9ccf8f62277efff7eb66286de4381b53fae055d8cf61b7d10f0"
+    },
+    "market/MPWR/2012.csv": {
+      "sha256": "ccf149b80f67e8648161835bd4912fe266d5a90f4c3cb6fee5a97d3eea0c7a71"
+    },
+    "market/MPWR/2013.csv": {
+      "sha256": "b34c26d8968de0b62fd509e09ce7cee404518e326f0fd33c9dc0fcdb98488830"
+    },
+    "market/MPWR/2014.csv": {
+      "sha256": "89fffd88418e7a83333dabbfe5433abd168aa18e8816b5058452725bc819ce96"
+    },
+    "market/MPWR/2015.csv": {
+      "sha256": "ada0bc6203a2fb18e758560f58cf3db5bd7d6c1db2ea99cc918115ba95f1d8bd"
+    },
+    "market/MPWR/2016.csv": {
+      "sha256": "9ff541191063cb189fed318efea3dbec615521ba45b0f91842604c0bbbc02883"
+    },
+    "market/MPWR/2017.csv": {
+      "sha256": "7773f30f8bda935fd69a291e9e6080334af3a90d40a6d0a366798cf5dd585844"
+    },
+    "market/MPWR/2018.csv": {
+      "sha256": "9693ba83de4eb0a3c52226dd93e45b908456e2c142ee15d6e40dced264aaaddb"
+    },
+    "market/MPWR/2019.csv": {
+      "sha256": "696063b060fe3967f2e77c88c33f066e3471e2e05aebf90c735516fb798a24e6"
+    },
+    "market/MPWR/2020.csv": {
+      "sha256": "d4bc2e1307af812b99b246bcaadb277667ddda000f9317d6fcdeeb3aec695981"
+    },
+    "market/MPWR/2021.csv": {
+      "sha256": "21d048f8b7930aa9efc7bb610ee77611cec91bc436ade795737adffe732e07a1"
+    },
+    "market/MPWR/2022.csv": {
+      "sha256": "a28d30b877942f1a87c0ee6c7346212de5fee058150d6f37ed573df85342cb90"
+    },
+    "market/MPWR/2023.csv": {
+      "sha256": "32b0e068f9ee162b59377b33eb205482f0a0832066d91c8a821935342a27c75d"
+    },
+    "market/MPWR/2024.csv": {
+      "sha256": "4c2a0c0cfef56ce25828aef05cb9b622cabfec855f2d3e790cbc428eb31b16ba"
+    },
+    "market/MPWR/2025.csv": {
+      "sha256": "ded92696236b7febbb3b84736686b7850262f27067032d46451317c903f4f351"
+    },
+    "market/MPWR/2026.csv": {
+      "sha256": "e432cf1073664d4af3a9a1d57e9caca68e98e79216b81a9df8362731e84cc804"
+    },
+    "market/MRVL/2009.csv": {
+      "sha256": "46f639d885f7a3ccde38fc2d5afed52ce88f960bb9103908817383af1b6e8dbe"
+    },
+    "market/MRVL/2010.csv": {
+      "sha256": "cb367900ae42d14ac9f5284a7b1cf36587a7e2c9e2fa262ee952690f9b13c8ce"
+    },
+    "market/MRVL/2011.csv": {
+      "sha256": "d8708a7c43647f4efcee78ed7c77b21d2b841b6090eff9a4d0a67d2b62569197"
+    },
+    "market/MRVL/2012.csv": {
+      "sha256": "5ddb2f5e76aa51c772eb8524e59be1ae49c70734504f458b1aeb3a1f1b1a9c98"
+    },
+    "market/MRVL/2013.csv": {
+      "sha256": "a10e4691c19bc9eb8f42c696c7e7047b6ff5f65111e9be359e4d93219169cfcc"
+    },
+    "market/MRVL/2014.csv": {
+      "sha256": "e00e4561507906bf9c19cdc379a914bff005d2edce00e3c68b826115e3a36fa0"
+    },
+    "market/MRVL/2015.csv": {
+      "sha256": "6144cb3c915793efcad56129e48b9bfc33a4ebffa105938a6c4412f0cc16b510"
+    },
+    "market/MRVL/2016.csv": {
+      "sha256": "1577ca5f9ce82a0b0d94721369f5f366c3d76b433c8e81e701ae0f6320c2123d"
+    },
+    "market/MRVL/2017.csv": {
+      "sha256": "ee968acb02042c7d7a3427b8076bade045743433aac33689288375475f35bc29"
+    },
+    "market/MRVL/2018.csv": {
+      "sha256": "4ec688156f644bbef59b616e38e6f6182a03f7adebdbf7458c50321ef947ddc9"
+    },
+    "market/MRVL/2019.csv": {
+      "sha256": "c09a762ba11be94cbf8f4bea3141d314474439ee853533e2f5fdf736c06f39dc"
+    },
+    "market/MRVL/2020.csv": {
+      "sha256": "568739a3bbc0bf7c7f7e30289550f509dcf4b58e4c9f6886134d65bc9b4df1ca"
+    },
+    "market/MRVL/2021.csv": {
+      "sha256": "03745825361eccb99d5db3799b70c7da11e877daf657a6eff4447ebe7b66c2ad"
+    },
+    "market/MRVL/2022.csv": {
+      "sha256": "123d38c54b31e42203110d306b4ff35137a8a4d3c5c26e1cf5d6a1ddb3911eaf"
+    },
+    "market/MRVL/2023.csv": {
+      "sha256": "654948c1231323d9108f9bef2c4d7c7381512945e30e4b8385bcea8bd051e1ad"
+    },
+    "market/MRVL/2024.csv": {
+      "sha256": "24388103c3d5a0462b49da005dc81f4dd933bfe77b4aad81994560cda02a2f14"
+    },
+    "market/MRVL/2025.csv": {
+      "sha256": "2a6e94a7c428b463a7d2c4192e4fca74c17ff72022cbcf76ab75fbcb98eeb49b"
+    },
+    "market/MRVL/2026.csv": {
+      "sha256": "06f8daebd63aa55f6eba40ec2db771990ae8d2ab1da5086be5caee144aeda019"
+    },
+    "market/MTSI/2012.csv": {
+      "sha256": "32f20d7c812911f23ac1d67372a6714e588ffb2ec6bd95fdbf366f6fe0e9c40c"
+    },
+    "market/MTSI/2013.csv": {
+      "sha256": "a7a114d3adb605d792044a56627489becc79495dac68fd6c5d21a263a5b0a8fa"
+    },
+    "market/MTSI/2014.csv": {
+      "sha256": "4e32915c2745ca6c8daa3a11b9835644e6067eee634bade737fcb7bacf67d553"
+    },
+    "market/MTSI/2015.csv": {
+      "sha256": "c7177b6bfbff8f4b623dce0e040a9cc3d392c1eb55c2380f42e780b0f80fc44f"
+    },
+    "market/MTSI/2016.csv": {
+      "sha256": "815f7398c4d809a3cab8e1d4a689bb1d5dd4b3cff301be0ef325dce2cd8b90a5"
+    },
+    "market/MTSI/2017.csv": {
+      "sha256": "06a45fe738abb9a1851ae031cd0f5422bc1b7d208904a4c431ed8e5c9ad37fb0"
+    },
+    "market/MTSI/2018.csv": {
+      "sha256": "63ee965637bf5356bac025710efc2b31469b034a46be41a44091dd0c10dc3945"
+    },
+    "market/MTSI/2019.csv": {
+      "sha256": "381b784a193909680dffa6a4f235024995dabeb081238a4c2033e9c904b8a845"
+    },
+    "market/MTSI/2020.csv": {
+      "sha256": "86b91ee734175adce8b8afc611e3e34929fd19018db570ffd17ca0ce396b9da1"
+    },
+    "market/MTSI/2021.csv": {
+      "sha256": "66ec6711e41bf24693026f8b7fee6d20d3ec4f4ad56476711998a8d92814b778"
+    },
+    "market/MTSI/2022.csv": {
+      "sha256": "cc418ab66654cff53ebca32a931d662fa23c20b0c078ec696f78b668d9b7e030"
+    },
+    "market/MTSI/2023.csv": {
+      "sha256": "6da807b1833a984eeed0df8d065492fae5d395a29eba1c8df1d21bdd519cb564"
+    },
+    "market/MTSI/2024.csv": {
+      "sha256": "eb1f826a4d87d9b30efee88b37cbe826abe20ba4237fd598d51f3d3586626495"
+    },
+    "market/MTSI/2025.csv": {
+      "sha256": "4ca00c1c244592cff8420a3656bf5cd83f5acaf3c8112cd972e9ce4bad9ae734"
+    },
+    "market/MTSI/2026.csv": {
+      "sha256": "80d537fb2bf695426ae5566e34f98ff2f6c343c5853f669549ef5de518789891"
+    },
+    "market/MU/2009.csv": {
+      "sha256": "a3718515f8f3d606ca16f20c87cdb10aca99a1aa303eef6b6116538a494300b8"
+    },
+    "market/MU/2010.csv": {
+      "sha256": "e7f7c09f627a06754e915b2e44378dc20ae7a6ceb68af597f0f98f71eb285a3e"
+    },
+    "market/MU/2011.csv": {
+      "sha256": "9531f44468afea8ff27a6cf0db5c32bf1fa1954b06eaceab7d472d2c7f5068d5"
+    },
+    "market/MU/2012.csv": {
+      "sha256": "af0541e85c3067e977a4ed16e021676be4bb234ecb4c828000b70003e2975a0b"
+    },
+    "market/MU/2013.csv": {
+      "sha256": "34d433cece598383a2ec03cd667f53af75ee9ad11d3ccb12ef3daf454255f7d4"
+    },
+    "market/MU/2014.csv": {
+      "sha256": "4f08adbb34c60ba4e6d475ca11598edf8c0bc49d2f7e6a36bda3b6a9190746f6"
+    },
+    "market/MU/2015.csv": {
+      "sha256": "623a62228084baae162cc7a862f5a0d95aa77200fc4ba67853f743bd1bcf70a6"
+    },
+    "market/MU/2016.csv": {
+      "sha256": "90e88851d551875cd5e44500e14510fdf094abf512976c248644d4b3d6b49f97"
+    },
+    "market/MU/2017.csv": {
+      "sha256": "c0d5633b5e259940253e2f6d32e91c9ed33838981bcb1c776c79cdc370cc4d06"
+    },
+    "market/MU/2018.csv": {
+      "sha256": "978718412d1258ba27ed52b767d86409c85d1e0a2a4e48cb8e292aa9e5f2fe99"
+    },
+    "market/MU/2019.csv": {
+      "sha256": "b7b7ab48c507a36482f9312752c93c08f2f8c7e0b6b0449f4ba94050a7b82979"
+    },
+    "market/MU/2020.csv": {
+      "sha256": "1c2111abca487a43b8042a9f08b4060a0cb640adf323ca6e05c6e1893ea7597d"
+    },
+    "market/MU/2021.csv": {
+      "sha256": "e9632efed8bbd4affab538f703bfe78534592c7b70c10f031ff8341cf528549b"
+    },
+    "market/MU/2022.csv": {
+      "sha256": "967cb08dc1ca13098658044abf2a50095c53a81ac669eccc2cb95e7a8ade0bb0"
+    },
+    "market/MU/2023.csv": {
+      "sha256": "b65a378c340feda9d7e9427904c12e3dbababefb449571c6a3144ec5343b9ad6"
+    },
+    "market/MU/2024.csv": {
+      "sha256": "16404b2f0fe7487ddcdcaf7000ae9550177724f3573b9bbeadffa3291649fc94"
+    },
+    "market/MU/2025.csv": {
+      "sha256": "43a36bba610f9f467199f732d338692b86c1f73efff8196fb1251eb6d7408ca5"
+    },
+    "market/MU/2026.csv": {
+      "sha256": "bb55bfca0630102d3665e8396b5ae7766ac93c3211949a9cfc00600b53a8cf89"
+    },
+    "market/NVDA/2009.csv": {
+      "sha256": "7a9c875986c60fd0f671c274665873a6f9c5a02e845437616f29c9d5a7859acd"
+    },
+    "market/NVDA/2010.csv": {
+      "sha256": "bb1b0eab26aea58db431bf34f0cf1340eff3b14faeff1e3f1b6b5832b0a5da2e"
+    },
+    "market/NVDA/2011.csv": {
+      "sha256": "2e12c7a5ebf1b4ef8a1c1cccce4890684dfe5143fec45053d401cc4e338f9e21"
+    },
+    "market/NVDA/2012.csv": {
+      "sha256": "8154726eedeebdab935107457e9a755d866e8e2456c07fb769e85544329949a3"
+    },
+    "market/NVDA/2013.csv": {
+      "sha256": "17a5723e4ac90e5925e88003665d627948542356cadbde85613dcfed7f792470"
+    },
+    "market/NVDA/2014.csv": {
+      "sha256": "5621cfe94a360d3e9f742f75b75a60845b6312056f319815d747a4fa85a34b1d"
+    },
+    "market/NVDA/2015.csv": {
+      "sha256": "22bf77d257e7d1948c72d5aa1acac501544af8231763696e17e3e951b1bf9e0f"
+    },
+    "market/NVDA/2016.csv": {
+      "sha256": "6cf32979a6b5dc6b4e16dc0dec75e4a8d60a7aecc5d0965eb6f9b5a144cce22c"
+    },
+    "market/NVDA/2017.csv": {
+      "sha256": "d63c4efdc29fe962849b1954af6b7846ec87789f7edf21cbce9e86af8f1256a0"
+    },
+    "market/NVDA/2018.csv": {
+      "sha256": "38e40bab9d6e814a866005d614dc0a8d4aafe6dde8619041e0f9d845bc35f9de"
+    },
+    "market/NVDA/2019.csv": {
+      "sha256": "5fd33a08e3ca5235d1d2aaf78a9b7de4a8ecedb5c885931f7b791e0a4dee167b"
+    },
+    "market/NVDA/2020.csv": {
+      "sha256": "f210448b06e15bcc6b0416cd83455af36ec9e6daed61ed742e69d8a128b772df"
+    },
+    "market/NVDA/2021.csv": {
+      "sha256": "a86a52a8bb784519a94f7d2fa1ba1116c8ecb24d4b5ac856904469546813e8c1"
+    },
+    "market/NVDA/2022.csv": {
+      "sha256": "3c9cba63c9fb12c664f68bfee7283c84b6b8b4cb2eb008c868b7daf39cc22208"
+    },
+    "market/NVDA/2023.csv": {
+      "sha256": "d1a56c0e5e715de3af98dd3017138a5014c6f3ff659d6aec315fbc69faa82d24"
+    },
+    "market/NVDA/2024.csv": {
+      "sha256": "e06f0cbe8adceec90305f89c2a23bef15dfa27f8c291980a29520a115bf15e45"
+    },
+    "market/NVDA/2025.csv": {
+      "sha256": "5a1bcaf753491737d3ffc836bbbd653e2e28dd864b54232732f25848f0f26980"
+    },
+    "market/NVDA/2026.csv": {
+      "sha256": "859dee4cc7af1f906d09d5b45c3a36a3de44f204221c34e54dce541ef60b3edc"
+    },
+    "market/NVMI/2009.csv": {
+      "sha256": "f50ee5e5fb3eed71cb2b03469ae88f2e4bec3095340af2bc8358c5b39ff2999b"
+    },
+    "market/NVMI/2010.csv": {
+      "sha256": "602077e30773cbda5e04ff4518f1ed5a7bdee6e88a1bc52ad7c22d7d2a0653f9"
+    },
+    "market/NVMI/2011.csv": {
+      "sha256": "7fc88a7b625b3b6e8782118f51f6482de1f1a9c457bee193619be89543001b68"
+    },
+    "market/NVMI/2012.csv": {
+      "sha256": "d231cf721c1dd3cd274e80cc766f395d73af0d3cd2e1ca42fe749e4d6ee62d93"
+    },
+    "market/NVMI/2013.csv": {
+      "sha256": "b2f1253dd8fe2db7ca650ca953b6c3e029741a615c77915e04a509f8b65f89ea"
+    },
+    "market/NVMI/2014.csv": {
+      "sha256": "4e3bfea00279e6ca7cb38f551527d5e1759eb81410e706810a545b49654b8d36"
+    },
+    "market/NVMI/2015.csv": {
+      "sha256": "d55848a62f1ad2d673a7c4c844935d16a0fa1f66f4fef05a36365a401c27d97b"
+    },
+    "market/NVMI/2016.csv": {
+      "sha256": "f01aedac822afe760d4605cbc73fbcb1c28ed94614a894ce0e1db58d0073c29e"
+    },
+    "market/NVMI/2017.csv": {
+      "sha256": "3a2c0c49b854a3975dedebb40204dceac9f53d8930350abd567d5ab75266588a"
+    },
+    "market/NVMI/2018.csv": {
+      "sha256": "edfccd23d53a8f19bc6308164a19b4f7b198e8de02daff8126fb6be6c908eb97"
+    },
+    "market/NVMI/2019.csv": {
+      "sha256": "51974c09c7374426375c5f63da65d7d8ac86d7c3ea5eaa1e160420a4cec65fae"
+    },
+    "market/NVMI/2020.csv": {
+      "sha256": "ae3138659620ee3cbafef5ccbdecde31de96e4a64f168bb16c6089cc1b8ba11d"
+    },
+    "market/NVMI/2021.csv": {
+      "sha256": "064c1de43c1fb30e69a1f98f80da9943cb2babd29ff66465a6717ba958f46c6c"
+    },
+    "market/NVMI/2022.csv": {
+      "sha256": "5c20d4911616122151aee849932430304d381bd44b05281e4cb3295cd4484ddf"
+    },
+    "market/NVMI/2023.csv": {
+      "sha256": "da639a73e4beac7621525d819ad7c1cf2b4cff65e39ccb42ae7090b121594f95"
+    },
+    "market/NVMI/2024.csv": {
+      "sha256": "c00848ca48464c62d88fa3b67e919b28cefd99c7007f959463d254d767e5cbe0"
+    },
+    "market/NVMI/2025.csv": {
+      "sha256": "88296991bd4968cf0ccbc0722524ba908bd91e5a1f5158c2ab8cf65bbf932bc2"
+    },
+    "market/NVMI/2026.csv": {
+      "sha256": "371e826c270aad1192284ad2d1c90db1abf5c822d2603005c3fed78c0931a480"
+    },
+    "market/NXPI/2010.csv": {
+      "sha256": "67aa407d8f3741194a6f8688bde08929e3a5eae424ef232a1ce3c0d40ce879a3"
+    },
+    "market/NXPI/2011.csv": {
+      "sha256": "bd1386d7c2e0116a84a6d8df8c16e7a4f8b885abb193ea4d944a4a4e3ed8ee5d"
+    },
+    "market/NXPI/2012.csv": {
+      "sha256": "a717cd3d3c88a486c4031fd95a6915db1d517fe3c25549629b18e6a63dd66792"
+    },
+    "market/NXPI/2013.csv": {
+      "sha256": "1c17e415842b80de16489742af4d1a18f2a11e776c63f78695609d3f93921221"
+    },
+    "market/NXPI/2014.csv": {
+      "sha256": "20a3295d91be1e933854bb65bdfde628d05d74fff834742653f407ce98a3f7f1"
+    },
+    "market/NXPI/2015.csv": {
+      "sha256": "e2f2d49f854addb41441c753c8fc929582d260cb0e8a3f4dc6d28063c3f13a40"
+    },
+    "market/NXPI/2016.csv": {
+      "sha256": "4a181a71c9c116678f98115bd347f2d005914b37308fb155b49ef102d70e4288"
+    },
+    "market/NXPI/2017.csv": {
+      "sha256": "9a45b6c4e72c67f5cd561142726e6d37b2e269be381b34fc13baef94fb8c496b"
+    },
+    "market/NXPI/2018.csv": {
+      "sha256": "5436a3c1c6d51180e5f6906f32c8c8b46af707e48a77d673c1fe5026f996ce93"
+    },
+    "market/NXPI/2019.csv": {
+      "sha256": "678a43677fd27d9c53ae5ad8863d749efa7ad37930bbc2e897e7542bf2e1c0f9"
+    },
+    "market/NXPI/2020.csv": {
+      "sha256": "b2e7f5c2c833b0a4cca40744defb216295937a9f1035ecfc86db2e8f5bc07044"
+    },
+    "market/NXPI/2021.csv": {
+      "sha256": "102307c428f97abd0fcf3cad4603e38176259ce7250fe874dc9499497fad0305"
+    },
+    "market/NXPI/2022.csv": {
+      "sha256": "390c23e0fdf7dfa275e0a91ce2655a9156151c2e084a3e126a89fc7b5f5979ec"
+    },
+    "market/NXPI/2023.csv": {
+      "sha256": "7bca64d6c02ef9d6f80df691a6a203054d11b741377fc3d09682b8f1fac91e7f"
+    },
+    "market/NXPI/2024.csv": {
+      "sha256": "9a432768a6be7de2494bb5b04a2ff1e3ac60dbb71645191d94f03e0bda2051f4"
+    },
+    "market/NXPI/2025.csv": {
+      "sha256": "404cd33f3f32317b5f8dd99e2db6b9b2aa0436dff2c597f36cc5d3864c5dc75d"
+    },
+    "market/NXPI/2026.csv": {
+      "sha256": "ea3d30f55bd200a7afdab6c741896f40e99fb9f01628669ef11d8907d78587f5"
+    },
+    "market/OLED/2009.csv": {
+      "sha256": "51ee994919be20b847b27f432623178275d42cafb488588d09bb9383fa1a3c60"
+    },
+    "market/OLED/2010.csv": {
+      "sha256": "b3c18440bcbfd55e81949e7117c0381a4182d097f1d58b50acceb8b048578543"
+    },
+    "market/OLED/2011.csv": {
+      "sha256": "6432cf16fbf4d0b00c903a1577fd01ffd4d65686acb2d1666d34e561cb9b7904"
+    },
+    "market/OLED/2012.csv": {
+      "sha256": "435e208ac0edf50f7c5733855d990a9d696c906713d3fe49a6dc7fc9e870a8eb"
+    },
+    "market/OLED/2013.csv": {
+      "sha256": "e49167dc0ad2e6168645d810a0341ef6757e99f755f1dfe474b42cf1c54dcb18"
+    },
+    "market/OLED/2014.csv": {
+      "sha256": "7d2009f40b1463668829439f8bee9dfe684993016837955fe9d94ef869aa0604"
+    },
+    "market/OLED/2015.csv": {
+      "sha256": "e2b4fb71f88379151578888a5798c7506858a0ebabc113067f6f20cdc5dc5e84"
+    },
+    "market/OLED/2016.csv": {
+      "sha256": "8f146a58d634e49586a77bd492e99c2b8f991eb93b35f1dc06f6a2830442aa75"
+    },
+    "market/OLED/2017.csv": {
+      "sha256": "1ff118f48f9046b096377277aee9b3a573a324be02dcf8ab7863d99830c2af8e"
+    },
+    "market/OLED/2018.csv": {
+      "sha256": "386a338d9d4ea8f919099c9b780740034c315276651b60816edf9305b7905e5f"
+    },
+    "market/OLED/2019.csv": {
+      "sha256": "d85ea2918e52a816b9a620ac4803bfd3b668e414473036193af761042e939ca3"
+    },
+    "market/OLED/2020.csv": {
+      "sha256": "784c4d05f105c3f16b3679ef90a60f6f5dfa82b3d9e07a5934165bd1368a77e9"
+    },
+    "market/OLED/2021.csv": {
+      "sha256": "d6ac45ec2845236c2aea79a151cb7f1ee86700e5777ab54833e2d126e8ff5352"
+    },
+    "market/OLED/2022.csv": {
+      "sha256": "ba1f6aaa532bd6b444832987d2910da230e3de8d61e0245417503adab9ac8cec"
+    },
+    "market/OLED/2023.csv": {
+      "sha256": "128e658bdfdf2a4bfeb0fd6ea3e4c43e60a4d0c2a62fc28cbb541614b3e7f52d"
+    },
+    "market/OLED/2024.csv": {
+      "sha256": "f8cab3a070daaf2a428ea20269033ae91c346849615646c2f1be1c53509916a8"
+    },
+    "market/OLED/2025.csv": {
+      "sha256": "a19538551ff7b931adb6bdcda32baf5b4090f7c08da0047203064e11805d4c45"
+    },
+    "market/OLED/2026.csv": {
+      "sha256": "fd6920490a5ecf16d81ba6b40de8a9964e8960fd933714554deaeb9cc2c37145"
+    },
+    "market/ON/2009.csv": {
+      "sha256": "f8f4a7ebf7c7d201c962d0e0ff4bfa00881cbe425975ce62a36c632f6471b79c"
+    },
+    "market/ON/2010.csv": {
+      "sha256": "89ff21ec000222d939adf1595c97e3319d9b07b8106150a8a55199445d9dceb7"
+    },
+    "market/ON/2011.csv": {
+      "sha256": "0fc0614b4c66f207da3bee5078a6a88f5d7aa43b4be3d161bfb659092e6f7d59"
+    },
+    "market/ON/2012.csv": {
+      "sha256": "dfa862442156c2109106ced3ebacd6e565cb74d4dcf897fb6563225cb5f5beff"
+    },
+    "market/ON/2013.csv": {
+      "sha256": "7e77284956d4102354220df88711b9418fb4ac9054a6e9e203724970a2c31bbb"
+    },
+    "market/ON/2014.csv": {
+      "sha256": "18f97f0712f4c3c464f639892cccb8e5a57318dc7001f506ad66a95121d2821d"
+    },
+    "market/ON/2015.csv": {
+      "sha256": "e76201656185ccded00be78b27a76c7ca39511603cc1fd07ee257870aa240a7e"
+    },
+    "market/ON/2016.csv": {
+      "sha256": "cfcf078dbd13a41e3635e0462b2c54d2578c8811d10e65f13569116b87c057d2"
+    },
+    "market/ON/2017.csv": {
+      "sha256": "04c4a4795a6e4beffb80255f9a1575aa53cf66f7873b59c6bc9fd06b9504e17c"
+    },
+    "market/ON/2018.csv": {
+      "sha256": "61db4251363156cff41c20b33635db1334fa146d8ff2a067071842588b1aa5ae"
+    },
+    "market/ON/2019.csv": {
+      "sha256": "c2f3bd7c7846a56aa3c9c5fc55c6bac099374ba639f5e8a50b74e13ce081b84e"
+    },
+    "market/ON/2020.csv": {
+      "sha256": "c5a09bfe4820a9a1640107cb11ac4b2472253cb5c1b7ff728d790eae72f4bdc5"
+    },
+    "market/ON/2021.csv": {
+      "sha256": "8168df10fd0ff87c1ab3d607b80d6d19a57d946a25d2746874f4d45b1f9c29a2"
+    },
+    "market/ON/2022.csv": {
+      "sha256": "b7aa2eb73efb7b544f0e6d2ad43da961a8784e74b897b7c1b8f88dac5c9beec9"
+    },
+    "market/ON/2023.csv": {
+      "sha256": "8bb4ceb0ee806c81e01790da290faf8f4bd19de4963a481f0711faa7e8cf8192"
+    },
+    "market/ON/2024.csv": {
+      "sha256": "d17bcbba784b88ee1369df9167eeb76e077dcf0e4162dfac57cff9e413a2b683"
+    },
+    "market/ON/2025.csv": {
+      "sha256": "be623c3460d896090834c5511f4a614c50ef9a3eafe0cb672738c415f4b8e6f1"
+    },
+    "market/ON/2026.csv": {
+      "sha256": "0f1a2667adabb57a8effb6ed82774f2e0d51b7ece957a2c1914fc1822142430f"
+    },
+    "market/ONTO/2019.csv": {
+      "sha256": "ce596999faf280d681a31f124cd1ea638fbe98b93183116261a339be5278abb7"
+    },
+    "market/ONTO/2020.csv": {
+      "sha256": "8f294505df2b5cba221136d81de861aa35ed1a9b5b5c460e120f4f51d78273b6"
+    },
+    "market/ONTO/2021.csv": {
+      "sha256": "a68ad80d33600305595fb62e6ada553c2919f445e2adebc3facc00923fa874bd"
+    },
+    "market/ONTO/2022.csv": {
+      "sha256": "ab0073d294a5c75cd73dcc95054139bcfd8cff334f7ae1e8cc08ba0bda22d709"
+    },
+    "market/ONTO/2023.csv": {
+      "sha256": "82aea45b356926f9100b13046885a2c8b8b2b97608718cc72b339a23ab733da9"
+    },
+    "market/ONTO/2024.csv": {
+      "sha256": "a190b0c2b76b8c71d885e96ac22657df5f46296141a227470754df343031e0d4"
+    },
+    "market/ONTO/2025.csv": {
+      "sha256": "c7b62d87664d69c475efc5891daad8937689f9c7922239e21c63434a9141aad4"
+    },
+    "market/ONTO/2026.csv": {
+      "sha256": "0475e1adbb7ea63ed07d02167ee7e3a15de5b5c0e4872a73eab5e09a5f045738"
+    },
+    "market/QCOM/2009.csv": {
+      "sha256": "a30cd0ce4aa9573e1958829d5ed3812fdd2387982d30d80c92a508d0e0d7d13f"
+    },
+    "market/QCOM/2010.csv": {
+      "sha256": "aa881938f266d083a084736c2889bcb82bcebbd0b3a37cbc67f166fb50542689"
+    },
+    "market/QCOM/2011.csv": {
+      "sha256": "ba7e65649f4bda9b5764bd4f496e4d59ba9399625da668e9d7a0092e7c3a0211"
+    },
+    "market/QCOM/2012.csv": {
+      "sha256": "be43404314eaa8d0a3d6b9aed48212fe460e637e364781e8f95a83dda2278a3f"
+    },
+    "market/QCOM/2013.csv": {
+      "sha256": "5ce6fff084a8386648e9e4e1a15a39abc115fda524f5be9b205e111c10a1d60e"
+    },
+    "market/QCOM/2014.csv": {
+      "sha256": "4bafee1328cd9d4aad8868dd896b1988ad83fde9c0a7c3ec28f5caf3faaeba6b"
+    },
+    "market/QCOM/2015.csv": {
+      "sha256": "3786df8a01c6fde51830e885facde97adf2c44547af324b882ea36e66bb49c49"
+    },
+    "market/QCOM/2016.csv": {
+      "sha256": "eaf9c6d7d8b58b244c5ec07242dbf47c0f6793a4038e45238fbc92f0b4b95d27"
+    },
+    "market/QCOM/2017.csv": {
+      "sha256": "8185ae9d8329c67308685f9948b8f77aacf1aee3dceee4468164f81baa392fed"
+    },
+    "market/QCOM/2018.csv": {
+      "sha256": "0056f7a298ff9926265f36abe6a33ee7f39baeeb0c4581d7dbb325d0f17c73ac"
+    },
+    "market/QCOM/2019.csv": {
+      "sha256": "4aa3ebd1868e3bc6d3f9294a2de663eae0e003cd7ea39b317962e393ee9007c4"
+    },
+    "market/QCOM/2020.csv": {
+      "sha256": "e1d1766e16cea829a8654d4b1f6f2596e99c261c8598051d6d6a913602fd1ffd"
+    },
+    "market/QCOM/2021.csv": {
+      "sha256": "30980e034cd1a77e2bdd735b1098fd43241cec477120b1ac72ed491bd74000b2"
+    },
+    "market/QCOM/2022.csv": {
+      "sha256": "8a8fcda685f861218a793ce76219f3f097271f621a4de9a99b335650047f48e1"
+    },
+    "market/QCOM/2023.csv": {
+      "sha256": "e24f36a21b085a787a68ca224327a0536a124f5b00d2d5677028423741dcab6c"
+    },
+    "market/QCOM/2024.csv": {
+      "sha256": "a8d3282eb8849449de733fa9762e3f21aaeaa62e7068cf66cf3d5bf4c154a94d"
+    },
+    "market/QCOM/2025.csv": {
+      "sha256": "00a464c01f2648c507953de3adfd89d36c44e77792bdf3a6c9fb54fb8a2ad921"
+    },
+    "market/QCOM/2026.csv": {
+      "sha256": "29a21cc58292f6e493f3e62df223d36d37d59068ffdf4b86271762006068f1d2"
+    },
+    "market/QQQ/2009.csv": {
+      "sha256": "632b76234438bec2597ce2dd732d0c4b5fd439e364b7a3fd806de15d39b2ffd0"
+    },
+    "market/QQQ/2010.csv": {
+      "sha256": "0dab40582d26719e24e238da8af349a065480d7a604a1bba6eb0ad0d086a9f3d"
+    },
+    "market/QQQ/2011.csv": {
+      "sha256": "0d6ef5da26482a97d20a245b39274b060ad736fd093394c8279d49326d509e24"
+    },
+    "market/QQQ/2012.csv": {
+      "sha256": "b2b3dca279186630eb268d89473dbc51a7c244c606d8112846f655913bf124b7"
+    },
+    "market/QQQ/2013.csv": {
+      "sha256": "b07ce05faff712125475fc26eae9deab34bd588e41bec8ad623d5f0f25781b2c"
+    },
+    "market/QQQ/2014.csv": {
+      "sha256": "df819687893f80a5b815b210c83babfa03463938fa09aead08e7ba2c5b34ce4b"
+    },
+    "market/QQQ/2015.csv": {
+      "sha256": "329564dbc532fcc9bd4552a809e355d8952aece3d855ec1c63a4caa87cc0e8b4"
+    },
+    "market/QQQ/2016.csv": {
+      "sha256": "40f10c0d18214d1363e362e09de95705004232df3ef3e8fc6d78078f2a8f0610"
+    },
+    "market/QQQ/2017.csv": {
+      "sha256": "c9ff91f33f2d05e57bb37f3e9c62da7e1db9c2525727b3e65121fdfceed13af5"
+    },
+    "market/QQQ/2018.csv": {
+      "sha256": "00d663c584a5ff8d672cd54a393c8a2f706867a476c9b3ce4c3cb1c84ee3b0db"
+    },
+    "market/QQQ/2019.csv": {
+      "sha256": "de8e060df5fc64649dfeae96b9faed5326e36b39810b608d55937ea2e740aaea"
+    },
+    "market/QQQ/2020.csv": {
+      "sha256": "917bb248d47e1926310f3e4d8ce4ee0d5bee9dbbe974ff3b1bb61262db56a438"
+    },
+    "market/QQQ/2021.csv": {
+      "sha256": "cc8deaa09e8b6532cdefcdce7ed5a06da9f28fa0991bf9b9ef854ce13510e4f3"
+    },
+    "market/QQQ/2022.csv": {
+      "sha256": "92f22b79bacb8025266cfbf92d85f7412b86d994bd61794f4683327fe3d1c2c9"
+    },
+    "market/QQQ/2023.csv": {
+      "sha256": "470dcb3cfd8bb026c7591dde07713296985322ec7915b4eb3d682bc95104690e"
+    },
+    "market/QQQ/2024.csv": {
+      "sha256": "cc53337ba79c773eb734b0bbddb648aedd19d613a2fc52475d4061b14da26469"
+    },
+    "market/QQQ/2025.csv": {
+      "sha256": "23e61211d9094339c1ca83fd95c8449a7f028e1a4398479733c7d034dd308828"
+    },
+    "market/QQQ/2026.csv": {
+      "sha256": "9afb2da45add4b800ce637ed158155f9224727ac5f3c9e67b1c752ba754f4c95"
+    },
+    "market/QRVO/2026.csv": {
+      "sha256": "a726a4e3ce266afc156e3e878fa6ae313270c2b1079691fd76e446da3ccc5b24"
+    },
+    "market/RMBS/2009.csv": {
+      "sha256": "959684141f094cd2ae5fd1ee1bb98e3bfe895d3b7d62661e5dd3db4124e09976"
+    },
+    "market/RMBS/2010.csv": {
+      "sha256": "f2593a62fc93acf670f9572e16b841be2d255e81e04716d34ad47f5106ae80a8"
+    },
+    "market/RMBS/2011.csv": {
+      "sha256": "fe700fe6f2f01706e6523b99c39ab353565bf6f11b3588bbc8eddb6dbde47347"
+    },
+    "market/RMBS/2012.csv": {
+      "sha256": "37304a27292e38e46c8b352867061b665a6d1aacca6343fa82aabe1c8747fcba"
+    },
+    "market/RMBS/2013.csv": {
+      "sha256": "9d63afa9dba60a9375eb494bda35d146ecb3032b70fcc036bdd3dde7fada4d1f"
+    },
+    "market/RMBS/2014.csv": {
+      "sha256": "096a176fda534eafe80847130f9ef96561c3f2508c594d2c0881ac05fc9ca872"
+    },
+    "market/RMBS/2015.csv": {
+      "sha256": "d3fc6dd69893ef06f714f7de78f56cc7500488801c766d981e009743b6bb595e"
+    },
+    "market/RMBS/2016.csv": {
+      "sha256": "77b712a17a21593cb4454f823f2730f009368a4d1fb32d8cab68462411460d3f"
+    },
+    "market/RMBS/2017.csv": {
+      "sha256": "f2c2fed1b4000d921dea51d59853875535d6643e804fdcce1357c3e2988e8f9f"
+    },
+    "market/RMBS/2018.csv": {
+      "sha256": "d7f85c9635e9b2642180aa07416ef5267c2affc87e7e9f74346ed8d7107b505c"
+    },
+    "market/RMBS/2019.csv": {
+      "sha256": "5f4dcf17951dd1426b42eddb591d06d7962e8eec6f3f0c418c6040a4efa50dca"
+    },
+    "market/RMBS/2020.csv": {
+      "sha256": "09e1ec3dfa3f6bc2e09692d7a0b332dbb816a1eced4f1385f5e3ef1400cdb510"
+    },
+    "market/RMBS/2021.csv": {
+      "sha256": "ef8eb4452c17a4148b3ee123138ebbab51f3dd5887382d89beb999ba62034b6e"
+    },
+    "market/RMBS/2022.csv": {
+      "sha256": "bb0695df2485b191bda2f3459c8b7dd148cd9ebbc19e78c292249a27e438e24c"
+    },
+    "market/RMBS/2023.csv": {
+      "sha256": "581bdfc9392c057d96389f6fd8520da99de41587a77174951e43417a455c844c"
+    },
+    "market/RMBS/2024.csv": {
+      "sha256": "ad8584e182e0caeadccc197209efdded43fdd48e4278e40065c9637b4ba44f63"
+    },
+    "market/RMBS/2025.csv": {
+      "sha256": "07f85fbf4bcd91bbb4d1aba0db5bdbdd2356704df66f44db6e47c8d7329e0e2b"
+    },
+    "market/RMBS/2026.csv": {
+      "sha256": "ecdbddef417f099ec3f0923604ad7ab994c37dbd7c509a9f01431d8a0a172918"
+    },
+    "market/SLAB/2009.csv": {
+      "sha256": "b019bc94c2dcd5ab2db02a156cb6ef19dac0b6c58f4b9c260a8d8961e4ad5a3b"
+    },
+    "market/SLAB/2010.csv": {
+      "sha256": "c73bc8c57e187cce6f0600abef13423cb26ca275de93081cb3a087c47f549dda"
+    },
+    "market/SLAB/2011.csv": {
+      "sha256": "4bc883add7b13f63dcc64b949f22c9f1d1efacd6f5a712af8f31b7fe48a8fb85"
+    },
+    "market/SLAB/2012.csv": {
+      "sha256": "b2ac3b62419efb5f6d3a96724430bb32293c26c7edb734703f7db1d913bb0423"
+    },
+    "market/SLAB/2013.csv": {
+      "sha256": "5bbf08dac8672f2e3aa7aa81a4cf775c16314ea41fb66a34492828fc1070b646"
+    },
+    "market/SLAB/2014.csv": {
+      "sha256": "a563c20a40f1675b8497bc308c4f1ac820b6f1b05c0f740c04d17a876c647bd5"
+    },
+    "market/SLAB/2015.csv": {
+      "sha256": "6cddf1d52f47686c276dddf6b20fb9c938aacc075922248543b35ccfe9bf8188"
+    },
+    "market/SLAB/2016.csv": {
+      "sha256": "4c92d4e40e36c6834b782004e8c077d67ca4a458440f59feaaddb1bc70bf90e8"
+    },
+    "market/SLAB/2017.csv": {
+      "sha256": "a2d16c0a06edb5304ca166fe70dc5e5b14087051669d889dadc3c0ba17c84cbc"
+    },
+    "market/SLAB/2018.csv": {
+      "sha256": "979bbddcf4f9d7298838055998a74201f63098d50d867f23c2ecf21c71d988ce"
+    },
+    "market/SLAB/2019.csv": {
+      "sha256": "bdeaf82f7be6b59b81ce1c11fa96df5af4cff7c30d09c0995896e354c1589dbc"
+    },
+    "market/SLAB/2020.csv": {
+      "sha256": "de7305d926370d917cfd449c2d4980919bc0252eb6eb1c9b04cdcaec1cf1a597"
+    },
+    "market/SLAB/2021.csv": {
+      "sha256": "7cef3ac60b45123e85dd92eeabbb197a60f6920e00d78efe9c5620fe00e2426f"
+    },
+    "market/SLAB/2022.csv": {
+      "sha256": "b5ce1096dba05ca502b0a0bcda2f5c86517dcbfcc89805006d2df8492ebd3ec3"
+    },
+    "market/SLAB/2023.csv": {
+      "sha256": "7202a5c23825587d91c7389dba738798433a2be7407880b66e7846db670771f8"
+    },
+    "market/SLAB/2024.csv": {
+      "sha256": "962227e681975822231c50c6529a749b0013e95e6af71c6a29b4c311424e68cd"
+    },
+    "market/SLAB/2025.csv": {
+      "sha256": "fb214775baff4b637b01e7c9d3cc24330986e99cf7a1a2ef63289b8b7176c55a"
+    },
+    "market/SLAB/2026.csv": {
+      "sha256": "348499264484310e2d1d3eea90a8c3c7d61a295fa06c2846d34dbced9eb7989b"
+    },
+    "market/SMTC/2009.csv": {
+      "sha256": "364c302e0be03ba40451085c09e30b49e67a807be0b229c15c272eea96d1aeab"
+    },
+    "market/SMTC/2010.csv": {
+      "sha256": "e6d6f239a38e042a19b49ba5bfacd6bd35bbf18d6eb77e2d9192a77ac60ca142"
+    },
+    "market/SMTC/2011.csv": {
+      "sha256": "7da19436765206c9a7ba0b9a124de6b89cd1416aed10031bb55ccefada567154"
+    },
+    "market/SMTC/2012.csv": {
+      "sha256": "98ea12c92fd5ed159aeaffb6b8ad578b2cf3e53d35f6129e17a01d3829ef4d48"
+    },
+    "market/SMTC/2013.csv": {
+      "sha256": "17b16d88f643ffefd72716a35ed5a6431169dcac1a6b41448ef8b7bf7ebb0f81"
+    },
+    "market/SMTC/2014.csv": {
+      "sha256": "36742eda68bb74f60c01a7009b1cbb30fd96d691897f55d376b2427fa09ec6ba"
+    },
+    "market/SMTC/2015.csv": {
+      "sha256": "aef0658a0c4c5d094b4ab1b661eb4c4018603dd6741fee18a89574c7b88f6f53"
+    },
+    "market/SMTC/2016.csv": {
+      "sha256": "f69e4ae6b90e11ce96e2cfe1f46eb98880e5d88a88adb9476c4b35711e6eec7a"
+    },
+    "market/SMTC/2017.csv": {
+      "sha256": "a4e40c9281eb2d12add1978fcd1f8877579347a5c4148399113685d92bb1cd0a"
+    },
+    "market/SMTC/2018.csv": {
+      "sha256": "6eb76c91293d62e160daf8ce9b3105f293b9df00010f83c1a47e289bd94ebc50"
+    },
+    "market/SMTC/2019.csv": {
+      "sha256": "c5e3224c46a1bdea395ab09aff82cac7d7e99ee426c419a66c182099ee9eaa93"
+    },
+    "market/SMTC/2020.csv": {
+      "sha256": "84ca40cdd152d8f170cc74b81d69ff892cdaa45ec11f7bcca3f030a2321736a0"
+    },
+    "market/SMTC/2021.csv": {
+      "sha256": "a7976658bc493305e4865c7b11d1003ee6b65a71696d2b5a25ac3eb8de632192"
+    },
+    "market/SMTC/2022.csv": {
+      "sha256": "2f9f73fcb8116787ff0f1f6f070044daf90e04d434acd08ba5679287ba034390"
+    },
+    "market/SMTC/2023.csv": {
+      "sha256": "30042c4f35fb35a421b9f9f30016eca5a7423873d2bdb894ae81a9cbab0de002"
+    },
+    "market/SMTC/2024.csv": {
+      "sha256": "a2ece3d05b0558b07a73335aae136e88022bbf8b22c9dd92a8555361b2ec0268"
+    },
+    "market/SMTC/2025.csv": {
+      "sha256": "77095c67e084e972428a4e1ba25343aec1ec5e553dcbdb49830594fb6ccae336"
+    },
+    "market/SMTC/2026.csv": {
+      "sha256": "d17d30169cb9b5cb262331359cbf01ac13e1eed4bd0f36b8ea511d9a1b73b2de"
+    },
+    "market/SOXL/2010.csv": {
+      "sha256": "12c047365927bf8a71c783deb357f252081a8e0b7f7e2a2c4feca9d7f788fb3f"
+    },
+    "market/SOXL/2011.csv": {
+      "sha256": "a80a52e07e43965f157525d3956a807932064b0362194d3d673176f0003b402d"
+    },
+    "market/SOXL/2012.csv": {
+      "sha256": "5500f0533980a10d991c29c7180e65ca57290e9140f835b18e18e9ad5c25598b"
+    },
+    "market/SOXL/2013.csv": {
+      "sha256": "3500f2d40f4f39b5525a50869e6c27d8433938a8fd9611b4ebc2735a531c0aa3"
+    },
+    "market/SOXL/2014.csv": {
+      "sha256": "d1231a428cf533257ba6da2b2aa9466e09cb256bd192dacd0b3eaf2a8e5892c1"
+    },
+    "market/SOXL/2015.csv": {
+      "sha256": "f159d6cf6e02d028dfd7ee7af950e48c260aebeb233703bc229faf977efec4f2"
+    },
+    "market/SOXL/2016.csv": {
+      "sha256": "879921a8281fe56443541018424ed9afdaa54b69ea6373c827caf1c62226bdc1"
+    },
+    "market/SOXL/2017.csv": {
+      "sha256": "3d1c3835e5c4aab16e3a67cbe53e4e376e3979a072a5cdb0e81a832509341526"
+    },
+    "market/SOXL/2018.csv": {
+      "sha256": "402268b1c7129b97ad601a2fc338ed3e5a496176fb93bdcecf56b9b8cd102bb2"
+    },
+    "market/SOXL/2019.csv": {
+      "sha256": "732e7991968b05e668ca589f8bd2d1a2ea36ae68efac15caeab905bd9274c1ec"
+    },
+    "market/SOXL/2020.csv": {
+      "sha256": "fa14c909e26419fd953e0f3c2ddbbf600ee3481b0a028d926912e345d1a42f37"
+    },
+    "market/SOXL/2021.csv": {
+      "sha256": "eb6ea7f2947d2809f9d050c6398aee7e04da63b442c5dde24f935537653a819f"
+    },
+    "market/SOXL/2022.csv": {
+      "sha256": "4c6c063d3b54b8c2451c3bfe21b5e8059b59b326f81a0815843882ce86f62437"
+    },
+    "market/SOXL/2023.csv": {
+      "sha256": "123f8131a279832ecb43face8122c253b0e08e8818276d1ae12bdf841fc3574c"
+    },
+    "market/SOXL/2024.csv": {
+      "sha256": "4d73cca3066ebbad500675f591716bb69a13dec8850591f6964c5c8d2c954105"
+    },
+    "market/SOXL/2025.csv": {
+      "sha256": "46245520fea44288093fc36bc42ba57a4d01b05db1d360798c76eee71ffd5d56"
+    },
+    "market/SOXL/2026.csv": {
+      "sha256": "a3d75dde72a3319a92163c2736635c05aef25bf310182623f110c17e5e79ce73"
+    },
+    "market/SOXX/2009.csv": {
+      "sha256": "16c5612644c490baf02c37ef88180f5f65d440229be03d8eb7f48de4d8f7cded"
+    },
+    "market/SOXX/2010.csv": {
+      "sha256": "4420e4410e80b383593cf9e417d2a970fc7601858de8a26b77c9fe1d3940afb0"
+    },
+    "market/SOXX/2011.csv": {
+      "sha256": "14e00e42d1b03afea83874a8aa2a35793d58a7d89b93d71e716b453846c5c724"
+    },
+    "market/SOXX/2012.csv": {
+      "sha256": "7be7da6e376562efd84f86c840377015e2295b1f8f87fb4e51254c8977a40498"
+    },
+    "market/SOXX/2013.csv": {
+      "sha256": "2120575cb6efc0e9c4966b6cd11bff5194ba2f271f60e94a26c23a6e038ce8cc"
+    },
+    "market/SOXX/2014.csv": {
+      "sha256": "1d21c46728674b33dcd9463dd785d562ec09d2b142e2d304490be2fa14e42549"
+    },
+    "market/SOXX/2015.csv": {
+      "sha256": "72e024d1650052acef97d8829e4a2834fb7ef1e62087fb03b908044fa71c6ab4"
+    },
+    "market/SOXX/2016.csv": {
+      "sha256": "7a85839a2eb835bf7cdc44c552fde7f667bee2629423944fcad6388ea917193c"
+    },
+    "market/SOXX/2017.csv": {
+      "sha256": "52ba81e539d909818ccae9c142bd11796e228b50a45bc337a5a2490b67176877"
+    },
+    "market/SOXX/2018.csv": {
+      "sha256": "74714b221c09403c94deda2bf9d0eaa631277ab17c48100337445642d36cd295"
+    },
+    "market/SOXX/2019.csv": {
+      "sha256": "fb7ea076f191cfad3d294a9f4623045b6b837e1beef4a0eff0b956f24975a40c"
+    },
+    "market/SOXX/2020.csv": {
+      "sha256": "a71ce1c9de0f7cc60b8a6e76a6811f75c0416ce20da4a140ddcc11330c88fb9e"
+    },
+    "market/SOXX/2021.csv": {
+      "sha256": "d30eb68c1f95216ff59ff4f968b0e24edfb64a5488f590f64687487e75afecf4"
+    },
+    "market/SOXX/2022.csv": {
+      "sha256": "a21a75eb0985d9de8415058aec2b712db33c6ab099577c3dec119b0b99ca470c"
+    },
+    "market/SOXX/2023.csv": {
+      "sha256": "c7535a8d5871f8a25c84507dd22dc59b47d086621a4eae3408ce980847409a4c"
+    },
+    "market/SOXX/2024.csv": {
+      "sha256": "668a6a969ab921980991bb8e6dd38e7b7dc86f42b155e8bca30177beed2ffabc"
+    },
+    "market/SOXX/2025.csv": {
+      "sha256": "8d8d6a12d88e1fa73143bd9c1f672e9823ceef368d059d223ae51521684e2f1e"
+    },
+    "market/SOXX/2026.csv": {
+      "sha256": "f15fc3ea8a848cc84246f986e00581b47eb98601caf98340f3cee4a055aff91e"
+    },
+    "market/SPY/2009.csv": {
+      "sha256": "b8fc49dcd3b4eaa759b555d32214c23e5b4a74125e4784820c6d5590427b9fad"
+    },
+    "market/SPY/2010.csv": {
+      "sha256": "8a32dbdc75faf2b343ade31e7d64e4dc914484d9e02142040c82a7f11df5239f"
+    },
+    "market/SPY/2011.csv": {
+      "sha256": "caa2923712a41038a5fa72cc5bcedc0155d8411ec7ee50e85d3beffb8c28d659"
+    },
+    "market/SPY/2012.csv": {
+      "sha256": "835b6a19ceec5e720bc644bb8fb091bf9f6c218b704cc5fd5bb1819f4d53657a"
+    },
+    "market/SPY/2013.csv": {
+      "sha256": "78876a1206ff08340141dbe57900ee12bd3acbbe0c5297e5919934a67bb47c78"
+    },
+    "market/SPY/2014.csv": {
+      "sha256": "2c53e0642fc6dbc4eb6f0ac510edfbca662163207251772bfbc968e192909f2e"
+    },
+    "market/SPY/2015.csv": {
+      "sha256": "7afcc622ab83d50ec383a9b7c3b04850a021cb752c1bf1abd6018912cb137c55"
+    },
+    "market/SPY/2016.csv": {
+      "sha256": "7b5cd2230ae06455df8d68aae195339ff4031edb0e3987e7a1d067c9b313e956"
+    },
+    "market/SPY/2017.csv": {
+      "sha256": "1a46723280e27eae644e0c4a9e93cf3c4f25a4e54a0a8a2e8d7ae19230736706"
+    },
+    "market/SPY/2018.csv": {
+      "sha256": "ad03a16a40fc043c3a69dd34fdab9de2c96443021dd339d4131f53ba1fef953a"
+    },
+    "market/SPY/2019.csv": {
+      "sha256": "39b28c5d4cdc97b746dd01255647222b054a7936745442dca84dd03ee02b4476"
+    },
+    "market/SPY/2020.csv": {
+      "sha256": "ff11c26286daea634e083083e957f177d8d375dc59bb6b53a4545043c8bf9e0f"
+    },
+    "market/SPY/2021.csv": {
+      "sha256": "0d79945cc819b79791d9344a86b2f4c20d086209ec968c37acddec3f53756cda"
+    },
+    "market/SPY/2022.csv": {
+      "sha256": "9a613acec4c3e6e86749f6ed6156de5eadd221cf1356c77418ba7773dce32412"
+    },
+    "market/SPY/2023.csv": {
+      "sha256": "f212abf624f1d6e831062f14bcc7600d31e9b235780146429e187c5e83515146"
+    },
+    "market/SPY/2024.csv": {
+      "sha256": "c910ec5c28e86a0b16d016ab5b3133154ada5c8882b758bf05295641e241579f"
+    },
+    "market/SPY/2025.csv": {
+      "sha256": "73a495787c60f803aa92000514d3faf0a1fd70df9c865678616fbf120975dab7"
+    },
+    "market/SPY/2026.csv": {
+      "sha256": "ad91aa01979dd4d4b3d035ec3b7744f07ef59578d7b6a1c088938d9360d7c525"
+    },
+    "market/STM/2009.csv": {
+      "sha256": "1e5c3b4b8d5e9c126fe85e13085d35f82313f3d31230d793f430ea0c6c2a8746"
+    },
+    "market/STM/2010.csv": {
+      "sha256": "8089ddffb5b162b7f618359faaa9974ca1a995362946de9d81c570756b9f448e"
+    },
+    "market/STM/2011.csv": {
+      "sha256": "f4b7a30d8d18176f96547ec36c101026b5ff61a4ef8eea72732f76472d418046"
+    },
+    "market/STM/2012.csv": {
+      "sha256": "9a41cd95102216830ef2b876a06732798517a56285cca313a305c361abdf8c7f"
+    },
+    "market/STM/2013.csv": {
+      "sha256": "624066d8a20513485b682c686f3d4a97e2679a5fb5f2d9aab109e79a856c6932"
+    },
+    "market/STM/2014.csv": {
+      "sha256": "2ef3101539a307f26d85d000a4b6a4fae02a7655a255b5cb4500b7537d286ed2"
+    },
+    "market/STM/2015.csv": {
+      "sha256": "cb262afb6aba58f9bf05763d306b53cab301eb77c3c98fe19559202d523e861a"
+    },
+    "market/STM/2016.csv": {
+      "sha256": "515626138ea64b6c7f9ea60401760a04acc0fbb1cbace25b960776421fd252b5"
+    },
+    "market/STM/2017.csv": {
+      "sha256": "d27cb1b9378a260993e966ba7001c74c488918784eda8b71438037017773b331"
+    },
+    "market/STM/2018.csv": {
+      "sha256": "b9f703eb2f6817bf35177df50e37220901307c149182b2e83ca60882b03de487"
+    },
+    "market/STM/2019.csv": {
+      "sha256": "e48e7fb3bc697a9fa453f36f84ea4618d7ea6dfefae704ffd85dbf97e16a53e9"
+    },
+    "market/STM/2020.csv": {
+      "sha256": "6d4030c30c281bc7bdb71e6141f4c8a57d835f850d78b89bdebf914f3d837fc5"
+    },
+    "market/STM/2021.csv": {
+      "sha256": "76eea52b24fcb6693964d76d554176dbfefd002047a85f20377411e346b1d46b"
+    },
+    "market/STM/2022.csv": {
+      "sha256": "21933f5ccc5e392d38a0a646ab71bf4eb57d2cf17b8e1d33ff118288f1e16519"
+    },
+    "market/STM/2023.csv": {
+      "sha256": "3106082346ada929fa05314e4222d156b785655356c2bcd3003307e5c2243a61"
+    },
+    "market/STM/2024.csv": {
+      "sha256": "d526edf01d32a4b9ea041c85109bd5023746ddfdeb6781a48544fa84fec98b48"
+    },
+    "market/STM/2025.csv": {
+      "sha256": "af68a4440d1625f9c1e5553e13736cffbd25f95f8e17f1d91af112d727012f82"
+    },
+    "market/STM/2026.csv": {
+      "sha256": "1f088cf56386f6d3c0320a0e8694113abf9ef18a3d5d1fc8e25fbccb20d7f293"
+    },
+    "market/SWKS/2009.csv": {
+      "sha256": "2519f55d1da47ced2136165087cb48f38dc6d946a9b47a7bd7cbf7377af98d72"
+    },
+    "market/SWKS/2010.csv": {
+      "sha256": "c3c554c6c54134c57d1e5cc2d27ab5e602a2468bb3ba73bdc6858e2c862a2d2f"
+    },
+    "market/SWKS/2011.csv": {
+      "sha256": "78d1753855716cc7d77e4b775a0f0809996031709ccc644c2960278c970232fb"
+    },
+    "market/SWKS/2012.csv": {
+      "sha256": "56c7c8dc1286bc4504977b66a99861debd5725974df26cf56feda885fcda1efe"
+    },
+    "market/SWKS/2013.csv": {
+      "sha256": "3eb152ca344a1970f1d1cb759dba55e2ba6d9a3ff72e9127fe82a6c77be58832"
+    },
+    "market/SWKS/2014.csv": {
+      "sha256": "9eead2a67eba5893400c9e7c2c386ad8085c5bb254f289019115524bba228f00"
+    },
+    "market/SWKS/2015.csv": {
+      "sha256": "030f8206ac3399a5916fbdc490f5eb631aa123f5ba18ad09af32da90c478f88f"
+    },
+    "market/SWKS/2016.csv": {
+      "sha256": "53cecee0670f624d8004d8eec61e9c90ba0f1b729271dfb93e98a3c486c608d1"
+    },
+    "market/SWKS/2017.csv": {
+      "sha256": "f5e9cbea36b11559c74d8a8ea43399647281c325deeb4b1c2e4d02aa95310677"
+    },
+    "market/SWKS/2018.csv": {
+      "sha256": "384c6170370d464c62b16831c4a22361e5f22ea9a07f7164ea85e93905d88c57"
+    },
+    "market/SWKS/2019.csv": {
+      "sha256": "5ce2e4d68c2cf0b7186b2927e8f213a8496b1d6240946425223ce9b9d2eac138"
+    },
+    "market/SWKS/2020.csv": {
+      "sha256": "de790c0bbc6271fea16e02dd30963b0c24d7e28921bd21c0477dd7389d82dc3f"
+    },
+    "market/SWKS/2021.csv": {
+      "sha256": "93b5f6b9242b8e453150610f63f606cfbe3f6730425f2dc8d0c26e8a07ce823c"
+    },
+    "market/SWKS/2022.csv": {
+      "sha256": "658203b13becdb43dfd2cecf259f930499e477127b7bb51fb297121ea61b7662"
+    },
+    "market/SWKS/2023.csv": {
+      "sha256": "50572b942576cbb41da477a3888d6e7a2aaac67cf19a01539bdbddb9017ad9b8"
+    },
+    "market/SWKS/2024.csv": {
+      "sha256": "7fdee508bbb491b95f2d271ddfb6ded52c61101ee7b388abee0f7bee4b0550e4"
+    },
+    "market/SWKS/2025.csv": {
+      "sha256": "5213696bdbf23ed288f5a59a37a31dd0de359549f14a2bf4c0d7332bba29c846"
+    },
+    "market/SWKS/2026.csv": {
+      "sha256": "cb1780c98f7b19be6a2d578538228556af6fbcffc6c7bc35d140d2dda04934f6"
+    },
+    "market/SYNA/2009.csv": {
+      "sha256": "299daf2fde4e848cc9ffb9cfd38d4f73c3b49105e48dbb76a7751e14537808d7"
+    },
+    "market/SYNA/2010.csv": {
+      "sha256": "395a37939ae472275f1098212a1de718505a1a8853d00170f5e46538f1f6c886"
+    },
+    "market/SYNA/2011.csv": {
+      "sha256": "d64759e050a363aa477c2480f80fba6ec06046d0a9a180a5b8b51be93522c2c4"
+    },
+    "market/SYNA/2012.csv": {
+      "sha256": "0439f92be4a676212d7d58c45fc6bdab15a6f0d2cf077e11e195eaa63d459305"
+    },
+    "market/SYNA/2013.csv": {
+      "sha256": "029eccd1a47ce864827cd470fb26e8de21fc239e36a1eca4ea44344b818f649b"
+    },
+    "market/SYNA/2014.csv": {
+      "sha256": "254d778ceed05695fe503ac5015b017b8ce3b139ce309b698a182f9d1c801eb3"
+    },
+    "market/SYNA/2015.csv": {
+      "sha256": "2c73020ac5b9fe2646af14e1630792d343a6ccfb445352eb958db594f10170fc"
+    },
+    "market/SYNA/2016.csv": {
+      "sha256": "5ada7552a2e1e118d5133fe271d9ab55b99d366e77d80c9f8cf6e63a63c69f99"
+    },
+    "market/SYNA/2017.csv": {
+      "sha256": "8ba61f05a3d14e38e04a92903f90331f2665fae1e906b73ddad66de61be193b5"
+    },
+    "market/SYNA/2018.csv": {
+      "sha256": "bf83b8e96f4dfa0ee37d333f70894f89dbc0cf4bc1098e0264bfa0f7f6162ac7"
+    },
+    "market/SYNA/2019.csv": {
+      "sha256": "6437fbfd44f502548f2fe0d25ffcffb99ed2104eb785200fe5c18734c68f555a"
+    },
+    "market/SYNA/2020.csv": {
+      "sha256": "4024d371e74ae2e5581499610af3a99db21ef5dc08493b53bf856b8e5f0a0706"
+    },
+    "market/SYNA/2021.csv": {
+      "sha256": "1c4c653751003d8da356dc0a48950de03e4e09b87af5757105653a26f0b1a0e9"
+    },
+    "market/SYNA/2022.csv": {
+      "sha256": "27724052708961d79e560348da9b448a86ee8170574d98e048e0c43515a4ff9f"
+    },
+    "market/SYNA/2023.csv": {
+      "sha256": "97b5943a1d6a8e09d135eb6fa479dbc0852980ece9f3b71746c55dd57f5cd9ca"
+    },
+    "market/SYNA/2024.csv": {
+      "sha256": "374b5533838de7d9854c9994aedf20f0c7a21f8ba3ef9debce113d3d65fd6e16"
+    },
+    "market/SYNA/2025.csv": {
+      "sha256": "fd89d60feff07315da41f94fd792158cff55b93bb1c0cf956ecd4d03c09c7d11"
+    },
+    "market/SYNA/2026.csv": {
+      "sha256": "e676e27977deda9b142394504d9ee1513ef8563da620e8739d0a904d20d7343a"
+    },
+    "market/TER/2009.csv": {
+      "sha256": "e191311050e777c2419eb30289d5ea7b72837fef7a08301aeb1a6416fffca7cf"
+    },
+    "market/TER/2010.csv": {
+      "sha256": "c81d79e4db16a9643fe0af1719846216f6d20a48a2a899c1fb65daf3e4f9c4b9"
+    },
+    "market/TER/2011.csv": {
+      "sha256": "73a0658e9b5f23b0ffa2dc0a1f338e33fb1d615a7a316df1e174fe42ec17ff40"
+    },
+    "market/TER/2012.csv": {
+      "sha256": "92c72b7700c7cc36856f1137ef4961ea5f571aee8d6c0066ecb56a83d2512236"
+    },
+    "market/TER/2013.csv": {
+      "sha256": "95a0788d4aec7949620709b362d4369fa5f31cc39af9159a4484b1449d7841db"
+    },
+    "market/TER/2014.csv": {
+      "sha256": "ac3268508efd7eb18a86ea4cdcf765c08ab54352bbf851cdfd7ad19b96a939e3"
+    },
+    "market/TER/2015.csv": {
+      "sha256": "efe001fa1a8541d9e52115effbc1ab2098483933768412ca249ccae11aea0343"
+    },
+    "market/TER/2016.csv": {
+      "sha256": "879c670cef089c1dbd3639fce6a6a1acd6bf57ff3e9f106552360a8932bf725e"
+    },
+    "market/TER/2017.csv": {
+      "sha256": "639bf171e259e5bec451555628bb4beecfa8e1bd3ef8a40e50ad492876dfbe9b"
+    },
+    "market/TER/2018.csv": {
+      "sha256": "647009e1b583adf976a55fbf7248b4dc5eeec582ba5ab65b4482d7af652e0eee"
+    },
+    "market/TER/2019.csv": {
+      "sha256": "07d389c02bd1a787559b9806f7bdc5f8fe9c57fab32592d6d4952fb0dfd2e9d9"
+    },
+    "market/TER/2020.csv": {
+      "sha256": "8ee91760115a52e59f807155344bf4337bf4580c7750bbc17b0c01568d02ce35"
+    },
+    "market/TER/2021.csv": {
+      "sha256": "805ed0af4feaba20310672c0a7ce9bf6f1dfa15d0de065c87dac87457fa7fdda"
+    },
+    "market/TER/2022.csv": {
+      "sha256": "fe904cd9cb45c3075f29a85f2fbaa39aca1ddbee2b46f46134d5b69ce6d8b642"
+    },
+    "market/TER/2023.csv": {
+      "sha256": "7133cd7663a99ff894bc29aefbe2c2034f6964e06085b57031b65df8cbef66fd"
+    },
+    "market/TER/2024.csv": {
+      "sha256": "acfb1904fc99ce7021d917b775a5027151859dab3567e0d2c4879df9220be1f0"
+    },
+    "market/TER/2025.csv": {
+      "sha256": "74cf7a17dffd9d675013e56ac9566363cdea7de39a63abd0d6b4c252d7204d09"
+    },
+    "market/TER/2026.csv": {
+      "sha256": "71383597171d3d9decb00b37a8af5fdcc8f3997045634e78671ebc277a41140d"
+    },
+    "market/TSM/2009.csv": {
+      "sha256": "906abe6300c19bf1247b8044598e78437450386e3fd90d50b70be74f97174fbb"
+    },
+    "market/TSM/2010.csv": {
+      "sha256": "807c72b3d0fe3a566e7742b7f131a8bd01806afea2c4e2b25064b23e36bc8274"
+    },
+    "market/TSM/2011.csv": {
+      "sha256": "386a45d9e8576857b5aa29b2e977ec8a7682ab0c64ca9c72cca89c4f888d1e66"
+    },
+    "market/TSM/2012.csv": {
+      "sha256": "cddf834434ef8dc9ec0c1a5d205e570b5d5ef2176c1ad043ace85527cae25cce"
+    },
+    "market/TSM/2013.csv": {
+      "sha256": "7b8e8e158c5b7d7a2ddcc722d4fd8141f74b8e2a61e8adb233524299c30cd2d6"
+    },
+    "market/TSM/2014.csv": {
+      "sha256": "caec7cbdc6c39b9a11ee54fcd1ef937b950a4c2f970416fd4d46e7626bd19ec5"
+    },
+    "market/TSM/2015.csv": {
+      "sha256": "93bd38eadbaccb65b4ec17a1a13b9f494e3dc55fd6bfee74f9d8456407c37d73"
+    },
+    "market/TSM/2016.csv": {
+      "sha256": "38273480fce7634da4bbc74335072027ce483611c935e3167f0f6efa88c05b6b"
+    },
+    "market/TSM/2017.csv": {
+      "sha256": "618604156a106d2f7fbce36febd78c193d34cd79d96849549a2c643e03090c1f"
+    },
+    "market/TSM/2018.csv": {
+      "sha256": "7765d87d0ceb8a9748e3fd7e00735df4bf1205c77a9b0fcf55b6f2e98c7ddcde"
+    },
+    "market/TSM/2019.csv": {
+      "sha256": "69da8029d6841b421e063e7c8cc2e59c8e2c0404e2f559f3b41419272a4ec090"
+    },
+    "market/TSM/2020.csv": {
+      "sha256": "683f1eb5b5d5015eb798bf11bfb84f8498cf4701d9a0dcaa5fdea3669f5435c5"
+    },
+    "market/TSM/2021.csv": {
+      "sha256": "a5750586917f303aaeff7ba57eeb6edab3ac9f68993a1af526fa73ec487f0423"
+    },
+    "market/TSM/2022.csv": {
+      "sha256": "34264fb23ea76de98c9dcd49f7e989e25bfbef6ff556ce708eab3585a7e2d998"
+    },
+    "market/TSM/2023.csv": {
+      "sha256": "cf653b4cc9ade326dec3735cf5cfd4ae706ba359ba25c81d4788a50a8ea1635a"
+    },
+    "market/TSM/2024.csv": {
+      "sha256": "857942b4acbf2ce308c0de06c30c534308a79828f79e3f852201ba21b614bd2f"
+    },
+    "market/TSM/2025.csv": {
+      "sha256": "0fd660a4c6fb1d30827e5e6932936ac4a387b41d0479d73492bd6d615dbb22b7"
+    },
+    "market/TSM/2026.csv": {
+      "sha256": "83b30a6110a290d9e1ffa241561482899e6984b9ebabd5ba7332253614cf2e30"
+    },
+    "market/TXN/2009.csv": {
+      "sha256": "115a0b7314b77257956c621e1bd0bdfac6d2d52b41b3003682b99f9e67ecd521"
+    },
+    "market/TXN/2010.csv": {
+      "sha256": "3420768d4132d180d54d593ac2b1d17c00f8eb5207a30583a915c148b96f3802"
+    },
+    "market/TXN/2011.csv": {
+      "sha256": "73c4fba8d065d22625674366c0be6723c3036328044969092c67f1dccdd7c62e"
+    },
+    "market/TXN/2012.csv": {
+      "sha256": "869e86745d149faed0b866fb13e0ac34e999cf401bb677b94179ae96ddca1e31"
+    },
+    "market/TXN/2013.csv": {
+      "sha256": "5ad243bddf5ea87887a021293a82a412dc79134bf4d09a0fc522634d33c638dd"
+    },
+    "market/TXN/2014.csv": {
+      "sha256": "ca328f848960ac43e88853bf5624aedc78a9e259f8b6ca1740cbc8f5300d5616"
+    },
+    "market/TXN/2015.csv": {
+      "sha256": "65bc7b300f31d8109c0ae3c961aa675103a208e34450d0ae5fc7e55872b7a5e8"
+    },
+    "market/TXN/2016.csv": {
+      "sha256": "345fa4c14ffddd49441b275c0b2506f34e477576719f0dae6159ac734b686738"
+    },
+    "market/TXN/2017.csv": {
+      "sha256": "8a68b88cba7acd1325f786802142f7912074b2b71f7d721bfae5eef2c08083e4"
+    },
+    "market/TXN/2018.csv": {
+      "sha256": "091897f29d1376d24b561d5f2f1f05b037ce857fa26635914f086800fb50df9e"
+    },
+    "market/TXN/2019.csv": {
+      "sha256": "28439d6ed0d07a6901a259645ea25bb8ce6fef9660bf1cf14cfb6e58a9cd8cc7"
+    },
+    "market/TXN/2020.csv": {
+      "sha256": "442f15f264a95b38c8b40b9a496ad076923368c53e6ed477462684c5a79e038f"
+    },
+    "market/TXN/2021.csv": {
+      "sha256": "fd83e9da6a1c175e72b8d811a444ceeaef19a307522c90144b930ad65b725973"
+    },
+    "market/TXN/2022.csv": {
+      "sha256": "63268ea547cb2cde6916b2d3c7257ba35f13aa685bb941b305e73360c76eae8c"
+    },
+    "market/TXN/2023.csv": {
+      "sha256": "1cfcaf24a90f7d96e8c4495af98adcda4e23def5ff5f3219174db714b1d8031c"
+    },
+    "market/TXN/2024.csv": {
+      "sha256": "6c2a1a93e187c6c34d34675c37daaa01f38dfdea3bb600bbb9a57f81d76aadec"
+    },
+    "market/TXN/2025.csv": {
+      "sha256": "f48d01d96be2795be34fae662b24d1f3e5eef40154d85fa2071a4e2543ca2793"
+    },
+    "market/TXN/2026.csv": {
+      "sha256": "5e16d42d22c141c9ce725c20014d04e4e65555901da45ebdb4769d428e9d4699"
+    },
+    "market/UMC/2009.csv": {
+      "sha256": "a7bffc4ce62a40f47d190d03dead20c79f50302c03ee05bfff9507f74a68918c"
+    },
+    "market/UMC/2010.csv": {
+      "sha256": "1ab5fed4383c1e1e6f57c1d41c9873d00f64546c15d8f772f11ff717ea134589"
+    },
+    "market/UMC/2011.csv": {
+      "sha256": "b23e1027f3c95086850548ea0c40c4a613adbda2637a36a102144506dbe6f2af"
+    },
+    "market/UMC/2012.csv": {
+      "sha256": "8233abba35321b6e9c8e0004cd9e2ba8f608304b0ca644714153e9a2c14d896e"
+    },
+    "market/UMC/2013.csv": {
+      "sha256": "bbc502aaf63ea1423310c080de1b5de3a4105f9f3204dd7e0b75c83ad9689f29"
+    },
+    "market/UMC/2014.csv": {
+      "sha256": "80f4dbefaba8cf272ea98bb24a1a12bfa5f783669b9945adc8af7d7667a8c547"
+    },
+    "market/UMC/2015.csv": {
+      "sha256": "2e9d1d381bd21aca0954f956e399b6fea79e737415008dd803f91ca294e47934"
+    },
+    "market/UMC/2016.csv": {
+      "sha256": "c64f3804cbe9f3049cf88ee0862ecd58f703a2b42273e2353e78a438838028b8"
+    },
+    "market/UMC/2017.csv": {
+      "sha256": "e06990f6a9b22b61e87cacc4738dd1ce13c09498b1a10552f78ac7c6c0e599a3"
+    },
+    "market/UMC/2018.csv": {
+      "sha256": "60fff89b1b903714e58bd1e1d02c22845c41a5fcc4d28ac05ab9d248efb5310d"
+    },
+    "market/UMC/2019.csv": {
+      "sha256": "fe1b7878e5361cd2a0dcf2ba249c80df002e4f8e65a5a1eb362bfa67033faa05"
+    },
+    "market/UMC/2020.csv": {
+      "sha256": "6e0959d6c8433f77eb7db19c24dfa9e07e21166a90a0c4fb28eaee0f244874ef"
+    },
+    "market/UMC/2021.csv": {
+      "sha256": "f566b8668d3546144580b6a4c9bc592fdd8544105b79d20a42beedf507c8ffb1"
+    },
+    "market/UMC/2022.csv": {
+      "sha256": "d3f3147cdefe2baba44449f9ef70b3a1123183f8c1b5730a7121d27c9a62728e"
+    },
+    "market/UMC/2023.csv": {
+      "sha256": "9e6e08c7e925b4c971dedb50e7c7ddf1fae2268a4b4554bddcf962bdbf417760"
+    },
+    "market/UMC/2024.csv": {
+      "sha256": "040796f8d77db38f67bc871d58deb7ef596bf3c25a85346d82d9850de0744247"
+    },
+    "market/UMC/2025.csv": {
+      "sha256": "cb683503d71811e7e5e781b015d9f816da09a60182f03e0fb1443863a224489e"
+    },
+    "market/UMC/2026.csv": {
+      "sha256": "33ea0ff42c327ab6e0e2350c7dfd2ab6ede752a7159afd742b65cfb0cecf9b68"
+    },
+    "market/WOLF/2025.csv": {
+      "sha256": "042bd7f45220a9226cd6f74b828f7b8c07752e52507f5307d0563cee0dd3c5bd"
+    },
+    "market/WOLF/2026.csv": {
+      "sha256": "2f37e5a0e491decd43ac54c701c8da82e5041b3af572cc1e3d17ae55233626a3"
+    },
+    "macro/vix.csv": {
+      "sha256": "0719a91d889af78de805b0ffd93e776fe62c2a97b9c5f769d06960ce18eaba3e"
+    }
+  }
+}

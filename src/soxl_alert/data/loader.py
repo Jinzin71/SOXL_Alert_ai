@@ -216,14 +216,60 @@ def load_source(
     from soxl_alert.config import load_config
     from soxl_alert.research.periods import seal_cutoff
 
-    before = seal_cutoff(cfg if cfg is not None else load_config(), oos_access)
+    cfg = cfg if cfg is not None else load_config()
+    before = seal_cutoff(cfg, oos_access)
+    if before is None and _is_store(manifest_path, source_id):
+        # unsealed (final evaluation, or after it): development rows from the frozen development
+        # store, final-OOS rows from the separate OOS store; corrections in the OOS store to
+        # earlier dates are never used.
+        start = pd.Timestamp(str(cfg["research"]["final_oos_start"]))
+        dev = _load_source(manifest_path, source_id, root, start, None, "dev")
+        oos = _load_source(manifest_path, source_id, root, None, start, "oos")
+        return combine_dev_oos(dev, oos, start)
     data = _load_source(manifest_path, source_id, root, before)
     if before is not None and len(data.frame) and data.frame.index.max() >= before:
         raise AssertionError(f"{source_id}: sealed rows leaked through the loader")
     return data
 
 
-def _load_source(manifest_path, source_id, root, before) -> OhlcvData:
+def _is_store(manifest_path, source_id) -> bool:
+    entry = load_manifest(manifest_path).get(source_id, {})
+    return entry.get("kind") == "soxl_alert_store"
+
+
+def combine_dev_oos(dev: OhlcvData, oos: OhlcvData, start: pd.Timestamp) -> OhlcvData:
+    """Join development rows (< start) and final-OOS rows (>= start). Refuses overlap, duplicate
+    dates, or any NYSE session missing between the last development row and the first OOS row."""
+    from soxl_alert.data import calendar as cal
+
+    d, o = dev.frame, oos.frame
+    if len(d) and d.index.max() >= start:
+        raise DataSchemaError("development rows reach the final-OOS start")
+    if len(o) and o.index.min() < start:
+        raise DataSchemaError("final-OOS rows start before the final-OOS start")
+    if d.index.has_duplicates or o.index.has_duplicates:
+        raise DataSchemaError("duplicate dates in a store")
+    if len(d) and len(o):
+        gap = cal.sessions(
+            (d.index.max() + pd.Timedelta(days=1)).date(),
+            (o.index.min() - pd.Timedelta(days=1)).date(),
+        )
+        if len(gap):
+            raise DataSchemaError(f"sessions missing at the dev/OOS boundary: {list(gap)[:5]}")
+    frame = pd.concat([d, o]).sort_index(kind="stable")
+    meta = replace(
+        dev.meta,
+        path=f"{dev.meta.path} (< {start.date()}) + {oos.meta.path} (>= {start.date()})",
+        sha256=f"dev:{dev.meta.sha256} oos:{oos.meta.sha256}",
+        origin=f"dev: {dev.meta.origin} | oos: {oos.meta.origin}",
+        rows=len(frame),
+        last_date=frame.index[-1].date().isoformat() if len(frame) else None,
+        excluded_partial=tuple(dev.meta.excluded_partial) + tuple(oos.meta.excluded_partial),
+    )
+    return OhlcvData(frame=frame, meta=meta)
+
+
+def _load_source(manifest_path, source_id, root, before, since=None, role="dev") -> OhlcvData:
     sources = load_manifest(manifest_path)
     if source_id not in sources:
         raise DataSchemaError(f"Source '{source_id}' not in manifest {manifest_path}")
@@ -232,8 +278,10 @@ def _load_source(manifest_path, source_id, root, before) -> OhlcvData:
         from soxl_alert.data import store
 
         if "symbol" in entry:
-            return store.load_store_market(Path(root), entry["symbol"], source_id, before)
-        return store.load_store_macro(Path(root), entry["macro"], source_id, before)
+            return store.load_store_market(
+                Path(root), entry["symbol"], source_id, before, since, role
+            )
+        return store.load_store_macro(Path(root), entry["macro"], source_id, before, since, role)
     columns = tuple(c for c in entry.get("columns", ["date", "close"]) if c != "adj_close")
     data = load_ohlcv(
         Path(root) / entry["path"], source_id=source_id, required=columns, manifest_entry=entry

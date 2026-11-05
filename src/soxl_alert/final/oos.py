@@ -57,6 +57,7 @@ PACKAGES = (
 REGISTERED_FILES = (
     "data/manifest.yaml",
     "data/store_manifest.json",
+    "data/store_manifest_oos.json",
     "requirements-lock.txt",
     "pyproject.toml",
     "docs/oos_protocol.md",
@@ -108,24 +109,33 @@ def hashes(root: Path, card_path: Path) -> dict:
 
 
 def oos_extent(root: Path, cfg: dict) -> dict:
-    """Metadata only: which final-OOS rows exist. Reads the date column and whether the close
-    (value, for macro series) field is empty; no price is parsed, used or returned."""
+    """Metadata only: which rows exist at the boundary and in the final-OOS store. Reads the date
+    column and whether the close (value, for macro series) field is empty; no price is parsed,
+    used or returned. Development rows come from the frozen development store, final-OOS rows
+    from the separate OOS store."""
     from soxl_alert.data.loader import load_manifest
     from soxl_alert.data.store import _read_manifest
 
     start = pd.Timestamp(str(cfg["research"]["final_oos_start"]))
-    store = _read_manifest(root)
+    stores = {role: _read_manifest(root, role) for role in ("dev", "oos")}
     sources = load_manifest(root / cfg["data"]["manifest"])
     t = targets_from_config(cfg)[cfg["phase6"]["evaluate"][0]]
+    s0 = start.strftime("%Y-%m-%d")
 
-    def complete_dates(entry) -> list[str]:
+    def complete_dates(entry, role) -> list[str]:
+        store = stores[role]
         if "symbol" in entry:
+
+            def keep_file(r):
+                y = int(Path(r).stem)
+                return y >= start.year if role == "oos" else y <= start.year
+
             rels = sorted(
                 r
                 for r in store["files"]
                 if Path(r).parts[:2] == ("market", entry["symbol"])
                 and Path(r).stem.isdigit()
-                and int(Path(r).stem) >= start.year
+                and keep_file(r)
             )
             col = "close"
         else:
@@ -141,26 +151,46 @@ def oos_extent(root: Path, cfg: dict) -> dict:
             out += [
                 d
                 for d, v in zip(f["as_of_date"], f[col], strict=True)
-                if d >= start.strftime("%Y-%m-%d") and v.strip() != ""
+                if (d >= s0 if role == "oos" else d < s0) and v.strip() != ""
             ]
         return sorted(set(out))
 
     fcfg = cfg["features"]
-    primary = complete_dates(sources[fcfg["primary"]])
+    primary = complete_dates(sources[fcfg["primary"]], "oos")
     if len(primary) <= t.horizon:
-        raise EvaluationRefused("too few final-OOS sessions in the store")
+        raise EvaluationRefused("too few final-OOS sessions in the OOS store")
+    dev_last = complete_dates(sources[fcfg["primary"]], "dev")[-1]
+    gap = [
+        str(d.date())
+        for d in cal.sessions(
+            (pd.Timestamp(dev_last) + pd.Timedelta(days=1)).date(),
+            (pd.Timestamp(primary[0]) - pd.Timedelta(days=1)).date(),
+        )
+    ]
     last_label = primary[-1 - t.horizon]
     expected = [str(d.date()) for d in cal.sessions(start.date(), pd.Timestamp(primary[-1]).date())]
     aux_last = {
-        k: (complete_dates(sources[sid]) or [None])[-1]
+        k: (complete_dates(sources[sid], "oos") or [None])[-1]
         for k, sid in fcfg.get("auxiliary", {}).items()
     }
     return {
+        "development_store": {
+            "source_commit": stores["dev"].get("source_commit"),
+            "synced_at": stores["dev"].get("synced_at"),
+            "manifest_sha256": _sha(root / "data" / "store_manifest.json"),
+            "last_row_before_oos": dev_last,
+        },
+        "oos_store": {
+            "source_commit": stores["oos"].get("source_commit"),
+            "synced_at": stores["oos"].get("synced_at"),
+            "manifest_sha256": _sha(root / "data" / "store_manifest_oos.json"),
+        },
+        "boundary_missing_sessions": gap,
         "first_row": primary[0],
         "last_complete_bar": primary[-1],
         "last_label_row": last_label,
         "label_rule": f"a row t is evaluated when the {t.horizon} sessions after t are complete "
-        "bars in the registered store",
+        "bars in the registered OOS store",
         "sessions_expected_to_last_bar": len(expected),
         "sessions_present": len(primary),
         "missing_sessions": sorted(set(expected) - set(primary)),
@@ -168,8 +198,6 @@ def oos_extent(root: Path, cfg: dict) -> dict:
         "auxiliary_cover_last_label_row": all(
             v is not None and v >= last_label for v in aux_last.values()
         ),
-        "store_synced_at": store.get("synced_at"),
-        "store_source_commit": store.get("source_commit"),
     }
 
 
@@ -199,7 +227,8 @@ def _already_evaluated(root: Path, use_git: bool) -> str | None:
 
 # --------------------------------------------------------------------------- registration
 def register(root: Path, cfg: dict, card_path: Path, commit: str, use_git: bool = True) -> Path:
-    """Create a new registration (new id, hashes, approval phrase). An earlier registration is kept
+    """Create a new registration (new id and hashes, NO approval phrase; only date metadata of the
+    final-OOS store is read). An earlier registration is kept
     as ``registration_superseded_<n>.json``. Refused once an evaluation has started."""
     if cfg["research"]["oos_evaluated"]:
         raise EvaluationRefused("the final OOS has already been evaluated")
@@ -218,11 +247,37 @@ def register(root: Path, cfg: dict, card_path: Path, commit: str, use_git: bool 
         "oos_period": oos_extent(root, cfg),
         "status": "active",
     }
+    if body["oos_period"]["boundary_missing_sessions"]:
+        raise EvaluationRefused("sessions missing between the development and OOS stores")
     digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
     body["registration_id"] = f"REG-{digest[:16]}"
-    body["approval_phrase"] = f"APPROVED-OOS-{digest[16:28]}"
+    body["approval"] = {"issued": False, "phrase_sha256": None, "issued_utc": None}
     active.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
     return active
+
+
+def issue_approval(root: Path, cfg: dict) -> str:
+    """Issue the approval phrase for the active registration, ONCE, for the human approver. Only
+    its SHA-256 is stored; the phrase is returned to be shown to the user. Called only by the
+    explicit ``oos-issue-approval`` command, never by registration or evaluation."""
+    import secrets
+
+    if cfg["research"]["oos_evaluated"] or _already_evaluated(root, True):
+        raise EvaluationRefused("the final OOS evaluation has already been run")
+    path = oos_dir(root) / "registration.json"
+    if not path.exists():
+        raise EvaluationRefused("no active registration")
+    reg = json.loads(path.read_text(encoding="utf-8"))
+    if reg["approval"]["issued"]:
+        raise EvaluationRefused("an approval phrase was already issued for this registration")
+    phrase = f"APPROVED-OOS-{reg['registration_id'][4:12]}-{secrets.token_hex(6)}"
+    reg["approval"] = {
+        "issued": True,
+        "issued_utc": _now(),
+        "phrase_sha256": hashlib.sha256(phrase.encode()).hexdigest(),
+    }
+    path.write_text(json.dumps(reg, indent=1) + "\n", encoding="utf-8")
+    return phrase
 
 
 def supersede_active(root: Path) -> Path | None:
@@ -275,7 +330,9 @@ def preflight(root: Path, cfg: dict, approval: str, use_git: bool = True) -> dic
         raise EvaluationRefused(f"registered material changed: {changed[:10]}")
     if oos_extent(root, cfg) != reg["oos_period"]:
         raise EvaluationRefused("the final-OOS rows in the store differ from the registration")
-    if approval != reg["approval_phrase"]:
+    if not reg.get("approval", {}).get("issued"):
+        raise EvaluationRefused("no approval phrase has been issued for the active registration")
+    if hashlib.sha256(approval.encode()).hexdigest() != reg["approval"]["phrase_sha256"]:
         raise EvaluationRefused("approval phrase does not match the active registration")
     return reg
 

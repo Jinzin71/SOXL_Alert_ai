@@ -32,6 +32,11 @@ from soxl_alert.data.loader import DataSchemaError, OhlcvData, SourceMeta, file_
 
 STORE_DIR = Path("data/raw/soxl_alert_store")
 STORE_MANIFEST = Path("data/store_manifest.json")
+# Final-OOS store (user decision 2026-11-05): the development store above stays frozen at the
+# commit the model was trained on; rows from the final-OOS start come from this separate store.
+OOS_STORE_DIR = Path("data/raw/soxl_alert_store_oos")
+OOS_STORE_MANIFEST = Path("data/store_manifest_oos.json")
+ROLES = {"dev": (STORE_DIR, STORE_MANIFEST), "oos": (OOS_STORE_DIR, OOS_STORE_MANIFEST)}
 MARKET_COLUMNS = ("open", "high", "low", "close", "volume")
 STORE_ADJUSTMENT = (
     "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new "
@@ -57,14 +62,17 @@ def sync_store(
     root: Path,
     market: list[str] | None = None,
     macro: list[str] | None = None,
+    role: str = "dev",
 ) -> dict:
-    """Copy market/macro CSVs from a SOXL_Alert checkout and write the store manifest."""
+    """Copy market/macro CSVs from a SOXL_Alert checkout and write the store manifest.
+    ``role`` "dev" = the frozen development store, "oos" = the final-OOS store."""
+    store_dir, manifest_rel = ROLES[role]
     src = Path(source_repo) / "data" / "store"
     if not (src / "market").is_dir():
         raise DataSchemaError(
             f"{source_repo} does not look like a SOXL_Alert checkout (no data/store/market)"
         )
-    dest = Path(root) / STORE_DIR
+    dest = Path(root) / store_dir
     market = market or sorted(p.name for p in (src / "market").iterdir() if p.is_dir())
     macro = macro or ["vix"]
     files: dict[str, dict] = {}
@@ -93,18 +101,19 @@ def sync_store(
         "source_repository": "github.com/Jinzin71/SOXL_Alert",
         "source_commit": _git_head(Path(source_repo)),
         "synced_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-        "store_dir": str(STORE_DIR),
+        "store_dir": str(store_dir),
+        "role": role,
         "adjustment": STORE_ADJUSTMENT,
         "upstream_market_status": upstream.get("datasets", {}).get("market", {}),
         "files": files,
     }
-    path = Path(root) / STORE_MANIFEST
+    path = Path(root) / manifest_rel
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return manifest
 
 
-def _read_manifest(root: Path) -> dict:
-    path = Path(root) / STORE_MANIFEST
+def _read_manifest(root: Path, role: str = "dev") -> dict:
+    path = Path(root) / ROLES[role][1]
     if not path.exists():
         raise DataSchemaError(
             f"{path} missing: run `soxl-alert sync-store --from <SOXL_Alert checkout>`"
@@ -122,14 +131,20 @@ def _verified(root: Path, manifest: dict, rel: str) -> Path:
     return path
 
 
-def _read_before(path: Path, before: pd.Timestamp | None) -> pd.DataFrame:
-    """Read a store CSV. With ``before``, rows dated on or after it are skipped BEFORE their values
-    are parsed: only the date column is read to find them (sealed final-OOS rows never reach the
-    returned frame)."""
-    if before is None:
+def _read_window(path: Path, before: pd.Timestamp | None, since: pd.Timestamp | None):
+    """Read a store CSV keeping rows with since <= date < before. Rows outside the window are
+    skipped BEFORE their values are parsed: only the date column is read to find them (sealed
+    final-OOS rows never reach the returned frame)."""
+    if before is None and since is None:
         return pd.read_csv(path)
     dates = pd.read_csv(path, usecols=["as_of_date"], dtype=str)["as_of_date"]
-    drop = {i + 1 for i, d in enumerate(dates) if d >= before.strftime("%Y-%m-%d")}
+    hi = before.strftime("%Y-%m-%d") if before is not None else None
+    lo = since.strftime("%Y-%m-%d") if since is not None else None
+    drop = {
+        i + 1
+        for i, d in enumerate(dates)
+        if (hi is not None and d >= hi) or (lo is not None and d < lo)
+    }
     return pd.read_csv(path, skiprows=lambda i: i in drop)
 
 
@@ -139,18 +154,25 @@ def _year_of(rel: str) -> int | None:
 
 
 def load_store_market(
-    root: Path, symbol: str, source_id: str | None = None, before: pd.Timestamp | None = None
+    root: Path,
+    symbol: str,
+    source_id: str | None = None,
+    before: pd.Timestamp | None = None,
+    since: pd.Timestamp | None = None,
+    role: str = "dev",
 ) -> OhlcvData:
     """All years of one symbol, verified against the store manifest. Partial bars are excluded.
     ``before`` withholds rows dated on or after it; later yearly files are not opened."""
-    manifest = _read_manifest(root)
+    manifest = _read_manifest(root, role)
     rels = sorted(r for r in manifest["files"] if Path(r).parts[:2] == ("market", symbol))
     if before is not None:
         rels = [r for r in rels if _year_of(r) is None or _year_of(r) <= before.year]
+    if since is not None:
+        rels = [r for r in rels if _year_of(r) is None or _year_of(r) >= since.year]
     if not rels:
         raise DataSchemaError(f"symbol {symbol} was not synced")
     raw = pd.concat(
-        [_read_before(_verified(root, manifest, r), before) for r in rels], ignore_index=True
+        [_read_window(_verified(root, manifest, r), before, since) for r in rels], ignore_index=True
     )
     missing = [c for c in ("as_of_date", *MARKET_COLUMNS, "available_at") if c not in raw]
     if missing:
@@ -163,7 +185,7 @@ def load_store_market(
     meta = SourceMeta(
         source_id=source_id or f"store_{symbol.lower()}",
         path=f"{manifest['store_dir']}/market/{symbol}/*.csv",
-        sha256=file_sha256(Path(root) / STORE_MANIFEST),
+        sha256=file_sha256(Path(root) / ROLES[role][1]),
         origin=f"SOXL_Alert data store ({manifest['source_repository']} "
         f"@ {manifest['source_commit']}), "
         f"source={','.join(sorted(raw['source'].dropna().unique()))}",
@@ -183,12 +205,17 @@ def load_store_market(
 
 
 def load_store_macro(
-    root: Path, name: str, source_id: str | None = None, before: pd.Timestamp | None = None
+    root: Path,
+    name: str,
+    source_id: str | None = None,
+    before: pd.Timestamp | None = None,
+    since: pd.Timestamp | None = None,
+    role: str = "dev",
 ) -> OhlcvData:
-    """A macro series (e.g. vix) as a close-only frame; ``before`` as in ``load_store_market``."""
-    manifest = _read_manifest(root)
+    """A macro series (e.g. vix) as a close-only frame; window as in ``load_store_market``."""
+    manifest = _read_manifest(root, role)
     rel = str(Path("macro") / f"{name}.csv")
-    raw = _read_before(_verified(root, manifest, rel), before)
+    raw = _read_window(_verified(root, manifest, rel), before, since)
     raw.index = pd.DatetimeIndex(pd.to_datetime(raw["as_of_date"], format="%Y-%m-%d"), name="date")
     empty = raw["value"].isna()
     frame = pd.DataFrame({"close": raw.loc[~empty, "value"].astype(float)})

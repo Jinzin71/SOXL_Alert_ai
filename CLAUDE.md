@@ -12,14 +12,17 @@
    시작하지 않는다. 각 Phase 끝에 완료 내용, 수정 파일, 테스트 결과, 데이터 한계, 위험, 다음 단계를 보고한다.
 3. **main에 직접 커밋하지 않는다.** 작업 브랜치에서 커밋·푸시하고, PR은 요청이 있을 때만 만든다.
 4. **데이터를 만들어내지 않는다.** 원본은 `data/raw/`(Git 제외), 출처는 `data/manifest.yaml`과
-   `data/store_manifest.json`. 최신 데이터는 `soxl-alert sync-store --from <SOXL_Alert checkout>`로만 가져온다. 새 파일을
+   `data/store_manifest.json`. 최신 데이터는 `soxl-alert sync-store --from <SOXL_Alert checkout>`로만 가져온다(기본: OOS 저장소
+   `data/raw/soxl_alert_store_oos`). 개발 저장소(`data/raw/soxl_alert_store`, 원천 `eb9fce2`)는 고정이며 사용자 결정 없이
+   `--role dev --allow-dev-resync`로 덮어쓰지 않는다. 새 파일을
    쓰면 manifest에 출처·수집일·시간대·수정주가 기준·SHA-256을 추가한다. 네트워크가 막히면 그 사실을 보고한다.
 5. **미래 정보 금지.** 새 지표·Feature는 `tests/test_no_lookahead.py` 방식의 검사를 통과해야 한다.
    최종 OOS 구간(`research.final_oos_start`, 현재 2024-01-02~)은 봉인되어 있다. 최종 평가 한 번에만
    `final_oos_rows(..., FINAL_EVALUATION_TOKEN)`로 읽는다. 그 호출은 `research/periods.py`와 `final/oos.py`(등록·승인 문구·커밋된 잠금·git 이력 검사로 1회만 실행)에만
    둔다. **모든 로더(`load_source`, `build_dataset`)는 기본적으로 OOS 시작일 이후 행을 돌려주지 않는다**
    (`research.periods.seal_cutoff`). 봉인은 평가기의 토큰이나 `research.oos_evaluated: true`로만 풀린다. 그동안 OOS 기간
-   가격이 필요한 검사(MTS 스크린샷 대조, Alpha Vantage 대조)는 사유를 밝히고 건너뛴다. **모델 학습, Feature 선택, Optuna 최적화, 라벨·경보
+   가격이 필요한 검사(MTS 스크린샷 대조, Alpha Vantage 대조)는 사유를 밝히고 건너뛴다. MTS 대조는 OOS 평가 확정 뒤
+   별도 진단으로만 실행하고, 그 결과를 OOS 판정·모델·임계값 변경에 쓰지 않는다(사용자 결정 2026-11-05). **모델 학습, Feature 선택, Optuna 최적화, 라벨·경보
    임계값 조정, 보정, 모델 선택에 OOS를 쓰지 않는다**(사용자 지시 2026-11-04).
    **OOS 기간은 사용자 승인 없이 바꾸지 않는다.** 변경이 필요하다고 판단되면 먼저 근거와 함께 다음을 보고하고
    승인을 기다린다: (1) 현재 OOS 시작일·종료일, (2) 전체 데이터 중 비중, (3) OOS 거래일 수, (4) 급등·급락

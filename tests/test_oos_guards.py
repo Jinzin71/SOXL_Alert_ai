@@ -67,12 +67,19 @@ def repo(tmp_path, cfg, ds, card_template, monkeypatch):  # noqa: F811
     (root / "docs" / "prospective_protocol.md").write_text("prospective\n")
     t = ds.labels["bv__h3__up"].notna() & ds.labels["bv__h3__down"].notna()
     oos_rows = ds.labels.index[t & (ds.labels.index >= pd.Timestamp(ds.periods.final_oos_start))]
-    extent = {"first_row": str(oos_rows.min().date()), "last_label_row": str(oos_rows.max().date())}
+    extent = {
+        "first_row": str(oos_rows.min().date()),
+        "last_label_row": str(oos_rows.max().date()),
+        "boundary_missing_sessions": [],
+    }
     monkeypatch.setattr(O, "oos_extent", lambda root, cfg: extent)
     git(root, "init", "-q")
     commit_all(root, "init")
     reg = json.loads(O.register(root, cfg, card_dir / "card.json", "test").read_text())
+    assert "approval_phrase" not in reg and reg["approval"]["issued"] is False
     commit_all(root, "register")
+    reg["approval_phrase"] = O.issue_approval(root, cfg)  # synthetic phrase, temp repo only
+    commit_all(root, "issue approval")
     calls = []
 
     def factory():
@@ -159,8 +166,15 @@ def test_reregistration_keeps_the_old_one_as_superseded(repo, cfg):
     assert old["status"] == "superseded" and old["registration_id"] == reg["registration_id"]
     assert new["registration_id"] != reg["registration_id"] and new["status"] == "active"
     commit_all(root, "re-register")
-    with pytest.raises(O.EvaluationRefused, match="approval"):
+    with pytest.raises(O.EvaluationRefused, match="no approval phrase"):
         O.evaluate(root, cfg, reg["approval_phrase"], lambda: None)  # old phrase is dead
+    phrase = O.issue_approval(root, cfg)
+    commit_all(root, "issue")
+    with pytest.raises(O.EvaluationRefused, match="already issued"):
+        O.issue_approval(root, cfg)
+    with pytest.raises(O.EvaluationRefused, match="approval"):
+        O.evaluate(root, cfg, reg["approval_phrase"], lambda: None)
+    assert phrase != reg["approval_phrase"]
 
 
 def test_unauthorized_access_to_sealed_rows_is_refused(cfg, ds):  # noqa: F811

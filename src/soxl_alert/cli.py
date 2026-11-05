@@ -69,6 +69,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     sy.add_argument("--from", dest="source", required=True, help="path to a SOXL_Alert checkout")
     sy.add_argument("--symbols", nargs="*", default=None, help="market symbols (default: all)")
+    sy.add_argument(
+        "--role",
+        choices=["oos", "dev"],
+        default="oos",
+        help="oos (default): the final-OOS store; dev: the frozen development store",
+    )
+    sy.add_argument(
+        "--allow-dev-resync",
+        action="store_true",
+        help="required to overwrite the frozen development store (changes the model fingerprint)",
+    )
+    ia = sub.add_parser(
+        "oos-issue-approval", help="HUMAN STEP: issue the one-time approval phrase (shown once)"
+    )
+    ia.add_argument("--confirm", required=True, help="the active registration id")
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     out = Path(args.out)
@@ -245,10 +260,25 @@ def main(argv: list[str] | None = None) -> int:
             # preflight, hash, approval and committed-lock steps
             print(evaluate(PROJECT_ROOT, cfg, args.approval))
             return 0
+        if args.command == "oos-issue-approval":
+            from soxl_alert.final.oos import issue_approval
+
+            reg = json.loads((PROJECT_ROOT / "experiments/oos/registration.json").read_text())
+            if args.confirm != reg["registration_id"]:
+                print("refused: --confirm must equal the active registration id")
+                return 2
+            print(issue_approval(PROJECT_ROOT, cfg))
+            return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_store
 
-            m = sync_store(Path(args.source), PROJECT_ROOT, market=args.symbols)
+            if args.role == "dev" and not args.allow_dev_resync:
+                print(
+                    "refused: the development store is frozen (model trained on it); "
+                    "use --allow-dev-resync only with the user's explicit decision"
+                )
+                return 2
+            m = sync_store(Path(args.source), PROJECT_ROOT, market=args.symbols, role=args.role)
             print(f"synced {len(m['files'])} files from {m['source_commit']} -> {m['store_dir']}")
             return 0
         if args.command == "indicator-report":
