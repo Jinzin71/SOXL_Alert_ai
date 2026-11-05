@@ -124,8 +124,8 @@
  "status": "active",
  "registration_id": "REG-4bb43ef43d6d4636",
  "approval": {
-  "issued": false,
-  "phrase_sha256": null,
-  "issued_utc": null
+  "issued": true,
+  "issued_utc": "2026-11-05T00:48:51+00:00",
+  "phrase_sha256": "ff180e4c441441682808aa6e18928f9d40136f9d97b66703d4df877d8595a9af"
  }
 }
