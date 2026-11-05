@@ -1,20 +1,45 @@
 {
  "plan_id": "P8C-SIM-v2.4",
- "status": "DRAFT, NOT FROZEN. Not freeze 1, not freeze 2, not an execution approval. pre_execution_validation must refuse while any K value is null, the cell list or truth tables are absent, open_design_issues is non-empty, or no execution approval exists.",
- "document": "reports/phase8c_sim_v2_4_plan.md (inheritance from v2, retirement table, size comparison)",
+ "status": "DRAFT REVISION r2 (decision record section 12). Freeze 1 fixes plan_core by core_hash_rule; freeze 2 is NOT approved. Not an execution approval. pre_execution_validation must refuse while K11, K12 or K20 is null, the cell list or truth tables are absent, or no execution approval exists.",
+ "relation_to_previous_versions": {
+  "rule": "v2.4 restates every element it keeps; an element of v2.3 not restated here is retired or mapped as listed in reports/phase8c_sim_v2_4_plan.md section 13 (v2.3 key map). Text of v2.3 and earlier is NOT implicitly in force.",
+  "previous_files_kept_unchanged": [
+   "experiments/phase8c/sim_plan_v2_1.json",
+   "experiments/phase8c/sim_plan_v2_2.json",
+   "experiments/phase8c/sim_plan_v2_3.json",
+   "reports/phase8c_sim_v2_1_plan.md",
+   "reports/phase8c_sim_v2_2_plan.md",
+   "reports/phase8c_sim_v2_3_plan.md"
+  ]
+ },
+ "document": "reports/phase8c_sim_v2_4_plan.md (r2: inheritance from v2, v2.3 key map, retirement table, size comparison)",
  "basis": [
-  "reports/phase8c_decision_record.md sections 8-11 (section 11: delegated decisions and exact-truth switch)",
-  "experiments/phase8c/exact_truth/ (method verification PASS, commit 1e49efe)",
+  "reports/phase8c_decision_record.md sections 8-12 (11: exact-truth switch; 12: OI-1..OI-3, targeting rule, core ranges, G and P approvals by delegation)",
+  "experiments/phase8c/exact_truth/ (first verification commit 1e49efe; re-verification after section 12 fixes: logs/verification_r2.json, logs/shape_check.json)",
   "experiments/phase8c/v2_4_diag_record.json (SIM-DG-1; DG-2 reachability used for K21)",
   "reports/phase8c_sim_v2_3_defect_resolution_design*.md (R1, R2, R2.1, R2.2 retained items)"
  ],
  "data": "SYNTHETIC ONLY. No market, development, old-OOS or evaluation data; no project data loader (C16).",
+ "replicate_layout": {
+  "inheritance": "RETAINED from v2.3",
+  "burn_in": 200,
+  "development": 1500,
+  "development_label_rows": "1..1497 (label shocks within development)",
+  "gap_sessions": 5,
+  "evaluation_max": 2016,
+  "label_lookahead": 3,
+  "note": "gap mirrors approval C's 5-session embargo; gap labels are never computed or used",
+  "evaluation_window": "rows 1..L of the evaluation segment (L in cells.lengths), followed by the 3 label-lookahead rows L+1..L+3; one window per replicate",
+  "onset": "D1/D2 onset = floor(L/2) counted inside the evaluation window (row floor(L/2)+1 is the first shifted or distorted row); the shift persists through the lookahead rows; no wrap",
+  "latent_start": "stationary start of z and R before burn-in (U14); the evaluation window is therefore stationary"
+ },
  "primary_metric": {
   "definition": "dB = mean_t[(p_T7,t - y_t)^2 - (p_new,t - y_t)^2]",
-  "direction": "dB > 0 means the new model is better (decision record 8-1)"
+  "direction": "dB > 0 means the new model is better (decision record 8-1)",
+  "inheritance": "RETAINED"
  },
  "decisions": {
-  "status": "DECIDED by delegation 2026-11-05 (decision record section 11); not frozen until freeze 1",
+  "status": "DECIDED by delegation 2026-11-05 (decision record sections 11 and 12)",
   "NOT_APPLICABLE": "sentinel for a field whose applies_if is false; null always means undecided",
   "U1_alpha": 0.05,
   "U2_tau": 0.01,
@@ -43,143 +68,600 @@
   "U17_size_adjusted_ranking": true,
   "U18_generator_failure": "halt_before_S (generator-stage failures return to the user before freeze 2)",
   "U19_event_gate": "not_applicable",
-  "U20_D1_D2_rule": "per_length_window_average"
+  "U20_D1_D2_rule": "per_length_window_average",
+  "OI_1_D2_comparator_timing": "after_onset_only",
+  "OI_2_H0_cross_scope": "D0_only",
+  "OI_3_unreachable_policy": "structurally_unreachable_kept_listed_excluded_from_aggregation_and_size"
  },
  "confirmation_items": {
-  "K5_replicates": {"value": {"S_null": 1000, "S_scenario": 300, "C_null": 2000, "C_power": 1000, "C_D3": 1000, "C_sens_H1": 1000, "C_sens_H0": 2000, "V_null": 2000, "V_power": 1000, "V_D3": 1000}, "confirmed": true},
-  "K6_bootstrap_reps": {"value": {"S": 999, "C": 2000, "V": 2000}, "confirmed": true},
-  "K8_failed_handling": {"value": "FAILED counts as PASS for size, not-PASS for power; FAILED share > 1% in any null cell -> inadmissible", "confirmed": true},
-  "K9_methods": {"value": ["DM_NWauto", "DM_NW5", "DM_NW10", "DM_NW20", "DM_NW40", "MBB_L10", "MBB_L20", "MBB_L40", "MBB_L60", "SB_L20", "SB_L40"], "confirmed": true, "note": "definitions in uncertainty_methods"},
-  "K10_sensitivity": {"value": ["X01_kappa_2", "X02_kappa_5", "X03_share_0.10", "X04_share_0.40", "X05_regime_unobserved_both", "X06_regime_observed_new_only", "X07_rs_rho_0.90", "X08_rs_rho_0.99"], "confirmed": true, "note": "base P09; D0; different information; report only; X06 one cell per length, computed truth, no null"},
-  "K11_compute_cap": {"value": null, "confirmed": false, "set_at": "freeze 2, after pilot P"},
-  "K12_cell_list_sha256": {"value": null, "confirmed": false, "set_at": "freeze 2, by generator G"},
-  "K14_groups": {"value": {"information": ["shared", "different"], "process_family": ["AR_P01_P08", "RS_P09_P10"], "degradation": ["D0", "D1", "D2"]}, "confirmed": true, "use": "reporting only (U17 size_rule R2)"},
-  "K16_approval_file": {"value": {"file": "experiments/phase8c/sim_approvals.json", "items": ["SIM-v2.4-G", "SIM-v2.4-P", "SIM-v2.4-execution", "SIM-v2.4-T7-mimic"]}, "confirmed": true},
-  "K17_pilot_policy": {"value": "seed namespace 'pilot'; kernel-level timing on synthetic inputs; no decision function imported; outputs {unit, n, L_b, B, reps, wall time, ops} only", "confirmed": true},
-  "K20_cost_safety": {"value": null, "confirmed": false, "set_at": "freeze 2, after pilot P", "fields": ["safety_factor", "stop_at_stage_boundary"]},
-  "K21_cross_new_loss": {"value": 0.001, "confirmed": true, "basis": "DG-2: all four pairs reachable at loss 0.001 in all 20 (process, information) combinations"}
+  "K5_replicates": {
+   "value": {
+    "S_null": 1000,
+    "S_scenario": 300,
+    "C_null": 2000,
+    "C_power": 1000,
+    "C_D3": 1000,
+    "C_sens_H1": 1000,
+    "C_sens_H0": 2000,
+    "V_null": 2000,
+    "V_power": 1000,
+    "V_D3": 1000
+   },
+   "confirmed": true
+  },
+  "K6_bootstrap_reps": {
+   "value": {
+    "S": 999,
+    "C": 2000,
+    "V": 2000
+   },
+   "confirmed": true
+  },
+  "K8_failed_handling": {
+   "value": "FAILED counts as PASS for size, not-PASS for power; FAILED share > 1% in any null cell -> inadmissible",
+   "confirmed": true
+  },
+  "K9_methods": {
+   "value": [
+    "DM_NWauto",
+    "DM_NW5",
+    "DM_NW10",
+    "DM_NW20",
+    "DM_NW40",
+    "MBB_L10",
+    "MBB_L20",
+    "MBB_L40",
+    "MBB_L60",
+    "SB_L20",
+    "SB_L40"
+   ],
+   "confirmed": true,
+   "note": "definitions in uncertainty_methods"
+  },
+  "K10_sensitivity": {
+   "value": [
+    "X01_kappa_2",
+    "X02_kappa_5",
+    "X03_share_0.10",
+    "X04_share_0.40",
+    "X05_regime_unobserved_both",
+    "X06_regime_observed_new_only",
+    "X07_rs_rho_0.90",
+    "X08_rs_rho_0.99"
+   ],
+   "confirmed": true,
+   "note": "base P09; D0; different information; report only; X06 one cell per length, computed truth, no null"
+  },
+  "K11_compute_cap": {
+   "value": null,
+   "confirmed": false,
+   "set_at": "freeze 2, after pilot P"
+  },
+  "K12_cell_list_sha256": {
+   "value": null,
+   "confirmed": false,
+   "set_at": "freeze 2, by generator G"
+  },
+  "K14_groups": {
+   "value": {
+    "information": [
+     "shared",
+     "different"
+    ],
+    "process_family": [
+     "AR_P01_P08",
+     "RS_P09_P10"
+    ],
+    "degradation": [
+     "D0",
+     "D1",
+     "D2"
+    ]
+   },
+   "confirmed": true,
+   "use": "reporting only (U17 size_rule R2)"
+  },
+  "K16_approval_file": {
+   "value": {
+    "file": "experiments/phase8c/sim_approvals.json",
+    "items": [
+     "SIM-v2.4-G",
+     "SIM-v2.4-P",
+     "SIM-v2.4-execution",
+     "SIM-v2.4-T7-mimic"
+    ]
+   },
+   "confirmed": true
+  },
+  "K17_pilot_policy": {
+   "value": "seed namespace 'pilot'; kernel-level timing on synthetic inputs; no decision function imported; outputs {unit, n, L_b, B, reps, wall time, ops} only",
+   "confirmed": true
+  },
+  "K20_cost_safety": {
+   "value": null,
+   "confirmed": false,
+   "set_at": "freeze 2, after pilot P",
+   "fields": [
+    "safety_factor",
+    "stop_at_stage_boundary"
+   ]
+  },
+  "K21_cross_new_loss": {
+   "value": 0.001,
+   "confirmed": true,
+   "basis": "DG-2: all four pairs reachable at loss 0.001 in all 20 (process, information) combinations"
+  }
  },
  "processes": {
-  "source": "identical to sim_plan_v2_3.json processes (P01-P08 AR(1), P09-P10 regime switching); restated here",
+  "source": "identical to sim_plan_v2_3.json processes (P01-P08 AR(1), P09-P10 regime switching); restated here; sensitivity_X restates K10 numerically",
   "ar1": "z AR(1) stationary N(0,1); q = min(0.5, a exp(sigma z - sigma^2/2)); pi_t = 1 - prod_{j=1..3}(1 - q_{t+j})",
-  "ar1_conditions": {"P01": [0.97, 0.13, 0.6], "P02": [0.9, 0.13, 0.6], "P03": [0.95, 0.13, 0.6], "P04": [0.99, 0.13, 0.6], "P05": [0.97, 0.1, 0.6], "P06": [0.97, 0.16, 0.6], "P07": [0.97, 0.13, 0.4], "P08": [0.97, 0.13, 0.8]},
-  "ar1_condition_fields": ["rho", "rate", "sigma"],
+  "ar1_conditions": {
+   "P01": [
+    0.97,
+    0.13,
+    0.6
+   ],
+   "P02": [
+    0.9,
+    0.13,
+    0.6
+   ],
+   "P03": [
+    0.95,
+    0.13,
+    0.6
+   ],
+   "P04": [
+    0.99,
+    0.13,
+    0.6
+   ],
+   "P05": [
+    0.97,
+    0.1,
+    0.6
+   ],
+   "P06": [
+    0.97,
+    0.16,
+    0.6
+   ],
+   "P07": [
+    0.97,
+    0.13,
+    0.4
+   ],
+   "P08": [
+    0.97,
+    0.13,
+    0.8
+   ]
+  },
+  "ar1_condition_fields": [
+   "rho",
+   "rate",
+   "sigma"
+  ],
   "regime": "R Markov {calm, turbulent}; q multiplied by kappa = 3 when turbulent; rho 0.97, sigma 0.6, rate 0.13, stationary turbulent share 0.25; models observe R",
-  "regime_conditions": {"P09": {"p_turb_to_calm": 0.01, "p_calm_to_turb": 0.003333}, "P10": {"p_turb_to_calm": 0.003, "p_calm_to_turb": 0.001}},
-  "a": "deterministic root of E[pi] = rate (grid/quadrature, tolerance 1e-10 on E[pi])"
+  "regime_conditions": {
+   "P09": {
+    "p_turb_to_calm": 0.01,
+    "p_calm_to_turb": 0.003333
+   },
+   "P10": {
+    "p_turb_to_calm": 0.003,
+    "p_calm_to_turb": 0.001
+   }
+  },
+  "a": "deterministic root of E[pi] = rate (grid/quadrature, tolerance 1e-10 on E[pi])",
+  "sensitivity_X": {
+   "base": "P09 (rho 0.97, sigma 0.6, rate 0.13, kappa 3, p_turb_to_calm 0.01, p_calm_to_turb 0.003333); every X variant changes only the listed parameter and re-solves a",
+   "X01_kappa_2": "kappa 2",
+   "X02_kappa_5": "kappa 5",
+   "X03_share_0.10": "p_calm_to_turb = 0.01 x 0.10 / 0.90 (double precision), p_turb_to_calm 0.01",
+   "X04_share_0.40": "p_calm_to_turb = 0.01 x 0.40 / 0.60 (double precision), p_turb_to_calm 0.01",
+   "X05_regime_unobserved_both": "P09 dynamics; both models use p0u(x) = E[pi | x] (R not observed); comparator distorted per cell",
+   "X06_regime_observed_new_only": "P09 dynamics; new model p0(x, R), comparator p0u(x') with independent noise, no distortion; truth computed, not targeted; no null",
+   "X07_rs_rho_0.90": "AR rho 0.90",
+   "X08_rs_rho_0.99": "AR rho 0.99",
+   "use": "stage C only; D0 only; different information; report only; never enters selection, length choice, size criterion or aggregation"
+  }
  },
  "models": {
-  "new": "p0(x, R) = E[pi | x, R], x = z + N(0, 0.25); computed by deterministic recursion and quadrature",
-  "information": {"shared": "comparator = distortion of p_new", "different": "comparator = distortion of p0(x', R), independent observation noise"},
-  "families": {"F1": "odds x k, k > 1", "F2": "odds x k, k < 1", "F3": "logit spread about logit(rate) x c, c > 1", "F4": "logit spread x c, c < 1"},
-  "t7_mimic": {"enabled": false, "enable_requires": "U13 true and SIM-v2.4-T7-mimic entry (K16)"}
+  "inheritance": "MODIFIED (new model computed by deterministic recursion and quadrature; T7-mimic disabled by U13)",
+  "new": "G(s = 0.5): p_new,t = p0(x_t, R_t) = E[pi_t | x_t, R_t], x_t = z_t + N(0, 0.25); base-grid table, linear interpolation (truth.numerics)",
+  "information_structures": {
+   "shared": "comparator = distortion of p_new",
+   "different": "comparator = distortion of p0(x'_t, R_t), x' with an independent noise draw"
+  },
+  "distortion_families": {
+   "F1_over": "odds x k, k in (1, 4]",
+   "F2_under": "odds x k, k in [1/4, 1)",
+   "F3_extreme": "logit spread about logit(rate) x c, c in (1, 3]",
+   "F4_flat": "logit spread x c, c in [0, 1)"
+  },
+  "t7_mimic_variant": {
+   "enabled": false,
+   "enable_requires": "U13 true and the K16 SIM-v2.4-T7-mimic entry; checked by C2"
+  }
  },
  "truth": {
+  "inheritance": "MODIFIED (Rao-Blackwellized truth of v2.2/v2.3 retained as the estimand; computed as a deterministic integral instead of a setup-population mean)",
+  "oracle_sigma_algebra": "G = sigma(entire latent path z, entire regime path R, all observation noises, all distortion parameters); G is NOT a forecaster filtration: it contains z_{t+1..t+3}",
+  "event_probability": "pi_t = P(y_t = 1 | G) = 1 - prod_{j=1..3} (1 - q_{t+j})",
+  "label_identity": "p_T7,t and p_new,t are G-measurable and E[y_t | G] = pi_t, so E[(p - y_t)^2 | G] = (p - pi_t)^2 + pi_t (1 - pi_t) and E[d_t | G] = g_t := (p_T7,t - pi_t)^2 - (p_new,t - pi_t)^2; d_t - g_t = -2 (p_T7,t - p_new,t)(y_t - pi_t)",
+  "conditions_for_identity": [
+   "predictions use no information about shocks on t+1..t+3",
+   "shocks are conditionally independent Bernoulli(q) given the latent path",
+   "the evaluation window does not depend on realized labels (U10 fixed_length)"
+  ],
   "definition": "TRUE dB of a cell = expectation of g_t = (p_T7 - pi)^2 - (p_new - pi)^2 over the stationary process, computed as a deterministic integral (no sampling)",
   "identity": "for an info-measurable forecast f with m = E[pi | info]: E[(f - pi)^2] = E[(f - m)^2] + E[(m - pi)^2]",
   "formulas": {
    "D0": "l(F,k) = E[(F_k(p0) - p0)^2]; identical for shared and different information",
    "CROSS": "l(F_comp, k_comp) - l(F_new, k_new)",
    "D1": "((n - floor(n/2)) / n) * l(F,k); comparator calibrated before onset floor(n/2)",
-   "D2": "(1/n) sum over window positions of E[(p_T7 - p0_mask)^2] - E[(p0 - p0_mask)^2], p0_mask = E[pi_shifted | x, R] with risk x1.5 on rows at or after onset; boundary rows (3 before onset, 3 before the next window) use partial masks",
+   "D2": "(1/n) sum over evaluation positions t = 0..n-1 of E[(p_T7,t - p0_mask(t))^2] - E[(p0 - p0_mask(t))^2]; p0_mask(t) = E[pi_t | x, R] with risk x1.5 on rows t+j (j = 1..3) with t + j >= floor(n/2) (no wrap: rows past the window stay shifted); p_T7,t = F_k(p0) for t >= floor(n/2) and p0 before (OI-1). Rows before onset therefore contribute 0, and D2 = ((n - floor(n/2))/n) (E[(F_k(p0) - p0_full)^2] - E[(p0 - p0_full)^2]) with the full mask",
    "D3": "l(F1,k) - E[p0_s^2] + E[p0_{s=2}^2]",
    "X05": "l computed on p0u(x) = E[pi | x] (regime unobserved by both)",
    "X06": "E[p0(x,R)^2] - E[p0u(x)^2] (new model observes R, comparator does not)"
   },
-  "numeric_tolerance": 1e-7,
+  "numeric_tolerance": 1e-07,
   "convergence_check": "every truth is computed on the base grid and on the doubled grid (z points, quadrature nodes, x points); |change| <= 1e-7 for every cell, else CONVERGENCE_FAIL",
-  "method_verification": "experiments/phase8c/exact_truth (57 non-plan cells: overall chi-square 46.91 <= 84.73 at 0.01, max |z| 2.78 <= 3.75; grid change 4.07e-10)",
-  "input_prohibition": "pi, p0, q and latent paths are never inputs of an uncertainty method, decision, selection or stopping rule"
+  "method_verification": "experiments/phase8c/exact_truth: first run 1e49efe (57 cells PASS); re-run after the section 12 fixes (one window per replicate, comparator after onset, window-structured Monte Carlo): logs/verification_r2.json",
+  "input_prohibition": "pi, p0, q and latent paths are never inputs of an uncertainty method, decision, selection or stopping rule",
+  "numerics": {
+   "base_grid": "z grid 8001 points on [-9, 9]; Gauss-Hermite 64 nodes; x grid 8001 points on +-9 sqrt(1 + s^2) (experiments/phase8c/exact_truth/kernels.py Grid(8001, 64, 8001))",
+   "doubled_grid": "Grid(16001, 128, 16001) for the convergence check",
+   "interpolation": "linear interpolation (numpy.interp) of the p0 tables on the x grid, per regime",
+   "replicate_predictions": "the replicate simulation computes p_new and p_T7 by linear interpolation of the SAME base-grid p0 / p0u tables (same grid, same interpolation) that define the truth; no other calibration",
+   "a": "deterministic root of E[pi] = rate by bisection on log a over [1e-6, 0.5] until the interval no longer shrinks"
+  }
  },
  "strength_targeting": {
-  "rule": "per cell, deterministic root of truth(k) = target on the family's strength range after a monotonicity check on a 21-point grid",
-  "same_strength": "D0 shared and different share one strength (identical truth); D1 strengths are identical across even lengths",
-  "failures": "UNREACHABLE (target outside the family's range) or NON_MONOTONE -> listed in the generator record, returned to the user before freeze 2; no cell is deleted, replaced or reassigned",
-  "h0_cross": "m = 0 only, D0 only (see open_design_issues), pairs F1-F2, F3-F4, F1-F4, F2-F3; new model at loss K21 = 0.001, comparator strength solved for truth 0"
+  "core_ranges": {
+   "F1": "k in [1, 4]",
+   "F2": "k in [1/4, 1]",
+   "F3": "c in [1, 3]",
+   "F4": "c in [0, 1]"
+  },
+  "grid": "21 points, index 0 neutral: F1 exp(linspace(0, ln 4)), F2 exp(linspace(0, -ln 4)), F3 linspace(1, 3), F4 linspace(1, 0) (experiments/phase8c/exact_truth/targeting.py)",
+  "rule": "evaluate truth T on the 21-point grid; i_min = grid minimum; on the segment i_min..20, T must be strictly increasing (else NON_MONOTONE); target outside [T(i_min), T(20)] -> STRUCTURALLY_UNREACHABLE; else bisection inside the bracketing grid interval, which must be strictly increasing on 9 interior points (else NON_MONOTONE)",
+  "uniform_application": "the same rule for D0, D1, D2, cross-null comparators and sensitivity cells; for D0, D1 and cross curves the minimum is the neutral point, so the rule reduces to the monotonicity check; D2 F1/F3 curves dip below 0 before rising (comparator first moves toward the shifted risk), so their roots lie on the rising branch",
+  "F4_bound": "l(F4, c) is largest at c = 0, where the comparator is the constant rate: l(F4, 0) = Var(p0)",
+  "same_strength": "D0 shared and different share one strength (identical truth)",
+  "per_length": "D1 and D2 are targeted per length; D0 once per process",
+  "h0_cross": "m = 0 only, D0 only (OI-2), pairs F1-F2, F3-F4, F1-F4, F2-F3; new model at loss K21 = 0.001, comparator strength at loss K21 (truth 0)"
  },
  "degradation_scenarios": {
   "D0": "comparator distortion constant",
-  "D1": "comparator calibrated before onset n/2, distorted after; strength per length for window truth = target",
-  "D2": "risk x1.5 after onset n/2 unknown to both models; comparator distortion timing: see open_design_issues; H0_eq_D2 (no distortion, different information) has truth 0",
+  "D1": "comparator calibrated before onset floor(n/2), distorted from onset on; strength per length for window truth = target",
+  "D2": "risk x1.5 on every row at or after onset floor(n/2) (including the lookahead rows), unknown to both models; comparator additionally distorted only at or after onset (OI-1); H0_eq_D2 (no distortion, different information) has truth 0",
   "D3": "comparator F1 odds x2, new model G(s = 2); report only"
  },
  "cells": {
-  "lengths": [504, 756, 1008, 1512, 2016],
-  "null_set_Z_L": {"H0_eq_D0": 10, "H0_eq_D2": 10, "H0_cross_D0": 80, "total": 100, "roles": "SIZE_BOUNDARY (U3 = 0); same set in S, C and V"},
+  "lengths": [
+   504,
+   756,
+   1008,
+   1512,
+   2016
+  ],
+  "effect_grid": [
+   0.0004,
+   0.001,
+   0.002,
+   0.004
+  ],
+  "per_length_counts": {
+   "Z_L": 100,
+   "PW": 960,
+   "scenario_set": 120,
+   "D3": 10,
+   "SX": 120,
+   "total_listed": 1190
+  },
+  "null_set_Z_L": {
+   "H0_eq_D0": 10,
+   "H0_eq_D2": 10,
+   "H0_cross_D0": 80,
+   "total": 100,
+   "roles": "SIZE_BOUNDARY (U3 = 0); same set in S, C and V"
+  },
   "power_cells_per_length": "10 processes x 2 information x 4 families x 4 effects [0.0004, 0.001, 0.002, 0.004] x 3 D = 960",
   "scenario_set_per_length": "different information, e* = 0.001, 10 x 4 x 3 = 120",
   "D3": "10 processes x 5 lengths (C), selected length (V)",
-  "sensitivity": "X01-X05, X07, X08 x 4 families x 4 effects x 5 lengths H1 + one null per process x length; X06 one per length",
-  "excluded_a_priori": ["shared-information null without distortion", "event-gate cells (U10 fixed_length)", "fixed-onset cells (Q4)", "X06 null"],
-  "cell_id_format": "{block}|{process}|{information}|{family or pair or none}|{target}|{D}|{length}"
+  "sensitivity": "X01-X05, X07, X08 x 4 families x 4 effects (112 H1 cells, D0, different) + one null per X process (7) + X06 one computed cell = 120 per length",
+  "excluded_a_priori": {
+   "shared_information_null_without_distortion": "identical predictions, d = 0",
+   "event_gate_cells": "U10 fixed_length",
+   "fixed_onset_cells": "Q4 / U20 per_length_window_average",
+   "X06_null": "models not exchangeable",
+   "H0_cross_D1_D2": "OI-2 (no truth-0 rule); stated in known_limitations"
+  },
+  "cell_id_format": "{block}|{process}|{information}|{family or pair or comparator or none}|{target}|{D}|{length}; block in {Z, PW, D3, SX}; target 0, an effect in the grid, or 'computed'",
+  "roles": {
+   "SIZE_BOUNDARY": "Z block (truth 0 = m)",
+   "POWER": "PW block (truth = effect > m)",
+   "SCENARIO": "POWER cell with information different and effect U5 (in_scenario_set true)",
+   "REPORT_ONLY": "D3 and SX blocks",
+   "EXCLUDED_A_PRIORI": "not generated: listed in excluded_a_priori with the reason"
+  },
+  "inheritance": "MODIFIED from v2.3 (m = 0: no SIZE_INTERIOR and no extra boundary target; H0_cross D0 only)",
+  "assignment": "roles by the cell's target truth (known before execution); generator outcomes give a status, never a role or membership change"
  },
  "uncertainty_methods": {
-  "source": "RETAINED from v2.1/v2.3 with v2.3 clarifications",
-  "HAC": "gamma_k = (1/n) sum (d_t - dbar)(d_{t-k} - dbar); LRV Bartlett lag l (auto floor(4 (n/100)^(2/9)), 5, 10, 20, 40); HLN c_n = sqrt((n + 1 - 2h + h(h-1)/n)/n), h = 3; SE = sqrt(LRV/n)/c_n; bounds dbar -/+ t_{n-1}(1 - alpha) SE; LRV <= 0 -> FAILED",
-  "MBB": "non-circular moving blocks L_b in {10, 20, 40, 60}, starts uniform on 1..n-L_b+1, ceil(n/L_b) blocks truncated to n; percentile bounds q(alpha), q(1 - alpha), type-7 quantiles",
-  "SB": "stationary bootstrap, geometric blocks mean L_b in {20, 40}, circular; bounds as MBB",
-  "rng": "bootstrap seed = SHA-256(replicate seed | method id)",
-  "nonfinite": "any non-finite d_t -> FAILED for every method of that replicate; never redrawn"
+  "inheritance": "RETAINED from v2.3 (full definitions restored; v2.4 r1 had shortened them)",
+  "input": "d_t, t = 1..n, n = L (fixed length)",
+  "estimand": "window TRUE dB of the cell (truth.definition); every method returns a one-sided lower bound L_alpha, a one-sided upper bound U_alpha and a two-sided coverage interval",
+  "candidates_fixed_order": [
+   "DM_NWauto",
+   "DM_NW5",
+   "DM_NW10",
+   "DM_NW20",
+   "DM_NW40",
+   "MBB_L10",
+   "MBB_L20",
+   "MBB_L40",
+   "MBB_L60",
+   "SB_L20",
+   "SB_L40"
+  ],
+  "families": {
+   "HAC": [
+    "DM_NWauto",
+    "DM_NW5",
+    "DM_NW10",
+    "DM_NW20",
+    "DM_NW40"
+   ],
+   "bootstrap": [
+    "MBB_L10",
+    "MBB_L20",
+    "MBB_L40",
+    "MBB_L60",
+    "SB_L20",
+    "SB_L40"
+   ]
+  },
+  "definitions": {
+   "HAC": {
+    "inheritance": "RETAINED",
+    "autocovariance": "gamma_k = (1/n) sum_{t=k+1..n} (d_t - d_bar)(d_{t-k} - d_bar)",
+    "long_run_variance": "LRV = gamma_0 + 2 sum_{k=1..l} (1 - k/(l+1)) gamma_k (Newey-West Bartlett)",
+    "lag": {
+     "DM_NWauto": "l = floor(4 (n/100)^(2/9))",
+     "DM_NW5": 5,
+     "DM_NW10": 10,
+     "DM_NW20": 20,
+     "DM_NW40": 40
+    },
+    "hln_factor": "c_n = sqrt((n + 1 - 2h + h(h - 1)/n) / n), h = 3 (Harvey-Leybourne-Newbold); the HLN statistic is c_n x d_bar / sqrt(LRV/n)",
+    "standard_error": "SE = sqrt(LRV / n) / c_n",
+    "bounds": "L_alpha = d_bar - t_{n-1}(1 - alpha) SE; U_alpha = d_bar + t_{n-1}(1 - alpha) SE; coverage interval d_bar +/- t_{n-1}(1 - alpha/2) SE",
+    "validity": "l < n",
+    "failure": "LRV <= 0 or any non-finite LRV, SE or bound -> FAILED (K8)",
+    "known_limitation": "the HLN factor was derived for a truncated rectangular kernel of order h - 1; combining it with a Bartlett lag l is a retained heuristic"
+   },
+   "MBB": {
+    "inheritance": "MODIFIED (clarified: non-circular, type-7 quantile)",
+    "resampling": "block length L_b (10, 20, 40, 60); block starts i ~ Uniform{1, ..., n - L_b + 1} independently; b = ceil(n / L_b) blocks concatenated and truncated to n; statistic = mean of the resample",
+    "reps": "B = K6 of the stage",
+    "quantile": "Hyndman-Fan type 7 (linear interpolation) of the B resampled means",
+    "bounds": "L_alpha = q(alpha); U_alpha = q(1 - alpha); coverage interval (q(alpha/2), q(1 - alpha/2))",
+    "validity": "L_b <= n",
+    "failure": "any non-finite resampled mean or bound -> FAILED"
+   },
+   "SB": {
+    "inheritance": "MODIFIED (clarified)",
+    "resampling": "stationary bootstrap (Politis-Romano 1994): start ~ Uniform{1..n}; block lengths ~ Geometric(p = 1/L_b) on {1, 2, ...}; circular wrap; concatenate until n values; statistic = mean",
+    "reps": "B = K6 of the stage",
+    "quantile": "type 7",
+    "bounds": "as MBB",
+    "validity": "L_b <= n",
+    "failure": "as MBB"
+   }
+  },
+  "rng": "seeds.bootstrap",
+  "degenerate_input": "all d_t equal: bootstrap bounds equal d_bar; HAC LRV = 0 -> FAILED; the only design source (shared information without distortion) is EXCLUDED_A_PRIORI",
+  "nonfinite_d": "a replicate with any non-finite d_t is a generation failure: every method records FAILED for it (K8); never redrawn, never dropped",
+  "comparability": "RETAINED: every method receives the same d_t of the same replicate and returns L_alpha, U_alpha and the coverage interval; decisions use decision_formats identically"
  },
- "primary_selection_rule": "stage S per length: admissible = size_criterion on Z_L; ranking = size-adjusted PASS rate at e* (U17) aggregated by median over the scenario set; tie if |difference| < sqrt(2 P (1 - P) / 300) broken by K9 order; sensitivity = best admissible of the other family, else next of the same family, else NO_SENSITIVITY_METHOD; none -> NO_METHOD; the committed selection record is final",
+ "primary_selection_rule": {
+  "inheritance": "RETAINED from v2.3 (unit restricted to fixed lengths, U10)",
+  "unit": "each length L, stage S only",
+  "steps": [
+   "1. admissible = K9 candidates satisfying size_criterion on the stage-S Z_L",
+   "2. ranking power = per scenario-set cell PASS rate at e* (U5), aggregated by the median (U9) over the scenario cells that are not STRUCTURALLY_UNREACHABLE; U17 size_adjusted_ranking true: size-adjusted PASS rates are used for ranking only",
+   "3. primary = highest ranking power; a tie (tie rule) is broken by candidates_fixed_order",
+   "4. sensitivity = best admissible method of the other family; else next-best admissible of the same family; else NO_SENSITIVITY_METHOD",
+   "5. no admissible method -> NO_METHOD at L; alpha, tau and m are never relaxed"
+  ],
+  "tie": "two methods tie if |P_a - P_b| < sqrt(2 P_lead (1 - P_lead) / K5.S_scenario), P_lead = the higher ranking power",
+  "size_adjusted_power": "c_M,L = (1 - alpha) type-7 quantile of (L_alpha - m) over all stage-S replicates of the SIZE_BOUNDARY cells at L; size-adjusted PASS = (L_alpha - m > c_M,L); ranking only; decisions always use the raw rule",
+  "failed_in_ranking": "FAILED counts as not-PASS (K8)",
+  "immutability": "the committed selection record is final"
+ },
  "size_criterion": {
   "per_cell": "s_hat_c <= alpha + tau + z_(1 - gamma/K_L) sqrt((alpha + tau)(1 - alpha - tau)/n_c) for every cell of Z_L (Monte Carlo margin only; truth is exact)",
   "pooled": "mean of s_hat_c over SIZE_BOUNDARY cells of Z_L <= alpha + tau (no pooled margin)",
   "size_definition": "share of replicates with PASS; FAILED counts as PASS (K8)",
-  "no_post_hoc_exclusion": true
+  "no_post_hoc_exclusion": true,
+  "applies_to": "every candidate (S) or selected method (C, V) at each length L, over Z_L",
+  "K_L": "number of cells of Z_L (100 per length if none is STRUCTURALLY_UNREACHABLE; any such cell stops the generator)",
+  "failure_handling": "K8; a FAILED share > 1% in any cell of Z_L makes the method inadmissible at L",
+  "confirmation_failure": "if the stage-S primary fails the criterion in C at L, L is NO_METHOD; no fallback; in V see length_selection",
+  "rule_used": "R2_boundary_pooled (U17): per_cell on all of Z_L AND mean of s_hat_c over SIZE_BOUNDARY cells <= alpha + tau (pooled_margin none). With m = 0 every Z_L cell is SIZE_BOUNDARY (no SIZE_INTERIOR cells)",
+  "rules_not_used": "R1_max_point, R3_group_pooled (not chosen, U17); R4 DROPPED in v2.3",
+  "meaning_of_gamma": "gamma bounds the per-cell false disqualification of a method whose every cell has size exactly alpha + tau; the overall false disqualification is at most gamma + (pooled part): with pooled_margin none a method exactly at alpha + tau fails the pooled part with probability about 0.5; with mc_one_sided at most gamma + gamma_pool",
+  "inheritance": "MODIFIED from v2.3 (truth exact: Monte Carlo margin only)"
  },
- "decision_format": "a_binary: PASS iff L_alpha > m; otherwise FAIL; FAILED for a failed computation",
  "length_selection": {
-  "C": "shortest length where the primary passes size_criterion in C and the median over the scenario set of per-cell Wilson lower bounds (level 0.95) >= U6",
-  "V": "mandatory after the C length record (auto-started); CONFIRMED iff size_criterion holds in V and median V power >= U6 - 1.645 sqrt(U6 (1 - U6) / 1000); else TARGET_NOT_CONFIRMED or SIZE_NOT_CONFIRMED (final; no re-selection); V not run or aborted -> INCOMPLETE_V"
+  "inheritance": "MODIFIED from v2.3 (U16 A_plus_B; event gate retired by U10)",
+  "fixed_length_A_plus_B": "C selects the shortest length whose primary passes size_criterion in C and whose median over the scenario set (excluding STRUCTURALLY_UNREACHABLE cells) of per-cell Wilson lower bounds at level U16_B_bound_level 0.95 >= U6; V verifies",
+  "V_criteria": "mandatory after the C length record (auto-started); CONFIRMED iff size_criterion holds on V's Z_L and median V power over the scenario set >= U6 - 1.645 sqrt(U6 (1 - U6) / K5.V_power); else TARGET_NOT_CONFIRMED or SIZE_NOT_CONFIRMED (final; no re-selection); V not run or aborted -> INCOMPLETE_V",
+  "selection_wide_note": "V tests one pre-committed hypothesis (the selected length); it does not control errors over all lengths, which is not claimed"
  },
- "statuses": ["PASS", "FAIL", "FAILED", "UNREACHABLE", "NON_MONOTONE", "CONVERGENCE_FAIL", "GENERATOR_INCOMPLETE", "NO_METHOD", "NO_SENSITIVITY_METHOD", "NOT_DECIDABLE_AT_THIS_SCALE", "CONFIRMED", "TARGET_NOT_CONFIRMED", "SIZE_NOT_CONFIRMED", "INCOMPLETE_V"],
+ "statuses": [
+  "PASS",
+  "FAIL",
+  "FAILED",
+  "INCONCLUSIVE (report-only format b grid)",
+  "STRUCTURALLY_UNREACHABLE",
+  "NON_MONOTONE",
+  "CONVERGENCE_FAIL",
+  "GENERATOR_INCOMPLETE",
+  "NO_METHOD",
+  "NO_SENSITIVITY_METHOD",
+  "NOT_DECIDABLE_AT_THIS_SCALE",
+  "CONFIRMED",
+  "TARGET_NOT_CONFIRMED",
+  "SIZE_NOT_CONFIRMED",
+  "INCOMPLETE_V",
+  "INCOMPLETE (compute overrun at a stage boundary)"
+ ],
  "stages": {
+  "inheritance": "MODIFIED from v2.3 (setup replaced by generator G and pilot P; records renamed v2_4)",
   "freeze_1": "plan_core: all U and K except K11, K12, K20; open_design_issues empty",
-  "G_generator": "after approval SIM-v2.4-G: deterministic truth and strength tables, convergence check, reachability and monotonicity flags, cell list (K12), Monte Carlo cross-check of the pre-specified cells; not OCRC; failures return to the user before freeze 2",
+  "G_generator": "after approval SIM-v2.4-G bound to plan_core_sha256: cell list (K12 candidate), truth and strength tables, convergence, monotonicity and reachability records, Monte Carlo cross-check of mc_cross_check.cells; not OCRC; NON_MONOTONE, CONVERGENCE_FAIL, a failed cross-check or a structurally_unreachable stop condition -> GENERATOR_INCOMPLETE, returned to the user before freeze 2",
   "P_pilot": "after approval SIM-v2.4-P: kernel timing only (K17)",
   "freeze_2": "plan_final = plan_core + K11, K12, K20, generator, pilot and truth-table hashes (only these keys may differ)",
   "main_code": "committed after freeze 2; clean tree and tree/lock hashes bound by the execution approval",
+  "S_selection": {
+   "methods": "K9 (all candidates)",
+   "cells": "Z_L for every length and the scenario-set cells at every length",
+   "role": "selection only (primary_selection_rule); never reported as operating characteristics",
+   "seed_namespace": "S",
+   "record": "experiments/phase8c/v2_4_selection_record.json: per length: admissible set, size-criterion values, ranking powers, primary, sensitivity, ties; plan, cell-list and generator-record SHA-256",
+   "refuses_to_run_if": [
+    "generator record missing, uncommitted, changed, or status GENERATOR_INCOMPLETE; freeze 2 or the execution approval missing"
+   ]
+  },
+  "C_confirmation": {
+   "methods": "primary and sensitivity per length from the selection record only",
+   "cells": "Z_L, all POWER cells, D3, sensitivity (all lengths)",
+   "role": "size confirmation, length selection per U16, operating characteristics of all lengths",
+   "seed_namespace": "C",
+   "record": "experiments/phase8c/v2_4_length_record.json: selected length, status, plan/cell-list/generator/selection SHA-256",
+   "refuses_to_run_if": [
+    "selection record missing, uncommitted or changed",
+    "its plan, cell-list or generator hashes differ from the current files"
+   ]
+  },
+  "V_verification": {
+   "applies_if": "U16 includes A (A_plus_B): V is mandatory",
+   "methods": "the selected primary and sensitivity at the selected length",
+   "cells": "Z_L, all POWER cells (scenario set included) and D3 at the selected length",
+   "role": "independent report and confirmation; never re-selects method or length",
+   "seed_namespace": "V",
+   "record": "experiments/phase8c/v2_4_verification_record.json",
+   "refuses_to_run_if": [
+    "length record missing, uncommitted or changed",
+    "selected method or length differs from the length record"
+   ]
+  },
+  "order": "freeze 1 -> G -> commit generator record -> P -> commit pilot record -> freeze 2 -> main code -> execution approval -> S -> commit selection record -> C -> commit length record -> V -> commit verification record",
+  "no_reuse": "disjoint seed namespaces; each stage reads only committed records of earlier stages",
+  "immutability": "C and V results never change the S selection; V never changes the length",
   "execution": "S -> C -> V with committed records; requires the user's explicit approval SIM-v2.4-execution (not delegable)",
   "reproduction": "Q17: random 10% of cells and the full V at the selected length, independent environment, deterministic seeds"
  },
  "mc_cross_check": {
   "role": "code verification only, never a truth source",
-  "cells": ["P01|different|D0|F3|0.001", "P01|shared|CROSS|F1-F2|0", "P01|different|D1|F2|0.002|504", "P01|different|D2|F1|0.001|504", "P01|different|D3", "P09|different|D0|F3|0.001", "P09|shared|CROSS|F1-F2|0", "P09|different|D1|F2|0.002|504", "P09|different|D2|F1|0.001|504", "P09|different|D3", "X05|different|F1|0.001", "X06|different"],
-  "criteria": "path Monte Carlo mean of g (no y), batch-means SE; overall chi-square at 0.01 and Bonferroni |z| at 0.01; failure -> GENERATOR_INCOMPLETE"
+  "cells": [
+   "Z|P01|shared|F1-F2|0|D0|504",
+   "PW|P01|different|F3|0.001|D0|504",
+   "PW|P01|different|F2|0.002|D1|504",
+   "PW|P01|different|F1|0.001|D2|504",
+   "D3|P01|different|F1x2|computed|D3|504",
+   "Z|P09|shared|F1-F2|0|D0|504",
+   "PW|P09|different|F3|0.001|D0|504",
+   "PW|P09|different|F2|0.002|D1|504",
+   "PW|P09|different|F1|0.001|D2|504",
+   "D3|P09|different|F1x2|computed|D3|504",
+   "SX|X05|different|F1|0.001|D0|504",
+   "SX|X06|different|none|computed|D0|504"
+  ],
+  "criteria": "overall chi-square at level 0.01 and per-cell Bonferroni |z| at family level 0.01; failure -> GENERATOR_INCOMPLETE",
+  "procedure": "path Monte Carlo of g (no y) on 2^23 evaluation rows per cell: stationary cells by one long path and batch means (batch >= 50 x Geyer IACT, >= 60 batches); D1/D2 cells by independent replicate windows (n + 3 rows each, onset floor(n/2)); seeds namespace 'gen_mc'"
  },
- "ocrc": "computations allowed only after the execution approval: method outputs on plan cells (bounds, PASS/FAIL), PASS rates, size, power, coverage, d, window means of d, SE_win or Var(dbar), any y-based quantity. Truth and strength tables, pi, p0 are NOT OCRC.",
- "reporting": "all cells with status; size per cell and role; power per effect; coverage of TRUE dB; FAILED share; median, worst-case and K14 groups side by side (U9 decides); per-effect ranking of the two selected methods; alpha x m x format grid report-only; D3 and naive skill (report only, naive estimation noise stated); measured SE_win per length (C, report only)",
+ "ocrc": "computations allowed only after the execution approval: method outputs on plan cells (bounds, PASS/FAIL), PASS rates, size, power, coverage, d, window means of d, SE_win or Var(dbar), any y-based quantity. Truth and strength tables, pi, p0, the cell list and the generator's Monte Carlo cross-check of g are NOT OCRC.",
+ "reporting": {
+  "inheritance": "MODIFIED from v2.3",
+  "stage_C_all_lengths": "size per cell and role, power per effect, coverage of TRUE dB, FAILED share, effective sample size, per-effect ranking of the two selected methods (B6), Monte Carlo SE for each",
+  "stage_V": "operating characteristics at the selected length and the V status",
+  "aggregations": "worst-case, median and every K14 group side by side; only U9 decides; worst-case is labelled as biased downward by Monte Carlo noise",
+  "format_b_extra": "NOT_APPLICABLE as a decision (U4 a_binary); P(FAIL under format b) appears in the report-only sensitivity grid",
+  "sensitivity_grid": "alpha [0.025, 0.05, 0.10] x m [0, 0.0005, 0.001, 0.002] x formats a, b from stage-C replicates of the selected methods; REPORT ONLY; cannot change U1, U3, U4",
+  "gate": "NOT_APPLICABLE (U10 fixed_length)",
+  "D3_and_naive": "naive_0 estimation noise stated (U12.information_set_note)",
+  "shared_vs_different": "side by side",
+  "all_cells": "every cell of K12 with its status, including STRUCTURALLY_UNREACHABLE, FAILED and REPORT_ONLY",
+  "interpretation_rule": "Low power means the effect size cannot be distinguished with that sample size; it is not a judgement that a model is useless.",
+  "generator_diagnostics": "setup diagnostics RETIRED with setup; instead: truth, strength, grid change, monotonicity and reachability per targeting problem; measured SE_win per length from C (report only)",
+  "structurally_unreachable": "counts by family, effect, D and process, with reasons (OI-3)"
+ },
  "compute_plan": {
   "unit": "method evaluations (cells x replicates x methods); not wall time",
-  "S": {"null": 5500000, "scenario": 1980000},
-  "C": {"null": 2000000, "power": 9600000, "D3": 100000, "sensitivity": 1270000},
-  "V": {"null": 400000, "power": 1920000, "D3": 20000},
+  "S": {
+   "null": 5500000,
+   "scenario": 1980000
+  },
+  "C": {
+   "null": 2000000,
+   "power": 9600000,
+   "D3": 100000,
+   "sensitivity": 1270000
+  },
+  "V": {
+   "null": 400000,
+   "power": 1920000,
+   "D3": 20000
+  },
   "total": 22790000,
   "reproduction_Q17": "about +4.6 million (10% of cells + full V)",
-  "generator": "deterministic integrals, about 3,700 targeting problems plus 12 Monte Carlo cross-check cells",
-  "cost_model": "C_total = C_G + C_P + C_main + C_repro; K20 factor x (C_main + C_repro) <= K11; stop at stage boundary on overrun (INCOMPLETE), no deletion"
+  "generator": "deterministic integrals: targeting problems (D0 once per process and family/effect, D1/D2 per length) and computed cells, each evaluated on the base and doubled grids, plus 12 Monte Carlo cross-check cells",
+  "cost_model": "C_total = C_G + C_P + C_main + C_repro; C_main = sum over stages and cells of reps x (generation cost(n) + sum over methods of method cost(n, L_b, B)); K20 safety_factor x (C_main + C_repro) <= K11; stop at stage boundary on overrun (INCOMPLETE), no deletion",
+  "unreachable_effect": "method evaluations of STRUCTURALLY_UNREACHABLE cells are not run; the counts above are upper bounds; the generator record states the reduced counts",
+  "per_method_eval_cost": "bootstrap: B x ceil(n / L_b) block draws (prefix sums: B x n / L_b additions plus B x n gathers); HAC: O(n x lag); generation per replicate: 200 + 1500 + 5 + n + 3 sessions plus 2 interpolations per evaluation row",
+  "formulas": {
+   "S_null": "5 |Z_L| x K5.S_null x 11",
+   "S_scenario": "5 |S_L| x K5.S_scenario x 11, |S_L| = 120",
+   "C_null": "5 |Z_L| x K5.C_null x 2",
+   "C_power": "5 |P_L| x K5.C_power x 2, |P_L| = 960",
+   "C_D3": "50 x K5.C_D3 x 2",
+   "C_sensitivity": "5 (112 x K5.C_sens_H1 + 7 x K5.C_sens_H0 + 1 x K5.C_sens_H1) x 2",
+   "V_null": "|Z_L| x K5.V_null x 2",
+   "V_power": "|P_L| x K5.V_power x 2",
+   "V_D3": "10 x K5.V_D3 x 2"
+  }
  },
  "seeds": {
+  "inheritance": "MODIFIED from v2.3 (setup namespace retired; generator Monte Carlo namespace added)",
   "replicate": "int(SHA-256('{plan_sha256}|{stage}|{cell_id}|{replicate}')[:16], 16), stage in {S, C, V}",
-  "mc_cross_check": "namespace 'gen_mc'",
-  "pilot": "namespace 'pilot'",
-  "plan_sha256": "SHA-256 of the committed file bytes"
+  "bootstrap": "int(SHA-256('{replicate_seed}|{method_id}')[:16], 16), one stream per (replicate, method)",
+  "mc_cross_check": "int(SHA-256('gen_mc|{plan_core_sha256}|{cell_id}|{part}')[:16], 16)",
+  "pilot": "int(SHA-256('pilot|{plan_core_sha256}|{unit}|{n}|{rep}')[:16], 16); never equal to S, C or V seeds",
+  "plan_sha256": "SHA-256 of the exact bytes of the freeze-2 file (git blob content)",
+  "collision_check": true
  },
- "logical_constraints": [
-  "L1 U5 > U3 and U5 in the effect grid",
-  "L2 U12 uses no evaluation or gap label",
-  "L3 U8 true -> final alpha, m, format = U1, U3, U4",
-  "L4 U9 = reference_scenario -> ids non-empty and in the scenario set; else NOT_APPLICABLE",
-  "L5 U15 = iii -> U15b set; else NOT_APPLICABLE",
-  "L6 U10 = fixed_length -> U19 not_applicable and no gate cell",
-  "L7 U16 in {B, A_plus_B} -> U16_B_bound_level set; in {A, A_plus_B} -> U16_V_margin set",
-  "L8 U4 = b and U3 > 0 -> U4b set; else NOT_APPLICABLE",
-  "L9 U17 fields set; size_rule R3 -> K14 used for pooling",
-  "L10 U20 = fixed_onset -> onset constant set (not applicable here)",
-  "L11 U3 = 0 -> H0_cross cells present with K21",
-  "L12 K12 equals the generator output for the frozen core"
- ],
+ "logical_constraints": {
+  "inheritance": "RETAINED from v2.3 list (L1-L12)",
+  "list": [
+   "L1 U5 > U3 and U5 in the effect grid",
+   "L2 U12 uses no evaluation or gap label",
+   "L3 U8 true -> final alpha, m, format = U1, U3, U4",
+   "L4 U9 = reference_scenario -> ids non-empty and in the scenario set; else NOT_APPLICABLE",
+   "L5 U15 = iii -> U15b set; else NOT_APPLICABLE",
+   "L6 U10 = fixed_length -> U19 not_applicable and no gate cell",
+   "L7 U16 in {B, A_plus_B} -> U16_B_bound_level set; in {A, A_plus_B} -> U16_V_margin set",
+   "L8 U4 = b and U3 > 0 -> U4b set; else NOT_APPLICABLE",
+   "L9 U17 fields set; size_rule R3 -> K14 used for pooling",
+   "L10 U20 = fixed_onset -> onset constant set (not applicable here)",
+   "L11 U3 = 0 -> H0_cross cells present with K21",
+   "L12 K12 equals the generator output for the frozen core (checked at freeze 2)"
+  ]
+ },
  "pre_execution_validation": {
   "checks": [
    "C1 every decision field set; NOT_APPLICABLE only where applies_if is false; null fails",
@@ -187,7 +669,7 @@
    "C3 every K value set and confirmed",
    "C4 logical constraints L1-L12 hold",
    "C5 methods equal K9 with complete definitions",
-   "C6 truth and strength tables from the committed generator: convergence <= 1e-7, no UNREACHABLE, NON_MONOTONE or CONVERGENCE_FAIL",
+   "C6 truth and strength tables from the committed generator: every truth change <= 1e-7 between base and doubled grids; no NON_MONOTONE or CONVERGENCE_FAIL; every STRUCTURALLY_UNREACHABLE cell carries its status and reason, and none of structurally_unreachable.stop_conditions holds",
    "C7 cell list hash equals K12; roles pre-assigned; regeneration identical",
    "C8 open_design_issues empty",
    "C9 execution approval entry exists with plan_final, cell list, code tree and lock hashes",
@@ -201,31 +683,136 @@
    "C17 plan_core and plan_final differ only in K11, K12, K20 and generator/pilot/truth-table hashes",
    "C18 Monte Carlo cross-check of the pre-specified cells passed"
   ],
-  "expected_status_now": "NOT_READY (draft; K11, K12, K20 null; generator not run; open_design_issues non-empty; no execution approval)",
-  "implementation_status": "no checking code exists"
+  "expected_status_now": "NOT_READY (K11, K12, K20 null until freeze 2; no execution approval)",
+  "implementation_status": "C1-C5 and C8 are checked statically at freeze 1 by experiments/phase8c/generator/plan_check.py; the others need freeze 2 and the main code",
+  "on_failure": "refuse to run; write only the refusal reason",
+  "inheritance": "MODIFIED from v2.3 (C6, C18 for exact truth)",
+  "status_values": {
+   "NOT_READY": "any check fails",
+   "READY_FOR_USER_APPROVAL": "all checks except the execution entry of C10 pass; NOT an execution approval"
+  }
  },
- "prefixing_rules": [
-  "R1 No OCRC before plan_final and the execution approval; code may be written after freeze 1.",
-  "R2 Outputs record plan, cell-list and code hashes.",
-  "R3 Code refuses per pre_execution_validation.",
-  "R4 Stage order G -> P -> freeze 2 -> S -> C -> V; no re-selection.",
-  "R5 Nothing changes after any OCRC output; changes need a new version and approval.",
-  "R6 Reported characteristics come from C (all lengths) and V (selected length).",
-  "R7 Final alpha, m, format are U1, U3, U4.",
-  "R8 No replicate or cell is dropped for its value or a generator outcome.",
-  "R9 Results recorded unchanged; deviations stated.",
-  "R10 Writing this draft approves nothing.",
-  "R11 Refreeze after freeze 2 follows R17 of the R2 design (core unchanged, new hashes, reasons recorded)."
+ "prefixing_rules": {
+  "inheritance": "MODIFIED from v2.3 (R1, R4 for the G/P stages; R8 rewritten for STRUCTURALLY_UNREACHABLE and absorbs v2.3 R11; R11 refreeze NEW; R12 generator record replaces the setup record)",
+  "list": [
+   "R1 No OCRC before plan_final (freeze 2) and the execution approval; generator and pilot code may be written and run after freeze 1 under their approvals; main code is committed after freeze 2.",
+   "R2 Outputs record plan, cell-list and code hashes.",
+   "R3 Code refuses per pre_execution_validation.",
+   "R4 Stage order freeze 1 -> G -> P -> freeze 2 -> S -> C -> V with committed records; no stage re-selects.",
+   "R5 Nothing in processes, cells, roles, effects, scenarios, replicates, methods, seeds, aggregation or rules changes after any OCRC output; changes need a new version and approval.",
+   "R6 Reported characteristics come from C (all lengths) and V (selected length); S, G and P are not reported as operating characteristics.",
+   "R7 Final alpha, m, format are U1, U3, U4; the sensitivity grid is report-only.",
+   "R8 No replicate or cell is dropped for its value. A cell the generator marks STRUCTURALLY_UNREACHABLE (deterministic, before any OCRC) stays in the list with that status and reason, is excluded from aggregation and size judgement, and is counted in the report; no other generator outcome excludes a cell (NON_MONOTONE, CONVERGENCE_FAIL and cross-check failures stop the generator).",
+   "R9 Results recorded unchanged; deviations stated.",
+   "R10 Writing this draft approves nothing.",
+   "R11 Refreeze after freeze 2 follows R17 of the R2 design (core unchanged, new hashes, reasons recorded).",
+   "R12 The generator record is committed before P and freeze 2; U18 governs generator failures (halt before S, return to the user).",
+   "R13 The timing pilot follows K17 and never produces operating characteristics.",
+   "R14 No real, development, old-OOS or evaluation data, store or counter is touched by any SIM code (C16)."
+  ]
+ },
+ "core_hash_rule": {
+  "plan_core": "the JSON object of this file with the top-level keys 'status' and 'freeze_record' removed and confirmation_items K11_compute_cap, K12_cell_list_sha256, K20_cost_safety removed",
+  "serialization": "json.dumps(plan_core, sort_keys=True, ensure_ascii=True, separators=(',', ':')) encoded as UTF-8",
+  "hash": "plan_core_sha256 = SHA-256 of that byte string",
+  "implementation": "experiments/phase8c/generator/plan_check.py",
+  "plan_final": "SHA-256 of the exact bytes of the freeze-2 file (seeds.plan_sha256)"
+ },
+ "structurally_unreachable": {
+  "rule": "a cell whose target lies outside its family's attainable range on the core range (strength_targeting.rule) is STRUCTURALLY_UNREACHABLE (OI-3)",
+  "handling": "the cell stays in the cell list with this status and its reason; it is excluded from every aggregation (U9 median, K14 groups, worst case) and from size_criterion; counts by family, effect, D and process are reported",
+  "timing": "decided by the deterministic generator before any OCRC; never changed by results",
+  "stop_conditions": "the generator stage returns to the user (GENERATOR_INCOMPLETE) if any Z_L cell is STRUCTURALLY_UNREACHABLE, if more than 10% of the scenario-set cells of any length are, or if every POWER cell of some family or of some process is"
+ },
+ "cell_list_spec": {
+  "inheritance": "RETAINED from v2.3 with the generator moved to stage G",
+  "file": "experiments/phase8c/v2_4_cell_list.json (written by generator G)",
+  "fields_per_cell": [
+   "cell_id",
+   "block",
+   "process",
+   "information",
+   "family",
+   "degradation",
+   "length",
+   "target",
+   "role",
+   "in_scenario_set",
+   "groups",
+   "stages",
+   "reps_per_stage",
+   "generator_status",
+   "status_reason"
+  ],
+  "field_notes": {
+   "family": "F1-F4, a pair 'Fa-Fb' (new-comparator) for H0_cross, 'F1x2' for D3, or 'none'",
+   "target": "decimal string: '0', '0.0004', '0.001', '0.002', '0.004' or 'computed'",
+   "groups": "K14: information, process_family, degradation",
+   "stages": "Z and scenario-set cells: S, C, V; other PW: C, V; D3: C, V; SX: C; V runs at the selected length only",
+   "reps_per_stage": "from K5",
+   "generator_status": "OK or STRUCTURALLY_UNREACHABLE (NON_MONOTONE and CONVERGENCE_FAIL stop the generator)"
+  },
+  "order": "lexicographic by cell_id",
+  "serialization": "JSON array; json.dumps(cells, sort_keys=True, ensure_ascii=True, separators=(',', ':')) + newline; UTF-8",
+  "hash": "K12 = SHA-256 of the file bytes",
+  "truth_table": "experiments/phase8c/v2_4_truth_table.json: one entry per targeting problem and per computed cell (strength, truth on base and doubled grids, change, status); same serialization; its SHA-256 enters freeze 2",
+  "immutability": "the list is complete before execution; no cell is removed or added after any output; a new cell needs a new plan version and approval",
+  "regeneration": "the generator is run twice; byte-identical files are required"
+ },
+ "decision_formats": {
+  "inheritance": "RETAINED from v2.3; a_binary decides (U4); b_three_way only in the report-only alpha x m x format grid",
+  "bounds": "L_alpha and U_alpha from uncertainty_methods (each one-sided at level 1 - alpha; [L_alpha, U_alpha] has coverage 1 - 2 alpha)",
+  "a_binary": "PASS if L_alpha > m; otherwise FAIL; FAILED for a failed computation",
+  "b_three_way": "PASS if L_alpha > m; FAIL if U_alpha <= 0; otherwise INCONCLUSIVE; if U4b is true and m > 0: INCONCLUSIVE_BELOW_M if U_alpha <= m, else INCONCLUSIVE_UNCERTAIN",
+  "exclusivity": "PASS and FAIL cannot both hold because L_alpha <= U_alpha (HAC symmetric; bootstrap alpha-quantile <= (1-alpha)-quantile for alpha < 0.5)",
+  "interpretation": "a FAIL in (a) means 'improvement > m not shown'; a FAIL in (b) means 'dB <= 0 shown'; INCONCLUSIVE_BELOW_M means 'dB <= m shown, i.e. no meaningful improvement'"
+ },
+ "final_selection_priority": {
+  "inheritance": "RETAINED from v2.3; U7 confirmed the template; applicability under U10 fixed_length and U16 A_plus_B noted",
+  "status": "CONFIRMED (U7)",
+  "steps": [
+   "1. alpha, m, format are U1, U3, U4 (U8); not chosen from results",
+   "2. methods per length come from the committed selection record",
+   "3. U10 fixed_length: the length is selected per U16 (A_plus_B: C selects by the Wilson-bound rule) among lengths where the primary passes size_criterion in C",
+   "4. stopping is U10 fixed_length (decided before SIM execution)",
+   "5. nothing qualifies: NOT_DECIDABLE_AT_THIS_SCALE; nothing else is tried; options 3 (longer evaluation) or 5 (hold) return to the user",
+   "6. U16 includes A: V gives CONFIRMED, TARGET_NOT_CONFIRMED or SIZE_NOT_CONFIRMED; the last two are final for this plan version (no re-selection); options 3 or 5 return to the user",
+   "7. U16 = B only: NOT_APPLICABLE (U16 = A_plus_B)"
+  ]
+ },
+ "verification_tests": {
+  "inheritance": "MODIFIED from v2.3 truth.verification_tests_to_write_with_the_code (V1-V7) for exact truth",
+  "V1": "RETAINED: algebraic identity E[(f - pi)^2] - E[(m - pi)^2] = E[(f - m)^2] on discrete arrays (exact_truth test_identity_discrete); the label identity E[(p - y)^2 | G] = (p - pi)^2 + pi(1 - pi) is algebraic and needs no y",
+  "V2": "REPLACED: closed forms: neutral distortion gives loss 0; F4 at c = 0 gives Var(p0); H0_eq_D2 truth is exactly 0",
+  "V3": "REPLACED: label-based vs Rao-Blackwellized agreement -> exact truth vs path Monte Carlo of g (method verification and the generator cross-check)",
+  "V4": "MODIFIED: monotonicity -> strength_targeting.rule (grid and interior checks)",
+  "V5": "MODIFIED: H0_eq truths equal 0 exactly by construction (exchangeable models), tested",
+  "V6": "RETIRED with K15",
+  "V7": "RETAINED: static check that no prediction, method, decision or stopping code imports or receives pi, g, q or latent paths (forbidden_check for the generator and pilot packages; runtime check in the main code)",
+  "D2_structure": "NEW: one window per replicate, partial masks only on the 3 pre-onset rows, full masks on the last rows, comparator distortion after onset only (exact_truth tests)"
+ },
+ "stopping": {
+  "inheritance": "MODIFIED from v2.3 stopping_variants",
+  "fixed_length": "lengths [504, 756, 1008, 1512, 2016] (U10)",
+  "event_gate": "RETIRED (U10 fixed_length, U19 not_applicable)"
+ },
+ "joint_decision_cells": "NOT_APPLICABLE (U15 ii_report_only; U15b NOT_APPLICABLE)",
+ "open_design_issues": [],
+ "open_design_issues_note": "OI-1 -> decisions.OI_1 (after onset only); OI-2 -> decisions.OI_2 (D0 only; limitation recorded); OI-3 -> structurally_unreachable (rule fixed before OCRC). Decided by delegation (decision record section 12); the session that decided also proposed the design, so independence is limited.",
+ "known_limitations": [
+  "HLN factor combined with a Bartlett lag is a retained heuristic (uncertainty_methods.definitions.HAC.known_limitation)",
+  "the median aggregate of per-cell Wilson bounds (U16 B) is a monotone heuristic, not an exact bound",
+  "with pooled_margin none, a method exactly at alpha + tau is disqualified with probability about 0.5 per cell",
+  "D3 and U15 include naive_0 estimation noise while the models are population-calibrated (U12)",
+  "no truth-0 cross null under D1 or D2 (OI-2): size under late or shifted degradation of both models is not checked",
+  "STRUCTURALLY_UNREACHABLE cells are excluded from aggregation: aggregates describe reachable (family, effect, D, process) combinations only; counts are reported",
+  "D2 F1/F3 strengths lie on the rising branch beyond the dip (the comparator overshoots the risk shift); the falling branch with the same truth is not studied",
+  "D2 rows before onset contribute 0 by OI-1, so the D2 truth is the post-onset fraction of the full-shift difference",
+  "truth is exact up to the numerical tolerance 1e-7 (base vs doubled grid), small against the smallest effect 0.0004",
+  "the predictions are population-calibrated through the base-grid p0 tables, i.e. up to the same grid error",
+  "the decisions of sections 11 and 12 were made by a delegated session that also proposed the design; an independent re-audit is still required",
+  "T7-mimic is disabled (U13 false)"
  ],
- "open_design_issues": [
-  "OI-1 D2 comparator distortion timing is undefined in v2.3 ('additionally distorted' without onset); exact truth supports either choice (verification used all rows). Decide all rows or after onset before freeze 1.",
-  "OI-2 H0_cross is proposed for D0 only. A truth-0 cross null under D1/D2 needs a rule (which model degrades when); confirm D0-only or define the rule.",
-  "OI-3 Plan-cell reachability is unknown until generator G runs; DG-2 indicates the flat family F4 may not reach large effects (P07 at loss 0.002). Such cells will be returned to the user (no deletion); a policy for the expected UNREACHABLE cells (keep as reported gaps vs new version) should be fixed before freeze 1."
- ],
- "carry_over_from_decision_record_10": {
-  "1": "RETIRED: eta budgets belonged to the Monte Carlo precision check, which no longer exists",
-  "2": "RECHECKED then RETIRED: exact chi-square multiplier for K = 24 at tail 0.0025 is 2.65 (2.67 was the Wilson-Hilferty approximation); the M bound no longer exists",
-  "3": "RETIRED: precision tables no longer exist; the scenario set under U11 different_only is 120 cells per length",
-  "4": "RESOLVED/OPEN: K21 = 0.001 reachable for all pairs (DG-2); H0_cross x D1/D2 -> OI-2"
- }
+ "carry_over_from_decision_record_10": "resolved in r1 (see reports/phase8c_sim_v2_4_plan.md section 15)",
+ "max_adjustment_rounds": 0
 }
