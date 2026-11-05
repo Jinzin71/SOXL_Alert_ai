@@ -1,0 +1,874 @@
+{
+ "record": "P8C-SIM-v2.4 pilot P",
+ "approval": "SIM-v2.4-P",
+ "plan_core_sha256": "0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205",
+ "seed_namespace": "pilot",
+ "synthetic_inputs": "non-plan regime-switching process for generation; AR(0.3) synthetic series for the method kernels; no plan-cell d, y or method output",
+ "timings": [
+  {
+   "unit": "generation",
+   "n": 504,
+   "L_b": null,
+   "B": null,
+   "reps": 60,
+   "wall_time_s": 0.00025626049989568855,
+   "ops": 2212
+  },
+  {
+   "unit": "DM_NWauto",
+   "n": 504,
+   "L_b": 5,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.349149998641224e-05,
+   "ops": 3024
+  },
+  {
+   "unit": "DM_NW5",
+   "n": 504,
+   "L_b": 5,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.37525000684036e-05,
+   "ops": 3024
+  },
+  {
+   "unit": "DM_NW10",
+   "n": 504,
+   "L_b": 10,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.866199998967204e-05,
+   "ops": 5544
+  },
+  {
+   "unit": "DM_NW20",
+   "n": 504,
+   "L_b": 20,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 7.898750004642352e-05,
+   "ops": 10584
+  },
+  {
+   "unit": "DM_NW40",
+   "n": 504,
+   "L_b": 40,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 0.00010129099996447621,
+   "ops": 20664
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 504,
+   "L_b": 10,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0008298564999904556,
+   "ops": 50949
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 504,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0006108325000013792,
+   "ops": 25974
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 504,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0004761239999879763,
+   "ops": 12987
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 504,
+   "L_b": 60,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0002717050000455856,
+   "ops": 8991
+  },
+  {
+   "unit": "SB_L20",
+   "n": 504,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.015927662999956738,
+   "ops": 503496
+  },
+  {
+   "unit": "SB_L40",
+   "n": 504,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.01656023350005853,
+   "ops": 503496
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 504,
+   "L_b": 10,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0009303699998781667,
+   "ops": 102000
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 504,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0004986144999747921,
+   "ops": 52000
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 504,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.00033564099987870577,
+   "ops": 26000
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 504,
+   "L_b": 60,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.00024194949992306647,
+   "ops": 18000
+  },
+  {
+   "unit": "SB_L20",
+   "n": 504,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.023100559499994233,
+   "ops": 1008000
+  },
+  {
+   "unit": "SB_L40",
+   "n": 504,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.028775136500030385,
+   "ops": 1008000
+  },
+  {
+   "unit": "generation",
+   "n": 756,
+   "L_b": null,
+   "B": null,
+   "reps": 60,
+   "wall_time_s": 0.0004201914998702705,
+   "ops": 2464
+  },
+  {
+   "unit": "DM_NWauto",
+   "n": 756,
+   "L_b": 6,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 0.00010517600003367988,
+   "ops": 5292
+  },
+  {
+   "unit": "DM_NW5",
+   "n": 756,
+   "L_b": 5,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 0.00010064999992209778,
+   "ops": 4536
+  },
+  {
+   "unit": "DM_NW10",
+   "n": 756,
+   "L_b": 10,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 0.00011204049997104448,
+   "ops": 8316
+  },
+  {
+   "unit": "DM_NW20",
+   "n": 756,
+   "L_b": 20,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 0.00013259499996820523,
+   "ops": 15876
+  },
+  {
+   "unit": "DM_NW40",
+   "n": 756,
+   "L_b": 40,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 7.847999995647115e-05,
+   "ops": 30996
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 756,
+   "L_b": 10,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0007698509999727321,
+   "ops": 75924
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 756,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0003930215000309545,
+   "ops": 37962
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 756,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0002291174999982104,
+   "ops": 18981
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 756,
+   "L_b": 60,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.00018745500005934446,
+   "ops": 12987
+  },
+  {
+   "unit": "SB_L20",
+   "n": 756,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.01777105049995953,
+   "ops": 755244
+  },
+  {
+   "unit": "SB_L40",
+   "n": 756,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.016410460499969304,
+   "ops": 755244
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 756,
+   "L_b": 10,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.001255720500012103,
+   "ops": 152000
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 756,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0007158199999821591,
+   "ops": 76000
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 756,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.00038931000005959504,
+   "ops": 38000
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 756,
+   "L_b": 60,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.00031167800000275747,
+   "ops": 26000
+  },
+  {
+   "unit": "SB_L20",
+   "n": 756,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0406257890000461,
+   "ops": 1512000
+  },
+  {
+   "unit": "SB_L40",
+   "n": 756,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.05644803650011454,
+   "ops": 1512000
+  },
+  {
+   "unit": "generation",
+   "n": 1008,
+   "L_b": null,
+   "B": null,
+   "reps": 60,
+   "wall_time_s": 0.0002950450000298588,
+   "ops": 2716
+  },
+  {
+   "unit": "DM_NWauto",
+   "n": 1008,
+   "L_b": 6,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 5.06715000483382e-05,
+   "ops": 7056
+  },
+  {
+   "unit": "DM_NW5",
+   "n": 1008,
+   "L_b": 5,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 4.837699998461176e-05,
+   "ops": 6048
+  },
+  {
+   "unit": "DM_NW10",
+   "n": 1008,
+   "L_b": 10,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 5.279400011204416e-05,
+   "ops": 11088
+  },
+  {
+   "unit": "DM_NW20",
+   "n": 1008,
+   "L_b": 20,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.218800001533964e-05,
+   "ops": 21168
+  },
+  {
+   "unit": "DM_NW40",
+   "n": 1008,
+   "L_b": 40,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 8.006049995401554e-05,
+   "ops": 41328
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 1008,
+   "L_b": 10,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0009764315000211354,
+   "ops": 100899
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 1008,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0004943534999028998,
+   "ops": 50949
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 1008,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0003082239999230296,
+   "ops": 25974
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 1008,
+   "L_b": 60,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0001940939999940383,
+   "ops": 16983
+  },
+  {
+   "unit": "SB_L20",
+   "n": 1008,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.02320360250007525,
+   "ops": 1006992
+  },
+  {
+   "unit": "SB_L40",
+   "n": 1008,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.021836293999967893,
+   "ops": 1006992
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 1008,
+   "L_b": 10,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.00167076300010649,
+   "ops": 202000
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 1008,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0009013404999222985,
+   "ops": 102000
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 1008,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0004998164999960863,
+   "ops": 52000
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 1008,
+   "L_b": 60,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.00036881500000163214,
+   "ops": 34000
+  },
+  {
+   "unit": "SB_L20",
+   "n": 1008,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.07764543049995609,
+   "ops": 2016000
+  },
+  {
+   "unit": "SB_L40",
+   "n": 1008,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.05860113599999295,
+   "ops": 2016000
+  },
+  {
+   "unit": "generation",
+   "n": 1512,
+   "L_b": null,
+   "B": null,
+   "reps": 60,
+   "wall_time_s": 0.0003746134999573769,
+   "ops": 3220
+  },
+  {
+   "unit": "DM_NWauto",
+   "n": 1512,
+   "L_b": 7,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 5.499449991930305e-05,
+   "ops": 12096
+  },
+  {
+   "unit": "DM_NW5",
+   "n": 1512,
+   "L_b": 5,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 5.33869999799208e-05,
+   "ops": 9072
+  },
+  {
+   "unit": "DM_NW10",
+   "n": 1512,
+   "L_b": 10,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 5.799600000955252e-05,
+   "ops": 16632
+  },
+  {
+   "unit": "DM_NW20",
+   "n": 1512,
+   "L_b": 20,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.70049998916511e-05,
+   "ops": 31752
+  },
+  {
+   "unit": "DM_NW40",
+   "n": 1512,
+   "L_b": 40,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 8.569999999963329e-05,
+   "ops": 61992
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 1512,
+   "L_b": 10,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0015045074999306962,
+   "ops": 151848
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 1512,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0007745675001160635,
+   "ops": 75924
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 1512,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0003737275000048612,
+   "ops": 37962
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 1512,
+   "L_b": 60,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0003165985000350702,
+   "ops": 25974
+  },
+  {
+   "unit": "SB_L20",
+   "n": 1512,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.04535415800000919,
+   "ops": 1510488
+  },
+  {
+   "unit": "SB_L40",
+   "n": 1512,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.03563085450002745,
+   "ops": 1510488
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 1512,
+   "L_b": 10,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0030805980001105127,
+   "ops": 304000
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 1512,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0017252224999992904,
+   "ops": 152000
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 1512,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0009275155000523227,
+   "ops": 76000
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 1512,
+   "L_b": 60,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.000697436999985257,
+   "ops": 52000
+  },
+  {
+   "unit": "SB_L20",
+   "n": 1512,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.09923580999998194,
+   "ops": 3024000
+  },
+  {
+   "unit": "SB_L40",
+   "n": 1512,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.09162248399991313,
+   "ops": 3024000
+  },
+  {
+   "unit": "generation",
+   "n": 2016,
+   "L_b": null,
+   "B": null,
+   "reps": 60,
+   "wall_time_s": 0.0005426154999668142,
+   "ops": 3724
+  },
+  {
+   "unit": "DM_NWauto",
+   "n": 2016,
+   "L_b": 7,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.664250008725503e-05,
+   "ops": 16128
+  },
+  {
+   "unit": "DM_NW5",
+   "n": 2016,
+   "L_b": 5,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 6.567650007127668e-05,
+   "ops": 12096
+  },
+  {
+   "unit": "DM_NW10",
+   "n": 2016,
+   "L_b": 10,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 7.172350001383165e-05,
+   "ops": 22176
+  },
+  {
+   "unit": "DM_NW20",
+   "n": 2016,
+   "L_b": 20,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 8.295099996757926e-05,
+   "ops": 42336
+  },
+  {
+   "unit": "DM_NW40",
+   "n": 2016,
+   "L_b": 40,
+   "B": null,
+   "reps": 200,
+   "wall_time_s": 0.0001063040000417459,
+   "ops": 82656
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 2016,
+   "L_b": 10,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0020667234999791617,
+   "ops": 201798
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 2016,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0010790405000307146,
+   "ops": 100899
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 2016,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0006237550001060299,
+   "ops": 50949
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 2016,
+   "L_b": 60,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0004009145000054559,
+   "ops": 33966
+  },
+  {
+   "unit": "SB_L20",
+   "n": 2016,
+   "L_b": 20,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0604133775000264,
+   "ops": 2013984
+  },
+  {
+   "unit": "SB_L40",
+   "n": 2016,
+   "L_b": 40,
+   "B": 999,
+   "reps": 6,
+   "wall_time_s": 0.0579057830000238,
+   "ops": 2013984
+  },
+  {
+   "unit": "MBB_L10",
+   "n": 2016,
+   "L_b": 10,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0036164500000950284,
+   "ops": 404000
+  },
+  {
+   "unit": "MBB_L20",
+   "n": 2016,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.001974173999883533,
+   "ops": 202000
+  },
+  {
+   "unit": "MBB_L40",
+   "n": 2016,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0011016715000096156,
+   "ops": 102000
+  },
+  {
+   "unit": "MBB_L60",
+   "n": 2016,
+   "L_b": 60,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.0008016524999447938,
+   "ops": 68000
+  },
+  {
+   "unit": "SB_L20",
+   "n": 2016,
+   "L_b": 20,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.13485078350004187,
+   "ops": 4032000
+  },
+  {
+   "unit": "SB_L40",
+   "n": 2016,
+   "L_b": 40,
+   "B": 2000,
+   "reps": 6,
+   "wall_time_s": 0.1284761490001074,
+   "ops": 4032000
+  },
+  {
+   "unit": "io_per_method_record",
+   "n": null,
+   "L_b": null,
+   "B": null,
+   "reps": 20,
+   "wall_time_s": 2.287222500001462e-06,
+   "ops": 1
+  }
+ ],
+ "cost_model": {
+  "unit": "single-core CPU hours (measured kernel medians x replicate counts of the generator's OK cells); wall hours assume 4 parallel workers",
+  "S_cpu_h": 12.357011539713733,
+  "C_cpu_h": [
+   1.5990978773469826,
+   255.33422549413223
+  ],
+  "V_cpu_h_selected_length": [
+   0.17523094514248877,
+   81.6543812232957
+  ],
+  "main_cpu_h": [
+   14.131340362203202,
+   349.34561825714167
+  ],
+  "reproduction_Q17_cpu_h": [
+   1.57084188684856,
+   108.42350492668031
+  ],
+  "main_plus_repro_cpu_h": [
+   15.702182249051765,
+   457.76912318382193
+  ],
+  "main_plus_repro_wall_h_4_workers": [
+   3.925545562262941,
+   114.44228079595548
+  ],
+  "C_G_generator": "see generator logs",
+  "C_and_V_method_pair": "low = cheapest HAC + cheapest bootstrap; high = two most expensive methods (primary and sensitivity are unknown before S)",
+  "K11_candidates_cpu_h": {
+   "x1.5": 686.7,
+   "x2.0": 915.5,
+   "x3.0": 1373.3
+  },
+  "K20_candidates": {
+   "safety_factor": [
+    1.5,
+    2.0,
+    3.0
+   ],
+   "stop_at_stage_boundary": true,
+   "rule": "K20.safety_factor x predicted (C_main + C_repro) <= K11 (C11); not set here"
+  }
+ },
+ "not_set": "K11 and K20 (candidates only; set at freeze 2, not approved)",
+ "elapsed_min": 0.2
+}
