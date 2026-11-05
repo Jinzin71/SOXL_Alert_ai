@@ -2,6 +2,10 @@
 
 **DRAFT — 계획 작성만 승인됨. 실행은 승인되지 않았다.**
 
+> **대체됨 (2026-11-05):** 이 계획은 P8C-SIM-v2.1(`reports/phase8c_sim_v2_1_plan.md`)이 대체한다.
+> - 특히 5절 3번의 "실행 결과를 본 뒤 정할 것들" 문장은 v2.1의 사전 고정 원칙(U 항목, R1~R10)과 충돌하므로 효력이 없다.
+> - 본문은 기록으로 남기고 고치지 않았다.
+
 작성: 2026-11-05 (UTC). 근거: 결정 기록 8절(`reports/phase8c_decision_record.md`).
 
 - 기계 판독용 계획: `experiments/phase8c/sim_plan_v2.json`

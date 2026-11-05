@@ -180,3 +180,16 @@
   - 단계 S(선택)/C(확인) 분리, 사전 고정 규칙 R1~R10
 - [ ] 재감사, 사용자 결정 U1~U12·U14, 실행 승인 대기
   - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지
+## Phase 8C SIM-v2.1 미결정 사항 정리·재감사 준비 (DRAFT, 실행 미승인)
+- [x] U1~U14 결정 상태표 `reports/phase8c_sim_v2_1_decision_status.md`
+  - FIXED: U13(OFF)
+  - PROPOSED: U14, U8 권고
+  - UNRESOLVED: U1~U12
+  - 권장안은 승인이 아님
+- [x] 문서 충돌 수정: ① 초안·검토 초안의 "SIM 결과를 보고 정한다" → "SIM 실행 전 결정", v2 계획에 대체됨 표시
+- [x] v2.1 정합성 보완: U10 시점, U12 요구 조건, U3·U5 논리 제약, 실행 전 검증(현재 NOT_READY)
+  - U 값은 채우지 않음
+- [x] 재감사 자료 `reports/phase8c_sim_v2_1_reaudit_prep.md`
+  - `reports/phase8c_sim_v2_1_plan_audit.md`는 존재하지 않음
+- [ ] 사용자 결정(U1~U12, U14)과 독립 재감사 대기
+  - 시뮬레이션·데이터 접근·계수기·sync-store·F~L 없음

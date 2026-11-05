@@ -2,74 +2,249 @@
  "plan_id": "P8C-SIM-v2.1",
  "supersedes": "P8C-SIM-v2 (experiments/phase8c/sim_plan_v2.json, kept unchanged)",
  "status": "DRAFT FOR RE-AUDIT. Writing approved 2026-11-05. EXECUTION NOT APPROVED. Code must refuse to run while any field marked USER_DECISION is null.",
- "basis": ["reports/phase8c_sim_v2_preflight_audit.md (F-1..F-15)", "user instruction 2026-11-05 (plan v2.1 drafting only)"],
+ "basis": [
+  "reports/phase8c_sim_v2_preflight_audit.md (F-1..F-15)",
+  "user instruction 2026-11-05 (plan v2.1 drafting only)"
+ ],
  "data": "SYNTHETIC ONLY. No market, development, old-OOS or evaluation data; no model is trained.",
- "primary_metric": {"definition": "dB = mean_t[(p_T7,t - y_t)^2 - (p_new,t - y_t)^2] over evaluation rows", "direction": "dB > 0 means the new model is better (fixed by user decision 2026-11-05)"},
-
- "user_decisions_required_before_execution": {
-  "U1_alpha": {"value": null, "options_considered": [0.025, 0.05, 0.10], "meaning": "one-sided alpha used for method selection AND as the final alpha (U8)"},
-  "U2_size_tolerance": {"value": null, "options_considered": [0.005, 0.01], "meaning": "tau in the admissibility rule size <= alpha + tau"},
-  "U3_m": {"value": null, "options_considered": [0.0, 0.0005, 0.001, 0.002], "meaning": "minimum improvement used for method selection AND as the final m (U8)"},
-  "U4_format": {"value": null, "options_considered": ["a_binary", "b_three_way"], "meaning": "decision format used for method selection AND as the final format (U8)"},
-  "U5_effect_of_interest": {"value": null, "options_considered": [0.0004, 0.001, 0.002, 0.004], "meaning": "population dB e* at which power is judged"},
-  "U6_power_target": {"value": null, "options_considered": [0.8, 0.9], "meaning": "required power at e*"},
-  "U7_priority_rule_confirmation": {"value": null, "meaning": "user confirms (or edits) the final-selection priority rule in section final_selection_priority"},
-  "U8_final_equals_selection": {"value": null, "recommended": true, "meaning": "if true, the final alpha, m and format are exactly U1, U3, U4 and cannot be changed after any output exists"},
-  "U9_power_aggregation": {"value": null, "options_considered": ["worst_case_over_scenario_set", "median_over_scenario_set", "reference_scenario_only"], "meaning": "how power at e* is aggregated over cells; also fixes WHICH information structure(s) count (U11)"},
-  "U10_stopping": {"value": null, "options_considered": ["fixed_length", "event_gate"], "meaning": "stopping rule of the real evaluation; the simulation reports both, the choice is made before execution"},
-  "U11_information_structures_counted": {"value": null, "options_considered": ["different_only", "shared_only", "both"], "meaning": "which structures enter the power aggregation (audit E2)"},
-  "U12_naive_definition": {"value": null, "options_considered": ["development_event_rate_constant", "trailing_252_event_rate_point_in_time", "evaluation_window_rate_diagnostic_only"], "meaning": "naive reference used in D3 (and later in the option-1 low-bar guard); undecided until the user decides"},
-  "U13_t7_mimic_variant": {"value": false, "meaning": "comparator mimicking T7's recorded calibration; default OFF; ON only with a committed approval record"},
-  "U14_regime_switching_assumptions": {"value": null, "meaning": "user accepts or edits the regime-switching assumptions in processes.regime_switching (derived from v2 numbers)"}
+ "primary_metric": {
+  "definition": "dB = mean_t[(p_T7,t - y_t)^2 - (p_new,t - y_t)^2] over evaluation rows",
+  "direction": "dB > 0 means the new model is better (fixed by user decision 2026-11-05)"
  },
-
+ "user_decisions_required_before_execution": {
+  "U1_alpha": {
+   "value": null,
+   "options_considered": [
+    0.025,
+    0.05,
+    0.1
+   ],
+   "meaning": "one-sided alpha used for method selection AND as the final alpha (U8)"
+  },
+  "U2_size_tolerance": {
+   "value": null,
+   "options_considered": [
+    0.005,
+    0.01
+   ],
+   "meaning": "tau in the admissibility rule size <= alpha + tau"
+  },
+  "U3_m": {
+   "value": null,
+   "options_considered": [
+    0.0,
+    0.0005,
+    0.001,
+    0.002
+   ],
+   "meaning": "minimum improvement used for method selection AND as the final m (U8)"
+  },
+  "U4_format": {
+   "value": null,
+   "options_considered": [
+    "a_binary",
+    "b_three_way"
+   ],
+   "meaning": "decision format used for method selection AND as the final format (U8)"
+  },
+  "U5_effect_of_interest": {
+   "value": null,
+   "options_considered": [
+    0.0004,
+    0.001,
+    0.002,
+    0.004
+   ],
+   "meaning": "population dB e* at which power is judged"
+  },
+  "U6_power_target": {
+   "value": null,
+   "options_considered": [
+    0.8,
+    0.9
+   ],
+   "meaning": "required power at e*"
+  },
+  "U7_priority_rule_confirmation": {
+   "value": null,
+   "meaning": "user confirms (or edits) the final-selection priority rule in section final_selection_priority"
+  },
+  "U8_final_equals_selection": {
+   "value": null,
+   "recommended": true,
+   "meaning": "if true, the final alpha, m and format are exactly U1, U3, U4 and cannot be changed after any output exists"
+  },
+  "U9_power_aggregation": {
+   "value": null,
+   "options_considered": [
+    "worst_case_over_scenario_set",
+    "median_over_scenario_set",
+    "reference_scenario_only"
+   ],
+   "meaning": "how power at e* is aggregated over cells; also fixes WHICH information structure(s) count (U11)"
+  },
+  "U10_stopping": {
+   "value": null,
+   "options_considered": [
+    "fixed_length",
+    "event_gate"
+   ],
+   "meaning": "stopping rule of the real evaluation; the simulation reports both; the choice is made BEFORE SIM execution (R3)"
+  },
+  "U11_information_structures_counted": {
+   "value": null,
+   "options_considered": [
+    "different_only",
+    "shared_only",
+    "both"
+   ],
+   "meaning": "which structures enter the power aggregation (audit E2)"
+  },
+  "U12_naive_definition": {
+   "value": null,
+   "options_considered": [
+    "development_event_rate_constant",
+    "trailing_252_event_rate_point_in_time",
+    "evaluation_window_rate_diagnostic_only"
+   ],
+   "meaning": "naive reference used in D3 (and later in the option-1 low-bar guard); undecided until the user decides",
+   "option_notes": {
+    "development_event_rate_constant": "fixed before evaluation from development labels only; consistent with the T7 protocol (naive = development event rate) and v1 code",
+    "trailing_252_event_rate_point_in_time": "uses evaluation-period labels as they become known; conflicts with the rule that evaluation labels are not used for the reference",
+    "evaluation_window_rate_diagnostic_only": "UNSUITABLE as a decision reference: uses evaluation labels"
+   },
+   "requirement": "must not use evaluation-period labels"
+  },
+  "U13_t7_mimic_variant": {
+   "value": false,
+   "meaning": "comparator mimicking T7's recorded calibration; default OFF; ON only with a committed approval record"
+  },
+  "U14_regime_switching_assumptions": {
+   "value": null,
+   "meaning": "user accepts or edits the regime-switching assumptions in processes.regime_switching (derived from v2 numbers)",
+   "proposed_clarifications": [
+    "initial regime drawn from the stationary distribution (turbulent 0.25)",
+    "regime transitions independent of the AR(1) innovations",
+    "observation noise s = 0.5 identical for the new model and the different-information comparator"
+   ]
+  }
+ },
  "processes": {
   "ar1_family": {
    "definition": "z_t AR(1) stationary N(0,1); q_t = min(0.5, a exp(sigma z_t - sigma^2/2)); shocks s_t ~ Bernoulli(q_t); y_t = 1 if a shock on t+1..t+3",
    "conditions": [
-    {"id": "P01_center", "rho": 0.97, "rate": 0.13, "sigma": 0.6},
-    {"id": "P02_rho_0.90", "rho": 0.90, "rate": 0.13, "sigma": 0.6},
-    {"id": "P03_rho_0.95", "rho": 0.95, "rate": 0.13, "sigma": 0.6},
-    {"id": "P04_rho_0.99", "rho": 0.99, "rate": 0.13, "sigma": 0.6},
-    {"id": "P05_rate_0.10", "rho": 0.97, "rate": 0.10, "sigma": 0.6},
-    {"id": "P06_rate_0.16", "rho": 0.97, "rate": 0.16, "sigma": 0.6},
-    {"id": "P07_sigma_0.4", "rho": 0.97, "rate": 0.13, "sigma": 0.4},
-    {"id": "P08_sigma_0.8", "rho": 0.97, "rate": 0.13, "sigma": 0.8}
+    {
+     "id": "P01_center",
+     "rho": 0.97,
+     "rate": 0.13,
+     "sigma": 0.6
+    },
+    {
+     "id": "P02_rho_0.90",
+     "rho": 0.9,
+     "rate": 0.13,
+     "sigma": 0.6
+    },
+    {
+     "id": "P03_rho_0.95",
+     "rho": 0.95,
+     "rate": 0.13,
+     "sigma": 0.6
+    },
+    {
+     "id": "P04_rho_0.99",
+     "rho": 0.99,
+     "rate": 0.13,
+     "sigma": 0.6
+    },
+    {
+     "id": "P05_rate_0.10",
+     "rho": 0.97,
+     "rate": 0.1,
+     "sigma": 0.6
+    },
+    {
+     "id": "P06_rate_0.16",
+     "rho": 0.97,
+     "rate": 0.16,
+     "sigma": 0.6
+    },
+    {
+     "id": "P07_sigma_0.4",
+     "rho": 0.97,
+     "rate": 0.13,
+     "sigma": 0.4
+    },
+    {
+     "id": "P08_sigma_0.8",
+     "rho": 0.97,
+     "rate": 0.13,
+     "sigma": 0.8
+    }
    ]
   },
   "regime_switching": {
    "status": "PLAN ASSUMPTION derived from v2 numbers; user confirmation U14",
    "definition": "R_t in {calm, turbulent}, Markov; q_t = min(0.5, a exp(sigma z_t - sigma^2/2) (1 + (kappa - 1) 1[R_t = turbulent])); z_t AR(1) with rho 0.97, sigma 0.6; kappa = 3; a set so that mean label = 0.13; stationary turbulent share 0.25",
    "conditions": [
-    {"id": "P09_rs_persistent", "p_turb_to_calm": 0.01, "p_calm_to_turb": 0.003333, "mean_turbulent_spell_sessions": 100},
-    {"id": "P10_rs_very_persistent", "p_turb_to_calm": 0.003, "p_calm_to_turb": 0.001, "mean_turbulent_spell_sessions": 333}
+    {
+     "id": "P09_rs_persistent",
+     "p_turb_to_calm": 0.01,
+     "p_calm_to_turb": 0.003333,
+     "mean_turbulent_spell_sessions": 100
+    },
+    {
+     "id": "P10_rs_very_persistent",
+     "p_turb_to_calm": 0.003,
+     "p_calm_to_turb": 0.001,
+     "mean_turbulent_spell_sessions": 333
+    }
    ],
    "transition_rule": "p_calm_to_turb = p_turb_to_calm x share / (1 - share) with share 0.25 (v2's symmetric 'stay_prob' could not give a 25% share)",
    "model_information": "both models observe R_t exactly and x_t = z_t + N(0, s^2); p_t = P(y_t | x_t, R_t) computed by grid Monte Carlo over z and the regime path of t+1..t+3 (both remain calibrated)"
   },
   "a_calibration": "per process, bisection on a 200,000-session series (fixed seed namespace 'setup') until |mean label - rate| < 0.0005; failure -> process marked FAILED_SETUP and excluded with a record"
  },
-
- "replicate_layout": {"burn_in": 200, "development": 1500, "gap_sessions": 5, "evaluation_max": 2016, "label_lookahead": 3, "note": "gap mirrors approval C's 5-session embargo; the development stretch exists only for U12 option 'development_event_rate_constant'"},
-
+ "replicate_layout": {
+  "burn_in": 200,
+  "development": 1500,
+  "gap_sessions": 5,
+  "evaluation_max": 2016,
+  "label_lookahead": 3,
+  "note": "gap mirrors approval C's 5-session embargo; the development stretch exists only for U12 option 'development_event_rate_constant'"
+ },
  "models": {
   "new": "G(s = 0.5): calibrated P(y_t | x_t) (and R_t for P09/P10)",
-  "information_structures": {"shared": "comparator = distortion of the new model's probabilities", "different": "comparator = distortion of G(s = 0.5) with an independent noise draw"},
-  "distortion_families": {"F1_over": "odds x k, k > 1", "F2_under": "odds x k, k < 1", "F3_extreme": "logit spread about logit(rate) x c, c > 1", "F4_flat": "logit spread x c, c < 1"},
-  "effect_targets": [0.0004, 0.0005, 0.001, 0.002, 0.004],
+  "information_structures": {
+   "shared": "comparator = distortion of the new model's probabilities",
+   "different": "comparator = distortion of G(s = 0.5) with an independent noise draw"
+  },
+  "distortion_families": {
+   "F1_over": "odds x k, k > 1",
+   "F2_under": "odds x k, k < 1",
+   "F3_extreme": "logit spread about logit(rate) x c, c > 1",
+   "F4_flat": "logit spread x c, c < 1"
+  },
+  "effect_targets": [
+   0.0004,
+   0.0005,
+   0.001,
+   0.002,
+   0.004
+  ],
   "effect_targeting": "per process x family x information structure x degradation scenario, k or c by bisection so that the TRUE dB (truth_definition) equals the target within 2e-5; not reachable -> cell UNREACHABLE (recorded, excluded from aggregates, never substituted)",
-  "t7_mimic_variant": {"enabled": false, "enable_requires": "U13 true AND a committed entry {'item': 'SIM-v2.1-T7-mimic', 'decision': 'approved'} in experiments/S2/approvals.json; the code refuses otherwise and records the flag in every output"}
+  "t7_mimic_variant": {
+   "enabled": false,
+   "enable_requires": "U13 true AND a committed entry {'item': 'SIM-v2.1-T7-mimic', 'decision': 'approved'} in experiments/S2/approvals.json; the code refuses otherwise and records the flag in every output"
+  }
  },
-
  "truth_definition": "TRUE dB of a cell = mean d_t over a 200,000-session population built with the same process, models and degradation structure, partitioned into consecutive windows of the cell's evaluation length with the D-structure applied inside each window",
-
  "degradation_scenarios": {
   "D0_stationary": "comparator distortion constant over the window",
   "D1_late_comparator_degradation": "comparator calibrated in the first half of the window, distorted (family f) in the second half; distortion strength set so the WINDOW-average TRUE dB equals the target",
   "D2_regime_shift_both": "process risk x 1.5 in the second half of the window, unknown to both models; comparator additionally distorted so the window TRUE dB equals the target (0 for its null)",
   "D3_new_beats_T7_but_maybe_worse_than_naive": "per user instruction 2026-11-05 (audit F-13): comparator strongly distorted (odds x 2), new model weak G(s = 2); reported: P(PASS) and P(PASS and new model Brier skill vs naive <= 0) with naive per U12; D3 is reported only and enters neither selection nor power aggregation"
  },
-
  "cells": {
   "H0": {
    "H0_eq_D0": "different information, both calibrated, D0; true dB = 0",
@@ -85,42 +260,71 @@
   },
   "D3": "processes P01-P10 x lengths, stage C only"
  },
-
  "uncertainty_methods": {
-  "candidates_fixed_order": ["DM_NWauto", "DM_NW5", "DM_NW10", "DM_NW20", "MBB_L10", "MBB_L20", "MBB_L40", "MBB_L60", "SB_L20", "SB_L40"],
-  "proposed_addition_for_reaudit": ["DM_NW40"],
+  "candidates_fixed_order": [
+   "DM_NWauto",
+   "DM_NW5",
+   "DM_NW10",
+   "DM_NW20",
+   "MBB_L10",
+   "MBB_L20",
+   "MBB_L40",
+   "MBB_L60",
+   "SB_L20",
+   "SB_L40"
+  ],
+  "proposed_addition_for_reaudit": [
+   "DM_NW40"
+  ],
   "bootstrap": "resample d_t; MBB: moving blocks of fixed length L; SB: stationary bootstrap, geometric blocks with mean L; reps B_S = 999 in stage S, B_C = 2000 in stage C; one-sided lower bound = alpha-quantile, one-sided upper bound = (1 - alpha)-quantile, two-sided coverage interval = (alpha/2, 1 - alpha/2) quantiles of the resampled mean",
   "hac": "Newey-West Bartlett long-run variance with lag l (auto: floor(4 (n/100)^(2/9))); Harvey-Leybourne-Newbold factor with h = 3; t distribution with n - 1 df; lower = mean - t(1-alpha) SE, upper = mean + t(1-alpha) SE, two-sided = mean +/- t(1-alpha/2) SE",
   "comparability": "every method receives the same d_t of the same replicate and returns lower, upper and two-sided bounds; decisions are made by the same format rule"
  },
-
  "stages": {
   "S_selection": {
    "purpose": "choose the primary and sensitivity method per length; nothing from stage S is reported as operating characteristics",
-   "replicates_proposed": {"H0_cell": 1000, "H1_cell": 300},
-   "inputs_fixed": ["U1", "U2", "U3", "U4", "U5", "U9", "U11"],
+   "replicates_proposed": {
+    "H0_cell": 1000,
+    "H1_cell": 300
+   },
+   "inputs_fixed": [
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "U5",
+    "U9",
+    "U11"
+   ],
    "output": "experiments/phase8c/v2_1_selection_record.json, committed BEFORE stage C runs"
   },
   "C_confirmation": {
    "purpose": "operating characteristics of the selected methods only; the only source of reported size, power and coverage",
-   "replicates_proposed": {"H0_cell": 2000, "H1_cell": 1000, "D3_cell": 1000},
-   "refuses_to_run_if": ["selection record missing, uncommitted or changed", "any USER_DECISION is null", "plan or code hash differs from the recorded one"]
+   "replicates_proposed": {
+    "H0_cell": 2000,
+    "H1_cell": 1000,
+    "D3_cell": 1000
+   },
+   "refuses_to_run_if": [
+    "selection record missing, uncommitted or changed",
+    "any USER_DECISION is null",
+    "plan or code hash differs from the recorded one"
+   ]
   },
   "no_reuse": "stage S and C draw from disjoint seed namespaces; stage C reads from stage S only the selected method ids per length"
  },
-
  "seeds": {
   "derivation": "seed = int(SHA-256('{plan_sha256}|{stage}|{cell_id}|{replicate}')[:16], 16) with stage in {setup, S, C}",
   "plan_sha256": "SHA-256 of this JSON file as committed in its FINAL version (with every USER_DECISION filled)",
   "collision_check": "code asserts that no two (stage, cell, replicate) tuples share a seed"
  },
-
  "admissibility_rule": {
   "per_length": "a method is INADMISSIBLE at length L if (a) for any H0 cell at L, the one-sided Clopper-Pearson lower confidence bound of its size at level 1 - 0.05/K_L exceeds U1 + U2 (K_L = number of H0 cells at L; Bonferroni), or (b) its pooled size over all H0 cells at L exceeds U1 + U2",
-  "constants_proposed_for_reaudit": {"family_level": 0.05},
+  "constants_proposed_for_reaudit": {
+   "family_level": 0.05
+  },
   "size_definition": "share of replicates with PASS in an H0 cell (for H0_boundary: PASS at true dB = U3)"
  },
-
  "primary_selection_rule": {
   "primary": "among admissible methods at length L, the one with the highest power at e* = U5 aggregated per U9 over the stage-S H1 cells counted per U11",
   "tie": "two methods tie when their aggregated power differs by less than the pooled Monte Carlo standard error; ties are broken by candidates_fixed_order",
@@ -128,18 +332,16 @@
   "none_admissible": "length L is recorded 'NO_METHOD'; alpha, tau and m are NOT relaxed; stage C skips L",
   "failures": "a replicate whose method output is not finite (e.g. HAC long-run variance <= 0) counts as FAILED: not PASS, reported separately; a cell with FAILED share > 1% is flagged; replicates are never re-drawn or dropped"
  },
-
  "final_selection_priority": {
   "status": "TEMPLATE, values from U-items; user confirms via U7",
   "steps": [
    "1. alpha, m and format are U1, U3, U4 (U8); they are not chosen from results",
    "2. the primary and sensitivity method per length come from the stage-S record",
    "3. the evaluation length is the SHORTEST length whose stage-C power at e* (U5), aggregated per U9 over the U11 structures, reaches U6, with stage-C size of the primary method <= U1 + U2 in every H0 cell (point estimate) and pooled",
-   "4. the stopping rule is U10 (decided before execution)",
+   "4. the stopping rule is U10 (decided before SIM execution)",
    "5. if no length satisfies step 3, option 1 is recorded as NOT DECIDABLE AT THIS SAMPLE SCALE; no other alpha, m, format or scenario set is tried; options 3 (longer evaluation) or 5 (hold) are brought back to the user"
   ]
  },
-
  "reporting": {
   "operating_characteristics": "stage C only: size, power, coverage of TRUE dB, FAILED share, effective sample size, event-gate evaluated-length distribution, D3 metrics; each with Monte Carlo standard errors",
   "sensitivity_grid": "alpha [0.025, 0.05, 0.10] x m [0, 0.0005, 0.001, 0.002] x formats; computed from stage-C replicates of the selected methods; REPORT ONLY; cannot change U1, U3, U4",
@@ -147,7 +349,6 @@
   "shared_vs_different": "reported side by side; only U11 structures enter step 3",
   "interpretation_rule": "Low power means that the effect size cannot be distinguished with that sample size; it is not a judgement that a model is useless."
  },
-
  "prefixing_rules": [
   "R1 This JSON (with every USER_DECISION filled) and its SHA-256 are committed before any code is written.",
   "R2 Code is committed before any run; every output records the plan SHA-256 and the code commit.",
@@ -160,7 +361,31 @@
   "R9 Results are recorded unchanged; the report states every deviation, if any, as a deviation.",
   "R10 Executing this plan needs a separate explicit user approval; writing it approves nothing."
  ],
-
  "max_adjustment_rounds": 0,
- "execution_estimate": "UNVERIFIED rough estimate: stage S ~0.5 h, stage C ~2-3 h on 4 cores (no PR-AUC; bootstrap of block means)"
+ "execution_estimate": "UNVERIFIED rough estimate: stage S ~0.5 h, stage C ~2-3 h on 4 cores (no PR-AUC; bootstrap of block means)",
+ "logical_constraints": [
+  "if U3 == 0 then U5 > 0; if U3 > 0 then U5 > U3 (power at e* <= size at the boundary otherwise)",
+  "U12 must not use evaluation-period labels",
+  "if U8 is true, final alpha, m and format equal U1, U3, U4"
+ ],
+ "pre_execution_validation": {
+  "checks": [
+   "every USER_DECISION except U13 is non-null",
+   "U13 is false, or true with its committed approval record",
+   "all logical_constraints hold",
+   "this JSON and its SHA-256 are committed",
+   "the code commit is later than the plan commit",
+   "a committed user approval for executing P8C-SIM-v2.1 exists"
+  ],
+  "on_failure": "refuse to run; write nothing except the refusal reason",
+  "expected_status_now": "NOT_READY",
+  "status_values": {
+   "NOT_READY": "at least one check fails",
+   "READY_FOR_USER_APPROVAL": "all checks except the execution approval pass; this is NOT an execution approval"
+  }
+ },
+ "open_design_issues_for_reaudit": [
+  "final_selection_priority step 3 checks stage-C size by point estimate in every H0 cell; proposed: use the same Bonferroni Clopper-Pearson rule as stage S (UNRESOLVED)",
+  "membership of the scenario set used by U9/U11 must be fixed before execution (UNRESOLVED)"
+ ]
 }
