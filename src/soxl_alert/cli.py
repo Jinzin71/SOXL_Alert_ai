@@ -80,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="required to overwrite the frozen development store (changes the model fingerprint)",
     )
+    sub.add_parser("oos-report", help="final-OOS report from committed records (no re-run)")
     ia = sub.add_parser(
         "oos-issue-approval", help="HUMAN STEP: issue the one-time approval phrase (shown once)"
     )
@@ -259,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
             # no dataset is built here: the evaluator loads the sealed rows only after its
             # preflight, hash, approval and committed-lock steps
             print(evaluate(PROJECT_ROOT, cfg, args.approval))
+            return 0
+        if args.command == "oos-report":
+            from soxl_alert.reports import oos_report
+
+            print(oos_report.write(PROJECT_ROOT, out))
             return 0
         if args.command == "oos-issue-approval":
             from soxl_alert.final.oos import issue_approval

@@ -82,5 +82,8 @@
   커밋된 lock과 git 이력 검사, 기존 등록 superseded 보존, 표본 규칙과 PASS/FAIL/INCONCLUSIVE 판정, 전향적 검증 사전 등록(`docs/prospective_protocol.md`)
 - [x] 사용자 결정(2026-11-05): 개발 저장소 `eb9fce2` 고정 + OOS 저장소 분리(`5dbaaeb`), MTS 대조는 OOS 평가 뒤 별도 진단
 - [x] OOS 기간 확정: 2024-01-02~2026-10-29(710행), 마지막 완전 막대 2026-11-03, 경계 누락 0. 새 등록 생성(승인 문구 미발급)
-- [ ] 승인 문구 발급과 최종 OOS 평가: 사용자 별도 승인 대기 (미개봉)
+- [x] 최종 OOS 평가 1회 실행(사용자 승인 2026-11-05, `REG-4bb43ef43d6d4636`): 승인 발급 `4639c0d`, lock `a11df63`, 결과 `a849979`, 완료 표시 `cc5fff0`
+  - 판정 **FAIL**: 기준 2(ECE 0.068 > 0.05) 실패, 나머지 기준 1·3·4 통과. 운영 추천 HOLD(채택 보류), operational_approval NOT_GRANTED
+  - 보고서 `reports/oos_final_report.md`(`soxl-alert oos-report`, 재실행 없이 기록에서 생성)
+- [ ] 다음 단계 사용자 결정 대기: 전향적 검증 시작 여부(FAIL이라 등록 규칙상 시작 대상 아님), MTS 진단 실행 여부, Phase 7
 ## Phase 7 — 최종 감사·문서
