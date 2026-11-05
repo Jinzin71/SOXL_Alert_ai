@@ -1,0 +1,47 @@
+{
+ "file": "experiments/phase8c/sim_approvals.json",
+ "purpose": "SIM approval entries (K16). Created by user approval on 2026-11-05. The S2 study files are not used for SIM approvals.",
+ "entries": [
+  {
+   "item": "SIM-DG-1",
+   "decision": "approved",
+   "approved_at_utc_date": "2026-11-05",
+   "approval_text_verbatim": "SIM-DG-1을 승인한다. 명세 해시 8896dc7924a0d0a12e2d6ac7bec3e644d66929747dbdd45cfa193b980e48dbb5의 진단을 experiments/phase8c/dg/에 코드로 작성하고 실행한다. 상한은 생성 6.8e9 세션과 벽시간 2시간이고, 출력은 명세의 범주형 스키마로 한정한다. 이 승인은 SIM 본 실행, setup, 평가, 데이터 접근을 포함하지 않는다.",
+   "spec": {
+    "spec_sha256": "8896dc7924a0d0a12e2d6ac7bec3e644d66929747dbdd45cfa193b980e48dbb5",
+    "base_commit": "cdd2dcb",
+    "files": {
+     "reports/phase8c_sim_v2_3_defect_resolution_design_r2_1.md": "6df76724311ca4c781e6913192efdaa840354bd76b3e56c2a7c13ee39c15c843",
+     "reports/phase8c_sim_v2_3_defect_resolution_design_r2_2.md": "fabd61b326271696a22d7a26299eaaf9f9d2add0f3de57799598e77904616d68"
+    },
+    "hash_rule": "sha256 of git blob content at base_commit for each file; spec_sha256 = sha256('r2_1:<hash>\\nr2_2:<hash>\\n')",
+    "normative_sections": "R2.1 section 3; R2.2 sections 2 (M quantile principle only), 4 (Q14 categories), 5. R2.2 prevails on conflict."
+   },
+   "supplementary_conditions_verbatim": "[승인 보충 조건: 명세 공백 처리]\n- 과정·모델·저하 정의는 experiments/phase8c/sim_plan_v2_3.json의 processes, models, degradation_scenarios를 따른다.\n- U14 제안안과 K4 제안값은 DG 전용 잠정값이다. 이 값이 나중에 바뀌면 DG 근거 변경으로 표시한다. U·K 확정이 아니다.\n- a 보정, 모델의 모집단 보정, 국면 과정 p_t 계산은 DG 시드 공간에서 수행하고 원값을 저장하지 마라.\n- 이 보충 조건을 sim_approvals.json의 해당 승인 항목에 전문과 SHA-256으로 넣어라.",
+   "supplementary_conditions_sha256": "00a9d6ec4431689e24e36cf30bf3136921a05f47de010fd7e3219a8f4696d840",
+   "provisional_dg_only_values": {
+    "U14_regime_switching_assumptions": "proposed clarifications in sim_plan_v2_3.json processes.regime_switching (DG-only provisional; not a U decision)",
+    "K4_a_calibration_tolerance": 0.0005,
+    "note": "if these values change later, the DG basis is marked as changed"
+   },
+   "caps": {
+    "max_generated_sessions": 6800000000.0,
+    "max_wall_clock_hours": 2
+   },
+   "allowed_code_location": "experiments/phase8c/dg/",
+   "output_restriction": "categorical schema of the spec only (categories, flags, intervals)",
+   "excluded": [
+    "SIM main code",
+    "generator G",
+    "pilot P",
+    "setup",
+    "stages S, C, V",
+    "v2.4 writing",
+    "y samples, d, window means of d, SE_win, HAC/bootstrap, decision functions, cell-list IDs",
+    "market/development/OOS data, network access, project data loaders",
+    "counter, S2, evaluation store, sync-store",
+    "full pytest (contains real-data tests)"
+   ]
+  }
+ ]
+}
