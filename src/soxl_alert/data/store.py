@@ -37,6 +37,29 @@ STORE_MANIFEST = Path("data/store_manifest.json")
 OOS_STORE_DIR = Path("data/raw/soxl_alert_store_oos")
 OOS_STORE_MANIFEST = Path("data/store_manifest_oos.json")
 ROLES = {"dev": (STORE_DIR, STORE_MANIFEST), "oos": (OOS_STORE_DIR, OOS_STORE_MANIFEST)}
+# Follow-up studies (Phase 8C firewall): one evaluation store per study, role "eval:<ID>". It is
+# created only by ``sync_eval_store`` (approval H) and opened only by the study's evaluator or
+# sample gate (``soxl_alert.study.access``); the dev/oos roles above behave exactly as before.
+EVAL_STORE_PREFIX = "soxl_alert_store_eval_"
+
+
+def role_paths(role: str) -> tuple[Path, Path]:
+    if role in ROLES:
+        return ROLES[role]
+    if role.startswith("eval:") and role[5:].isidentifier():
+        sid = role[5:]
+        return Path(f"data/raw/{EVAL_STORE_PREFIX}{sid}"), Path(
+            f"data/store_manifest_eval_{sid}.json"
+        )
+    raise DataSchemaError(f"unknown store role {role!r}")
+
+
+def _guard(path: Path) -> None:
+    from soxl_alert.study.access import require_access
+
+    require_access(path)
+
+
 MARKET_COLUMNS = ("open", "high", "low", "close", "volume")
 STORE_ADJUSTMENT = (
     "Yahoo split- and dividend-adjusted OHLC as of retrieved_at (basis moves with each new "
@@ -65,8 +88,15 @@ def sync_store(
     role: str = "dev",
 ) -> dict:
     """Copy market/macro CSVs from a SOXL_Alert checkout and write the store manifest.
-    ``role`` "dev" = the frozen development store, "oos" = the final-OOS store."""
+    ``role`` "dev" = the frozen development store, "oos" = the final-OOS store. Evaluation stores
+    of follow-up studies are written only by ``sync_eval_store``."""
+    if role not in ROLES:
+        raise DataSchemaError(f"sync_store writes only {sorted(ROLES)}; use sync_eval_store")
     store_dir, manifest_rel = ROLES[role]
+    return _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro)
+
+
+def _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro) -> dict:
     src = Path(source_repo) / "data" / "store"
     if not (src / "market").is_dir():
         raise DataSchemaError(
@@ -112,8 +142,47 @@ def sync_store(
     return manifest
 
 
+def sync_eval_store(
+    source_repo: Path,
+    root: Path,
+    study_id: str,
+    market: list[str] | None = None,
+    macro: list[str] | None = None,
+    use_git: bool = True,
+) -> dict:
+    """Collect a follow-up study's evaluation store (approval H, after the committed registration).
+    Files are copied and hashed only; no row is parsed. Every collection is logged."""
+    from soxl_alert.study import access_log, approvals, gitutil
+    from soxl_alert.study.config import load_study, study_dir
+    from soxl_alert.study.errors import StudyRefused
+
+    root = Path(root)
+    load_study(root, study_id)
+    approvals.require(root, study_id, "H", use_git)
+    reg = study_dir(root, study_id) / "registration.json"
+    if not reg.exists() or (
+        use_git and not gitutil.committed_and_clean(root, str(reg.relative_to(root)))
+    ):
+        raise StudyRefused("an evaluation store is collected only after the committed registration")
+    store_dir, manifest_rel = role_paths(f"eval:{study_id}")
+    manifest = _sync_into(
+        source_repo, root, store_dir, manifest_rel, f"eval:{study_id}", market, macro
+    )
+    access_log.append(
+        root,
+        study_id,
+        "evaluation_store_collected",
+        source_commit=manifest["source_commit"],
+        files=len(manifest["files"]),
+        manifest_sha256=file_sha256(root / manifest_rel),
+    )
+    return manifest
+
+
 def _read_manifest(root: Path, role: str = "dev") -> dict:
-    path = Path(root) / ROLES[role][1]
+    store_dir, manifest_rel = role_paths(role)
+    _guard(store_dir)
+    path = Path(root) / manifest_rel
     if not path.exists():
         raise DataSchemaError(
             f"{path} missing: run `soxl-alert sync-store --from <SOXL_Alert checkout>`"
@@ -123,6 +192,7 @@ def _read_manifest(root: Path, role: str = "dev") -> dict:
 
 def _verified(root: Path, manifest: dict, rel: str) -> Path:
     path = Path(root) / manifest["store_dir"] / rel
+    _guard(path)
     if not path.exists():
         raise DataSchemaError(f"{path} missing: re-run sync-store")
     expected = manifest["files"].get(rel, {}).get("sha256")
@@ -185,7 +255,7 @@ def load_store_market(
     meta = SourceMeta(
         source_id=source_id or f"store_{symbol.lower()}",
         path=f"{manifest['store_dir']}/market/{symbol}/*.csv",
-        sha256=file_sha256(Path(root) / ROLES[role][1]),
+        sha256=file_sha256(Path(root) / role_paths(role)[1]),
         origin=f"SOXL_Alert data store ({manifest['source_repository']} "
         f"@ {manifest['source_commit']}), "
         f"source={','.join(sorted(raw['source'].dropna().unique()))}",

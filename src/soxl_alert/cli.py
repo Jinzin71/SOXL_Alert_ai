@@ -71,10 +71,12 @@ def main(argv: list[str] | None = None) -> int:
     sy.add_argument("--symbols", nargs="*", default=None, help="market symbols (default: all)")
     sy.add_argument(
         "--role",
-        choices=["oos", "dev"],
+        choices=["oos", "dev", "eval"],
         default="oos",
-        help="oos (default): the final-OOS store; dev: the frozen development store",
+        help="oos (default): the final-OOS store; dev: the frozen development store; "
+        "eval: a follow-up study's evaluation store (needs --study, approval H, registration)",
     )
+    sy.add_argument("--study", default=None, help="study id for --role eval")
     sy.add_argument(
         "--allow-dev-resync",
         action="store_true",
@@ -276,7 +278,17 @@ def main(argv: list[str] | None = None) -> int:
             print(issue_approval(PROJECT_ROOT, cfg))
             return 0
         if args.command == "sync-store":
-            from soxl_alert.data.store import sync_store
+            from soxl_alert.data.store import sync_eval_store, sync_store
+
+            if args.role == "eval":
+                if not args.study:
+                    print("refused: --role eval needs --study")
+                    return 2
+                m = sync_eval_store(
+                    Path(args.source), PROJECT_ROOT, args.study, market=args.symbols
+                )
+                print(f"collected {len(m['files'])} files -> {m['store_dir']}")
+                return 0
 
             if args.role == "dev" and not args.allow_dev_resync:
                 print(

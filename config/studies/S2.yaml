@@ -1,0 +1,48 @@
+# Follow-up study S2 (Phase 8; approvals in experiments/S2/approvals.json). Study id only: it is
+# not a registration. Changing this file after registration ends the registration (hash check).
+study_id: S2
+created: 2026-11-05
+question: >-
+  Keep the ranking of large-move risk while reducing the calibration error and bringing the
+  realized alert rate near its target (reports/phase8_research_proposal.md).
+t7_reference:                     # read-only; any change refuses registration and evaluation
+  registration_id: REG-4bb43ef43d6d4636
+  result_path: experiments/oos/result.json
+  result_fields:
+    final_verdict: FAIL
+    operational_recommendation: withhold adoption
+    operational_approval: NOT_GRANTED
+    registration_id: REG-4bb43ef43d6d4636
+  files:
+    experiments/oos/result.json: 92f3a176e6e34bc627ab518effd8bfda58ec21959d42daddce81effea962a2c8
+    experiments/oos/LOCK: a9ba434b96d8c3aa2a622281dde7fd12db89023e1d1f2e1376291b5ca4a3164f
+    experiments/oos/registration.json: 8cc86eb4990859345ee7bac98b8822d9d2bf60deda44ae5da1e3b20b3b9a01ba
+    models/registry/T7-F6-20261104T235208Z/card.json: 66066cbb7d48650a2b129d2e0bc580f86abd881198da1e571653435f0cafacc8
+periods:
+  old_oos_first_row: 2024-01-02
+  old_oos_last_outcome_bar: 2026-11-03
+  new_data_first_bar: 2026-11-04
+  development:
+    # Approval B (user decision 2026-11-05, reports/phase8c_decision_record.md, commit 358c805):
+    # the old final-OOS period may be used for DEVELOPMENT ONLY. It is never independent
+    # evaluation evidence for a new model, and T7's result and verdict do not change.
+    approved_unblock:
+      decision: D1-B
+      decided: 2026-11-05
+      record: reports/phase8c_decision_record.md (commit 358c805)
+      label_outcome_max: 2026-11-03
+      scope: development only; never independent evaluation evidence; T7 result and verdict unchanged
+  evaluation:
+    # Approval C: first evaluation row = 6th NYSE session after the America/New_York date of the
+    # registration commit; the 5 sessions before it are the embargo; rows from new_data_first_bar
+    # to the last embargo session are neither development nor evaluation rows.
+    start_rule: registration_commit_plus_embargo
+    embargo_sessions: 5
+sample_rule: null                 # D2: fixed at the final preregistration (approval G)
+registered_files:                 # extended at the final preregistration (approval G)
+  - pyproject.toml
+  - requirements-lock.txt
+  - config/default.yaml
+  - data/manifest.yaml
+  - data/store_manifest.json
+  - data/store_manifest_oos.json

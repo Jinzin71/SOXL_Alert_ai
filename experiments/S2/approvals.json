@@ -1,0 +1,11 @@
+{
+ "study_id": "S2",
+ "source": "reports/phase8b_approval_package.md items A-L; decisions recorded in reports/phase8c_decision_record.md (commit 358c805)",
+ "approvals": [
+  {"item": "A", "decision": "approved", "decided": "2026-11-05", "scope": "SIM-1..8 on synthetic data only, plan fixed before running"},
+  {"item": "B", "decision": "approved", "decided": "2026-11-05", "scope": "old OOS period for development only; never independent evaluation evidence; T7 result and verdict unchanged"},
+  {"item": "C", "decision": "approved", "decided": "2026-11-05", "scope": "5-session embargo after the final preregistration commit; embargo excluded from development and evaluation; date rule stated in the final preregistration"},
+  {"item": "D", "decision": "approved", "decided": "2026-11-05", "scope": "firewall D11 (a)(c)(d)(e) implementation and audit; excludes data collection, development start, evaluation, sample counter, approval phrase"},
+  {"item": "E", "decision": "deferred", "decided": "2026-11-05", "scope": "freezing the old OOS store waits for a separate review of the sync-store change and its recovery plan"}
+ ]
+}
