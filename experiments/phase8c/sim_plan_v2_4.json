@@ -1,6 +1,6 @@
 {
  "plan_id": "P8C-SIM-v2.4",
- "status": "FROZEN CORE (freeze 1, 2026-11-05; plan_core_sha256 0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205, record experiments/phase8c/v2_4_freeze1_record.json). Freeze 2 NOT approved; not an execution approval. pre_execution_validation must refuse while K11, K12 or K20 is null, the cell list or truth tables are absent, or no execution approval exists. Any change of plan_core needs a new version.",
+ "status": "FROZEN FINAL (freeze 2, 2026-11-05; plan_core_sha256 0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205; plan_final_sha256 = SHA-256 of this file's bytes, recorded in experiments/phase8c/v2_4_freeze2_record.json). Not an execution approval: SIM main execution requires the user's explicit SIM-v2.4-execution entry (not delegable).",
  "relation_to_previous_versions": {
   "rule": "v2.4 restates every element it keeps; an element of v2.3 not restated here is retired or mapped as listed in reports/phase8c_sim_v2_4_plan.md section 13 (v2.3 key map). Text of v2.3 and earlier is NOT implicitly in force.",
   "previous_files_kept_unchanged": [
@@ -133,14 +133,16 @@
    "note": "base P09; D0; different information; report only; X06 one cell per length, computed truth, no null"
   },
   "K11_compute_cap": {
-   "value": null,
-   "confirmed": false,
-   "set_at": "freeze 2, after pilot P"
+   "value": 95,
+   "unit": "single-core CPU hours: summed process CPU time of all S, C, V and reproduction shards",
+   "confirmed": true,
+   "set_at": "freeze 2 (decision record section 13): ceil(2 x 47.13), pilot r2 upper bound (two most expensive methods)"
   },
   "K12_cell_list_sha256": {
-   "value": null,
-   "confirmed": false,
-   "set_at": "freeze 2, by generator G"
+   "value": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c",
+   "file": "experiments/phase8c/v2_4_cell_list.json",
+   "confirmed": true,
+   "set_at": "freeze 2, generator G (commit ae28771)"
   },
   "K14_groups": {
    "value": {
@@ -178,9 +180,12 @@
    "confirmed": true
   },
   "K20_cost_safety": {
-   "value": null,
-   "confirmed": false,
-   "set_at": "freeze 2, after pilot P",
+   "value": {
+    "safety_factor": 2,
+    "stop_at_stage_boundary": true
+   },
+   "confirmed": true,
+   "set_at": "freeze 2 (decision record section 13)",
    "fields": [
     "safety_factor",
     "stop_at_stage_boundary"
@@ -814,5 +819,29 @@
   "T7-mimic is disabled (U13 false)"
  ],
  "carry_over_from_decision_record_10": "resolved in r1 (see reports/phase8c_sim_v2_4_plan.md section 15)",
- "max_adjustment_rounds": 0
+ "max_adjustment_rounds": 0,
+ "freeze_record": {
+  "freeze": "freeze 2 (plan_final), 2026-11-05, decision record section 13 (delegated); not an execution approval",
+  "plan_core_sha256": "0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205",
+  "freeze_1_record": {
+   "file": "experiments/phase8c/v2_4_freeze1_record.json",
+   "sha256": "c23192f957c1f5a13714626c4e40979b8ff34791774f586312869a989dd1fccb"
+  },
+  "generator_record": {
+   "file": "experiments/phase8c/generator/logs/generator_record.json",
+   "sha256": "328d7a9c299a15be33d74c65e6ed608785237191738baac2310c31c0d6b4b9ec"
+  },
+  "pilot_record": {
+   "file": "experiments/phase8c/pilot/logs/pilot_record_r2.json",
+   "sha256": "14d4088fadbaea2c5d20bc1ae05b097e4d01954a3950488180f7afbb8bcca6de"
+  },
+  "truth_table": {
+   "file": "experiments/phase8c/v2_4_truth_table.json",
+   "sha256": "ff450362818127d7eee0a0e674d87283c6e69998900c5f0d013983dc92c2f9d2"
+  },
+  "cell_list": {
+   "file": "experiments/phase8c/v2_4_cell_list.json",
+   "sha256": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c"
+  }
+ }
 }

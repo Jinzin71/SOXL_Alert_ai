@@ -1,0 +1,59 @@
+{
+ "record": "P8C-SIM-v2.4 freeze 2 (plan_final)",
+ "date_utc": "2026-11-05",
+ "authority": "delegation (decision record section 13); not an execution approval",
+ "plan_file": "experiments/phase8c/sim_plan_v2_4.json",
+ "plan_final_sha256": "e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc",
+ "plan_core_sha256": "0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205",
+ "C17": {
+  "result": "PASS",
+  "plan_core_unchanged": true,
+  "top_level_keys_changed": [
+   "confirmation_items",
+   "freeze_record",
+   "status"
+  ],
+  "confirmation_items_changed": [
+   "K11_compute_cap",
+   "K12_cell_list_sha256",
+   "K20_cost_safety"
+  ],
+  "rule": "plan_core (core_hash_rule) equals the freeze-1 hash; top-level differences only in status (outside plan_core), freeze_record (the generator, pilot, truth-table and cell-list hashes) and confirmation_items; inside confirmation_items only K11, K12, K20"
+ },
+ "C11": {
+  "result": "PASS",
+  "check": "K20.safety_factor x predicted (C_main + C_repro) = 2 x 47.13 = 94.25 <= K11 = 95"
+ },
+ "values": {
+  "K11_cpu_h": 95,
+  "K12": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c",
+  "K20": {
+   "safety_factor": 2,
+   "stop_at_stage_boundary": true
+  }
+ },
+ "hashes": {
+  "freeze": "freeze 2 (plan_final), 2026-11-05, decision record section 13 (delegated); not an execution approval",
+  "plan_core_sha256": "0bfceafc18314f15bc5fdb0cb10ca380f6c3a198769b19363496d3d03b420205",
+  "freeze_1_record": {
+   "file": "experiments/phase8c/v2_4_freeze1_record.json",
+   "sha256": "c23192f957c1f5a13714626c4e40979b8ff34791774f586312869a989dd1fccb"
+  },
+  "generator_record": {
+   "file": "experiments/phase8c/generator/logs/generator_record.json",
+   "sha256": "328d7a9c299a15be33d74c65e6ed608785237191738baac2310c31c0d6b4b9ec"
+  },
+  "pilot_record": {
+   "file": "experiments/phase8c/pilot/logs/pilot_record_r2.json",
+   "sha256": "14d4088fadbaea2c5d20bc1ae05b097e4d01954a3950488180f7afbb8bcca6de"
+  },
+  "truth_table": {
+   "file": "experiments/phase8c/v2_4_truth_table.json",
+   "sha256": "ff450362818127d7eee0a0e674d87283c6e69998900c5f0d013983dc92c2f9d2"
+  },
+  "cell_list": {
+   "file": "experiments/phase8c/v2_4_cell_list.json",
+   "sha256": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c"
+  }
+ }
+}
