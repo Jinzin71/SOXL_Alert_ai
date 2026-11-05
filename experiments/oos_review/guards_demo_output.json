@@ -1,0 +1,9 @@
+{
+ "wrong_phrase_reads_sealed_rows": false,
+ "lock_exists_after_crash": true,
+ "rerun_after_crash_blocked": true,
+ "rerun_after_manual_lock_delete_possible": true,
+ "reregister_after_evaluation_possible": true,
+ "dirty_tree_refused": true,
+ "rerun_after_committed_deletion_possible": true
+}
