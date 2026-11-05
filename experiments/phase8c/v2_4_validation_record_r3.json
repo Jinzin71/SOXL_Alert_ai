@@ -1,0 +1,145 @@
+{
+ "status": "READY_FOR_USER_APPROVAL",
+ "plan_final_sha256": "e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc",
+ "freeze_2_record_plan_final": "e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc",
+ "cell_list_sha256": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c",
+ "checks": {
+  "C1": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C2": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C3": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C4": {
+   "result": "PASS",
+   "constraints": {
+    "L1": "PASS",
+    "L2": "PASS",
+    "L3": "PASS",
+    "L4": "PASS",
+    "L5": "PASS",
+    "L6": "PASS",
+    "L7": "PASS",
+    "L8": "PASS",
+    "L9": "PASS",
+    "L10": "PASS",
+    "L11": "PASS",
+    "L12": "PASS"
+   }
+  },
+  "C5": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C6": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C7": {
+   "result": "PASS",
+   "reason": "",
+   "regeneration_identical": true
+  },
+  "C8": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C9": {
+   "result": "PENDING_USER_APPROVAL",
+   "reason": "no SIM-v2.4-execution entry"
+  },
+  "C10": {
+   "clean_tree": true,
+   "imports_inside_tree": true,
+   "lock_matches": true,
+   "code_tree": {
+    "experiments/phase8c/sim_main": "6ed5635aed670e3840116adaf89e36a4b49749d5",
+    "experiments/phase8c/exact_truth": "a5bd777929792463246b010d57f0fe04662065d2",
+    "experiments/phase8c/generator": "b5f6a21e9afea4000d5ba834bd85f1a4d5fd7a08"
+   },
+   "lock_sha256": "abcb9bcfb4ff5311fd43e94003080e7d2d27c14460ece1372023d4b840a23739",
+   "result": "PENDING_USER_APPROVAL",
+   "reason": "hash match needs the execution entry"
+  },
+  "C11": {
+   "result": "PASS",
+   "reason": "2 x 47.13 vs 95"
+  },
+  "C12": {
+   "result": "PASS",
+   "reason": "",
+   "seed_collision_check": {
+    "seeds": 12449470,
+    "distinct": 12449470,
+    "collisions": 0
+   }
+  },
+  "C13": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C14": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C15": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C16": {
+   "result": "PASS",
+   "reason": ""
+  },
+  "C17": {
+   "result": "PASS",
+   "reason": "",
+   "top_level_changed": [
+    "confirmation_items",
+    "freeze_record",
+    "status"
+   ],
+   "confirmation_items_changed": [
+    "K11_compute_cap",
+    "K12_cell_list_sha256",
+    "K20_cost_safety"
+   ],
+   "freeze_record_hashes": {
+    "truth_table": {
+     "recorded": "ff450362818127d7eee0a0e674d87283c6e69998900c5f0d013983dc92c2f9d2",
+     "file": "ff450362818127d7eee0a0e674d87283c6e69998900c5f0d013983dc92c2f9d2",
+     "match": true
+    },
+    "generator_record": {
+     "recorded": "328d7a9c299a15be33d74c65e6ed608785237191738baac2310c31c0d6b4b9ec",
+     "file": "328d7a9c299a15be33d74c65e6ed608785237191738baac2310c31c0d6b4b9ec",
+     "match": true
+    },
+    "pilot_record": {
+     "recorded": "14d4088fadbaea2c5d20bc1ae05b097e4d01954a3950488180f7afbb8bcca6de",
+     "file": "14d4088fadbaea2c5d20bc1ae05b097e4d01954a3950488180f7afbb8bcca6de",
+     "match": true
+    },
+    "freeze_1_record": {
+     "recorded": "c23192f957c1f5a13714626c4e40979b8ff34791774f586312869a989dd1fccb",
+     "file": "c23192f957c1f5a13714626c4e40979b8ff34791774f586312869a989dd1fccb",
+     "match": true
+    },
+    "cell_list": {
+     "recorded": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c",
+     "file": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c",
+     "match": true
+    }
+   }
+  },
+  "C18": {
+   "result": "PASS",
+   "reason": ""
+  }
+ }
+}

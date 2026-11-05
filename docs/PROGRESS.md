@@ -320,3 +320,20 @@
 - [x] 실행 패키지 r2: 트리 해시·승인 문구 갱신, 운영 주의(C17 git 이력, 샤드 커밋 주기, 복구, Q17 독립 환경, NOT_DECIDABLE 사전 안내)
 - [ ] 대기: 사용자의 SIM-v2.4-execution 승인(위임 불가), 독립 재감사(새 세션)
   - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정 변경 없음
+
+## Phase 8C 감사 반영 r3 (위임, 본 실행 미승인)
+- [x] 감사 `ac33deb`(조건부 GO, MAJOR 6·MINOR 7)를 반영했다. 결함마다 재현 → 수정 → 시험 (`1a85a8a`, `22f2aad`)
+  - M1 원자적 쓰기와 손상 처리(SIGKILL 시험 포함)
+  - M2 NOT_DECIDABLE에서도 재현 기록을 남김
+  - M3 freeze_record 해시 대조
+  - M4 코드 트리·잠금·샤드 해시 목록, C15 강화
+  - M5 K11은 새 단계를 시작할 때만 검사
+  - m2 시드 충돌 검사(12,449,470개, 충돌 0)
+  - m3 `run next`(V 자동 시작)와 `run final`(INCOMPLETE_V, 1~7단계)
+  - m4 L12 실제 검사, C7 재생성 비교, C13 커밋 확인
+  - m5 실행 함수 안에서도 승인 확인
+- [x] 수정 중 발견: 기존 C15의 메타 파일 오판, C10의 `os` import 누락. 둘 다 수정
+- [x] sim_main 시험 51개 통과(격리 사본). 검증 READY_FOR_USER_APPROVAL (`experiments/phase8c/v2_4_validation_record_r3.json`). 새 sim_main 트리 `6ed5635a…`
+- [x] 실행 패키지 r3: 트리 해시·승인 문구, 구현 해석 4개 공개(Wilson 단측, c_M,L의 FAILED = +∞, float32 저장, V 상태 우선순위), 운영 문구 수정
+- [ ] 대기: 사용자의 SIM-v2.4-execution 승인(위임 불가), 새 세션의 독립 재감사
+  - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정 변경 없음

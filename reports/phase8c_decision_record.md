@@ -343,3 +343,42 @@
 - 새 sim_main 트리 `d41d143d73e226da48fa8df2cbdec0db3c63d15a`
 
 **유지:** F~L 미승인, E 보류, 실데이터 회귀 시험 12개 미확인, `sync-store` 금지, T7 판정(`REG-4bb43ef43d6d4636`) 변경 없음.
+
+## 15. 위임 결정: 감사 결과 반영 (2026-11-05)
+
+**권한:** 사용자가 2026-11-05 결정을 Claude(별도 세션)에게 위임했다. 그 위임에 따라 다음을 했다.
+- 감사(`reports/phase8c_sim_v2_4_independent_audit.md`, `ac33deb`)의 결함을 sim_main에서 고치고 시험을 추가
+- 검증 재실행
+- 실행 패키지 갱신
+
+**SIM 본 실행 승인(`SIM-v2.4-execution`)은 위임 대상이 아니며, 항목을 만들지 않았다.** plan_final, 셀 목록, 참값 표, exact_truth, generator는 바꾸지 않았다.
+
+**독립성 제한:** 감사, 수정, 이 기록 모두 본 코드를 작성한 세션이 했다. 독립 검토가 아니다.
+
+**결함별 처리.** 각 결함은 먼저 기준 코드에서 재현했다(M1·M2·M3·M5는 감사 때, M4·m2~m5는 이번에 다시).
+
+| 결함 | 재현 | 수정 | 시험 |
+|---|---|---|---|
+| M1 손상 메타가 이어 하기를 멈춤 | 잘린 메타 → JSONDecodeError | 세 파일을 임시 파일 + `os.replace`로 씀. 파싱 실패는 미완료, CPU 집계는 손상 메타를 건너뛰고 목록을 남김 | 잘린 메타·결과 후 재실행이 한 번에 돌린 것과 바이트 동일. SIGKILL 25·50·75% 후 이어 하기도 동일 |
+| M2 NOT_DECIDABLE에서 재현 중단 | SystemExit, 기록 없음 | V를 NOT_APPLICABLE(NOT_DECIDABLE_AT_THIS_SCALE)로 적고 S·C 재현을 기록 | 재현 기록 생성, REPRODUCED |
+| M3 강도표 등 해시 미검사 | 강도를 바꿔도 READY_FOR_USER_APPROVAL | C6·C17이 참값 표·생성기 기록·파일럿 기록·1차 고정 기록·셀 목록의 SHA-256을 freeze_record와 대조 | 변경 시 FAIL |
+| M4 결과에 코드 해시 없음 | 샤드 키에 code_tree·lock 없음 | 샤드·기록에 code_tree(세 트리)와 lock_sha256을 넣음. 기록에 사용한 샤드 결과 해시 목록. C15가 승인 항목과 대조하고 방법·B 불일치(m6)를 잡음. 다른 코드로 만든 완료 샤드는 거부 | 다른 코드 트리 → FAIL·거부, 방법 불일치 → FAIL·거부, 샤드 변조 → FAIL |
+| M5 K11이 호출 경계에서 정지 | 시작한 단계가 INCOMPLETE | K11은 새 단계를 시작할 때만 검사 | 시작한 단계는 끝까지, 다음 단계는 INCOMPLETE |
+| M6 Wilson 측면 미명시 | (계획 문구) | 코드 유지(단측, v2.3 U16.B_bound_method). 승인 문구 초안에 명시 | — |
+| m1 미명시 해석 3개 | (코드 확인) | 승인 문구 초안과 패키지에 공개 | — |
+| m2 시드 충돌 검사 없음 | 함수 없음 | C12에 S·C·V 반복 시드와 파일럿 시드(pilot, pilot_r2) 중복 검사 | 실제 셀 목록에서 12,449,470개, 충돌 0 |
+| m3 V 자동 시작·INCOMPLETE_V 없음 | 코드에 없음 | `run next`(커밋된 길이 기록 뒤 V 자동 시작), `run final`(INCOMPLETE_V와 최종 선택 우선순위 1~7단계) | 상태 진행, INCOMPLETE_V, NOT_DECIDABLE 경로 |
+| m4 검사가 이름보다 약함 | L12 DEFERRED, C7이 플래그를 읽음 | L12 실제 검사. C7은 셀 목록을 다시 생성해 바이트 비교하고 K12_candidate와 대조. C13은 커밋 확인. C14는 동작 시험으로 보강 | 재생성 바이트 동일, 변조 시 FAIL, 미커밋 기록 FAIL, V가 길이 기록만 읽음 |
+| m5 승인 검사가 CLI에만 있음 | 직접 호출이 승인 없이 실행 | 모든 단계 진입 함수가 검증을 직접 실행. 시험은 명시적 주입으로만 우회 | 승인 없을 때 6개 진입 함수 모두 거부, 생성 0건 |
+| m7 패키지 문구 과장 | (문서) | 원자적 쓰기, 손상 처리, SIGKILL 시험의 범위와 한계를 코드에 맞게 고침 | — |
+
+**수정 중에 찾은 결함 2건**
+- 기존 C15는 `shard_*.json` 패턴으로 `.meta.json`까지 결과 파일로 읽었다. 그래서 샤드가 하나라도 생기면 FAIL이 될 상황이었다. 메타 파일을 빼도록 고쳤다.
+- 원자적 쓰기에 쓴 `os`가 C10의 승인 import 목록에 없어서, 첫 재검증이 NOT_READY였다. 목록에 넣고 import 검사 시험을 추가했다(`22f2aad`).
+
+**검증:**
+- sim_main 시험 51개 통과(격리 사본)
+- pre_execution_validation(`22f2aad`): READY_FOR_USER_APPROVAL
+- 새 sim_main 트리 `6ed5635aed670e3840116adaf89e36a4b49749d5`
+
+**유지:** F~L 미승인, E 보류, 실데이터 회귀 시험 12개 미확인, `sync-store` 금지, T7 판정(`REG-4bb43ef43d6d4636`) 변경 없음.

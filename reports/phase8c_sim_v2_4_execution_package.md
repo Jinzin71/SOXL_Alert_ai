@@ -1,6 +1,6 @@
 # P8C-SIM-v2.4 실행 승인 패키지 (사용자 승인 대기)
 
-작성: 2026-11-05 (UTC). r2 갱신: 기준 커밋 `1906ffa`(본 코드 수정, 결정 기록 14절). 최초 판의 기준 커밋은 `7fa5462`. 이 문서는 승인이 아니다. **SIM 본 실행에는 사용자의 명시적 승인이 필요하며, 위임할 수 없다.** 승인 항목(`SIM-v2.4-execution`)은 만들지 않았다.
+작성: 2026-11-05 (UTC). r3 갱신: 기준 커밋 `22f2aad`(감사 `ac33deb` 반영, 결정 기록 15절). 이전 판: r2 `1906ffa`, r1 `7fa5462`. 이 문서는 승인이 아니다. **SIM 본 실행에는 사용자의 명시적 승인이 필요하며, 위임할 수 없다.** 승인 항목(`SIM-v2.4-execution`)은 만들지 않았다.
 
 ## 1. 쉬운 말 요약
 
@@ -31,23 +31,39 @@
 | 참값 표 | `ff450362818127d7eee0a0e674d87283c6e69998900c5f0d013983dc92c2f9d2` |
 | 생성기 기록 | `328d7a9c299a15be33d74c65e6ed608785237191738baac2310c31c0d6b4b9ec` |
 | 파일럿 r2 기록 | `14d4088fadbaea2c5d20bc1ae05b097e4d01954a3950488180f7afbb8bcca6de` |
-| 코드 트리 `experiments/phase8c/sim_main` | `d41d143d73e226da48fa8df2cbdec0db3c63d15a` (r2; r1의 `f3a63c6c…`는 무효) |
+| 코드 트리 `experiments/phase8c/sim_main` | `6ed5635aed670e3840116adaf89e36a4b49749d5` (r3; r2 `d41d143d…`, r1 `f3a63c6c…`는 무효) |
 | 코드 트리 `experiments/phase8c/exact_truth` | `a5bd777929792463246b010d57f0fe04662065d2` |
 | 코드 트리 `experiments/phase8c/generator` | `b5f6a21e9afea4000d5ba834bd85f1a4d5fd7a08` |
 | 잠금 `sim_main/env_lock.txt` (python 3.13.18, numpy 2.5.4, scipy 1.18.1) | `abcb9bcfb4ff5311fd43e94003080e7d2d27c14460ece1372023d4b840a23739` |
-| 본 코드 커밋 | `1906ffa` (r2) |
+| 본 코드 커밋 | `22f2aad` (r3) |
 
-- 실행 전 검증(r2, `1906ffa`에서 재실행): **READY_FOR_USER_APPROVAL** (`experiments/phase8c/v2_4_validation_record_r2.json`)
+- 실행 전 검증(r3, `22f2aad`에서 재실행): **READY_FOR_USER_APPROVAL** (`experiments/phase8c/v2_4_validation_record_r3.json`)
   - C1~C8, C11~C18 PASS
   - C9(실행 항목 없음)와 C10의 해시 대조는 실행 항목이 있어야 하므로 대기다.
   - C10의 나머지(깨끗한 작업 트리, 승인 트리 안의 import, 잠금 일치)는 통과했다.
-- 실제 명령(`run stage S`)은 거부되었고, 결과 폴더도 생기지 않았다.
+- r3에서 검증이 새로 묶는 것
+  - 참값 표·생성기 기록·파일럿 기록·1차 고정 기록·셀 목록의 SHA-256을 `plan_final.freeze_record`와 대조한다(C6, C17).
+  - 셀 목록을 다시 생성해 바이트를 비교하고, L12를 실제로 검사한다(C7, C4).
+  - S·C·V 반복 시드와 파일럿 시드 12,449,470개에 충돌이 없는지 확인한다(C12).
+  - 기록이 커밋되었는지 확인한다(C13).
+  - 결과와 기록의 코드 트리·잠금·방법 목록을 승인 항목과 대조한다(C15).
+- 실제 명령(`run next`)은 거부되었고, 결과 폴더도 생기지 않았다.
+- 실행 함수 자체도 승인을 확인한다. CLI를 거치지 않고 `stages.run_stage` 등을 직접 불러도 검증이 READY가 아니면 거부한다.
 
 ## 3. 사용자 승인 문구 초안 (항목은 만들지 않음)
 
-> SIM-v2.4-execution을 승인한다. plan_final e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc, 셀 목록 546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c, 코드 트리(sim_main d41d143d73e226da48fa8df2cbdec0db3c63d15a, exact_truth a5bd777929792463246b010d57f0fe04662065d2, generator b5f6a21e9afea4000d5ba834bd85f1a4d5fd7a08), 잠금 abcb9bcfb4ff5311fd43e94003080e7d2d27c14460ece1372023d4b840a23739로 S → C → V와 재현(Q17)을 실행한다. 상한은 K11 = 95 CPU시간이고, 넘으면 단계 경계에서 INCOMPLETE로 멈춘다. 실행 위치는 [사용자가 정함]이다. 이 승인은 실데이터 접근, counter·S2·평가 저장소·sync-store, 계획·셀·코드의 변경을 포함하지 않는다.
+> SIM-v2.4-execution을 승인한다. plan_final e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc, 셀 목록 546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c, 코드 트리(sim_main 6ed5635aed670e3840116adaf89e36a4b49749d5, exact_truth a5bd777929792463246b010d57f0fe04662065d2, generator b5f6a21e9afea4000d5ba834bd85f1a4d5fd7a08), 잠금 abcb9bcfb4ff5311fd43e94003080e7d2d27c14460ece1372023d4b840a23739로 S → C → V와 재현(Q17)을 실행한다. 상한은 K11 = 95 CPU시간이고, 넘으면 단계 경계에서 INCOMPLETE로 멈춘다. 실행 위치는 [사용자가 정함]이다. 고정 계획에 적히지 않은 다음 구현 해석을 함께 승인한다. (1) 길이 선택의 Wilson 하한은 단측이며 z = Φ⁻¹(0.95)로, v2.3 U16.B_bound_method와 같다. (2) 크기 보정 임계 c_M,L에서 FAILED 반복은 +∞로 넣는다. (3) 크기 보정 순위용 L_0.05는 float32로 저장한다. (4) V에서 크기와 검정력이 함께 실패하면 SIZE_NOT_CONFIRMED다. 이 승인은 실데이터 접근, counter·S2·평가 저장소·sync-store, 계획·셀·코드의 변경을 포함하지 않는다.
 
 승인 항목에 들어갈 필드: `item: SIM-v2.4-execution`, `decision: approved`, `plan_final_sha256`, `cell_list_sha256`, `code_tree`(세 트리), `lock_sha256`, `approved_at_utc_date`, 승인 원문.
+
+**구현 해석 공개 (승인 문구 (1)~(4)와 같음)**
+
+| 해석 | 위치 | 이유 |
+|---|---|---|
+| Wilson 하한은 단측, z = Φ⁻¹(0.95) ≈ 1.645 | `criteria.wilson_lower` | v2.4 계획에는 "level 0.95"만 있다. v2.3 U16.B_bound_method("one-sided")와 같게 했다. 양측(z = 1.96)이면 더 보수적이라 선택 길이가 길어질 수 있다 |
+| c_M,L에서 FAILED 반복은 +∞ | `criteria.size_adjusted_threshold` | K8이 크기에서 FAILED를 PASS로 세는 것과 같은 방향이다 |
+| 크기 보정 순위용 L_0.05는 float32로 저장 | `shards.run_cell` | 저장 크기 때문이다. 원 판정(PASS/FAIL)은 float64로 계산한 값으로 센다. 순위에서만 상대 약 6e-8의 반올림이 있다 |
+| V에서 크기와 검정력이 함께 실패하면 SIZE_NOT_CONFIRMED | `criteria.v_status` | 계획은 두 상태의 우선순위를 정하지 않았다. 크기 실패를 먼저 알린다 |
 
 ## 4. 실행 위치 제안
 
@@ -61,7 +77,14 @@
 | 단계 전환 | 각 단계 기록(selection, length, verification)을 커밋한 뒤에만 다음 단계가 시작된다 |
 | 환경 | 잠금과 같은 python·numpy·scipy가 필요하다. 다르면 C10이 거부한다 |
 
-명령 순서: `run validate` → `run stage S` → `run record S` → 커밋 → `run stage C` → `run record C` → 커밋 → `run stage V` → `run record V` → 커밋 → `run report C|V` → `run reproduce`. 모든 명령은 `python -m experiments.phase8c.sim_main.run …`이다.
+명령 순서 (모든 명령은 `python -m experiments.phase8c.sim_main.run …`)
+- 권장: `run validate`로 READY를 확인한 뒤, `run next --max-minutes 60 --workers 16`을 반복한다. 출력이 `COMMIT …` 또는 `WAITING_FOR_COMMIT …`이면 그 기록(과 샤드)을 커밋하고 다시 `run next`를 실행한다.
+  - `run next`는 S → 선택 기록 → C → 길이 기록 → V → 검증 기록 → 최종 상태 기록을 차례로 진행한다.
+  - 길이 기록이 커밋되면 V를 따로 결정하지 않고 자동으로 시작한다(계획: auto-started).
+  - 선택 길이가 없으면 V 없이 최종 상태 기록을 쓰고 NOT_DECIDABLE_AT_THIS_SCALE을 낸다.
+- 그다음 `run report C`(선택 길이가 있으면 `run report V`도), `run reproduce`, `run final`을 실행한다.
+- 개별 명령 `run stage …`, `run record …`도 같은 규칙으로 동작한다.
+- 최종 상태 기록(`final_status_record.json`)에는 최종 선택 우선순위 1~7단계와 전체 상태가 들어간다: INCOMPLETE, NOT_DECIDABLE_AT_THIS_SCALE, INCOMPLETE_V, CONFIRMED 등.
 
 ## 5. 단계별 예상 시간
 
@@ -102,15 +125,15 @@
 | 상태 | 뜻 | 다음 행동 |
 |---|---|---|
 | REFUSED (검증이 READY 아님) | 실행 항목이 없거나 해시가 다름 | 승인 항목을 만들거나 불일치를 고친다. 코드가 바뀌면 새 트리 해시로 새 승인 |
-| PARTIAL | 시간 제한으로 샤드 경계에서 멈춤 | 같은 명령을 다시 실행한다(완료 샤드는 건너뜀, 결과 동일) |
-| INCOMPLETE | K11 초과로 단계 경계에서 멈춤 | 결과를 그대로 기록하고 사용자에게 되돌린다. 상한 변경은 새 판·새 승인 |
+| PARTIAL | 시간 제한으로 샤드 경계에서 멈춤 | 같은 명령을 다시 실행한다(완료 샤드는 건너뜀, 결과 동일). 이미 시작한 단계는 K11과 관계없이 끝까지 이어 한다 |
+| INCOMPLETE | 새 단계를 시작하려는 시점에 누적 CPU가 K11을 넘음. 진행 중인 단계는 끝까지 마친다 | 결과를 그대로 기록하고 사용자에게 되돌린다. 상한 변경은 새 판·새 승인 |
 | NO_METHOD (길이별) | 크기 기준을 지키는 방법이 없음 | 그 길이는 선택 대상에서 빠진다. α·τ·m은 완화하지 않는다 |
 | NO_SENSITIVITY_METHOD | 두 번째 방법이 없음 | 주 방법만으로 C·V를 진행한다 |
 | NOT_DECIDABLE_AT_THIS_SCALE | 조건을 만족하는 길이가 없음 | V는 실행하지 않는다. 사용자에게 되돌린다(더 긴 평가 또는 보류) |
-| INCOMPLETE_V | V가 끝나지 않음 | V 샤드를 이어 실행한다(V는 의무) |
+| INCOMPLETE_V | 길이가 선택되었는데 커밋된 검증 기록이 없음(`run final`이 기록) | `run next`로 V를 이어 실행한다(V는 의무) |
 | CONFIRMED / TARGET_NOT_CONFIRMED / SIZE_NOT_CONFIRMED | V 결과 | 최종. 결과를 보고한다. 재선택은 없다 |
 | NOT_REPRODUCED | 재현 불일치 | 결과에 표시하고 환경 차이를 조사한다. 결과값은 바꾸지 않는다 |
-| 샤드 충돌·중단 | 프로세스 중단 | 같은 명령으로 재시작. 불완전한 샤드는 해시 검사로 다시 계산된다 |
+| 샤드 충돌·중단 | 프로세스 중단 | 같은 명령으로 재시작한다. 쓰다 만 파일은 '미완료'로 보고 같은 시드로 다시 계산한다. 다른 코드·잠금·방법으로 만든 완료 샤드가 있으면 거부한다(C15) |
 
 ## 8. 운영 주의 (r2)
 
@@ -136,15 +159,19 @@
 2. `run validate`가 READY인지 확인한다. 승인 항목은 이미 커밋되어 있어야 한다.
 3. 마지막으로 실행하던 단계 명령을 그대로 다시 실행한다.
    - 커밋된 완료 샤드는 해시 검사로 건너뛴다.
-   - 쓰다 만 샤드(메타 파일이 없거나 해시가 안 맞음)는 같은 시드로 다시 계산한다.
-   - 결과는 한 번에 돌린 것과 바이트 단위로 같다(시험으로 확인함).
+   - 세 파일(결과, 메타, S의 L 배열)은 모두 임시 파일에 쓴 뒤 `os.replace`로 교체한다. 그래서 정상 경로에서는 반쯤 쓰인 결과 파일이 남지 않는다.
+   - 파일이 없거나, 파싱되지 않거나, 해시가 맞지 않으면 그 샤드는 '미완료'로 보고 같은 시드로 다시 계산한다. 이 경우를 시험으로 확인했다: 메타와 결과 파일을 잘라 둔 뒤 다시 실행하면, 결과가 한 번에 돌린 것과 바이트 단위로 같다.
+   - **강제 종료 시험:** 계획 외 미니 문맥에서 S 단계를 실행하는 프로세스를 소요 시간의 25%·50%·75% 시점에 SIGKILL로 끊은 뒤 이어 했다. 세 경우 모두 한 번에 돌린 결과와 바이트 단위로 같았다.
+   - 이 시험이 보장하지 않는 것: 종료가 `os.replace` 직전의 정확한 순간에 떨어진다는 보장은 없다. 그 경계는 파일 시스템의 원자적 교체에 기댄다. 저장 장치 고장, 같은 결과 폴더에서 두 실행이 동시에 도는 경우도 시험하지 않았다. 두 실행을 동시에 돌리지 말 것.
+   - 시험은 이 컨테이너에서만 했다. 다른 실행 환경에서는 확인하지 않았다.
 4. 커밋되지 않은 샤드는 잃어버린 것으로 보고 다시 계산한다. 데이터 손실은 시간 손실로만 나타난다.
-- K11은 커밋된 샤드 메타의 CPU 시간 합으로 센다. 잃어버린 샤드의 CPU 시간은 세지 않는다. 이 점을 보고에 적는다.
+- K11은 읽을 수 있는 샤드 메타의 CPU 시간 합으로 센다. 잃어버리거나 손상된 메타의 CPU 시간은 세지 않는다. 손상된 메타의 목록은 INCOMPLETE 기록과 최종 상태 기록의 `cpu`·`damaged_meta`에 남긴다.
 
 **Q17 재현의 독립 환경**
-- `run reproduce`는 무작위 셀 10%와 선택 길이 V 전체를 다시 계산해 저장된 결과와 정확히 같은지 비교한다.
+- `run reproduce`는 무작위 셀 10%와 선택 길이 V 전체를 다시 계산해 저장된 결과와 정확히 같은지 비교한다. 선택 길이가 없으면 V를 `NOT_APPLICABLE (NOT_DECIDABLE_AT_THIS_SCALE)`로 기록하고, S·C 재현은 그대로 기록한다.
 - 독립 환경은 다음 방식으로 충족하기를 제안한다: 본 실행과 다른 컨테이너(또는 다른 기계)에서, 커밋된 브랜치를 새로 클론하고 잠금 버전을 설치한 뒤 `run reproduce`를 실행한다.
 - 그렇게 하지 못하고 같은 환경에서 재현하면, 재현 기록과 최종 보고에 **"같은 환경 재현(독립 환경 아님)"**으로 표시한다.
+  - 재현 기록의 `environment` 필드는 기본값이 "same environment unless run from a fresh clone elsewhere"다. 실행자가 어느 환경이었는지를 함께 적는다.
 - 다른 환경에서는 부동소수점 결과가 마지막 자리에서 달라질 수 있다. 이 경우 불일치 셀과 차이를 그대로 보고한다(NOT_REPRODUCED). 결과값은 바꾸지 않는다.
 
 **사전 안내: 결과 해석**
@@ -158,7 +185,12 @@
 - r2 (결정 기록 14절)
   - 동률 처리 버그를 고쳤다. 검정력이 정확히 0 또는 1이면 동률 집합이 비어 오류가 났다.
   - generate()의 d 평균이 정확 참값과 맞는지 보는 시험을 추가했다(계획 외 과정, 8개 구성, |z| 최대 1.73 ≤ 4).
-  - 본 코드 시험은 36개 통과다.
+- r3 (결정 기록 15절): 감사(`reports/phase8c_sim_v2_4_independent_audit.md`)의 MAJOR 6건과 MINOR 7건을 반영했다.
+  - M1~M5, m2~m5는 코드로 고쳤다.
+  - M6, m1은 위 승인 문구의 해석 공개로 처리했다.
+  - m7은 이 문서의 문구를 고쳤다.
+  - 본 코드 시험은 51개 통과다.
+  - 감사도 작성자 자신이 한 것이라 독립 감사가 아니다.
 - 결정한 세션은 설계 제안자와 같은 계열이라 독립 검토가 아니다. 실행 전에 새 세션의 독립 재감사를 권한다.
 - 본 코드 시험은 계획 외 과정(Y1·Y2)과 고정 합성 배열만 썼다. 어떤 계획 셀도 생성·계산하지 않았고, 크기·검정력·순위는 측정하지 않았다.
 - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, T7 판정 유지.
