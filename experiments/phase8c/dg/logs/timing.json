@@ -1,0 +1,20 @@
+{
+ "namespace": "diag_timing",
+ "note": "wall-clock seconds only; no statistic of pi, p or g computed or stored",
+ "wall_seconds": {
+  "predictor_build_s": 0.049,
+  "population_and_terms_2p20_s": 0.438,
+  "stats_routine_2p20_s": 0.275,
+  "q_pi_eval_2p22_s": 0.409,
+  "distort_2p20_s": 0.017,
+  "latent_gen_2p22_s": 0.091
+ },
+ "estimates_minutes": {
+  "all_units_at_2p20": 15.2,
+  "dg1_part": 9.5,
+  "a_calibration_part": 4.2,
+  "dg2_part": 1.5,
+  "full_6p8e9_sessions": 77.1
+ },
+ "timing_generated_sessions": 9437193
+}
