@@ -179,3 +179,55 @@
 4. DG에 없는 K21 = 0.001과 H0_cross × D1·D2의 한계를 명시한다.
 
 **유지:** F~L 미승인, E 보류, 실데이터 회귀 시험 12개 미확인, `sync-store` 금지, T7 판정(`REG-4bb43ef43d6d4636`) 변경 없음.
+
+## 11. 위임 결정과 참값 방식 전환 (2026-11-05)
+
+**권한:** 사용자가 2026-11-05 결정을 Claude(별도 세션)에게 위임했다. 아래 결정은 그 위임에 따른 것이다. **SIM 본 실행 승인은 위임 대상이 아니다.** SIM 본 실행에는 사용자의 명시적 승인이 따로 필요하다.
+
+**근거:** SIM-DG-1 결과(10절, `experiments/phase8c/v2_4_diag_record.json`)는 유효하다. 그러나 셀의 참값은 기대값이므로, 긴 시계열 평균(몬테카를로)으로 추정할 필요가 없다. 결정적 적분으로 계산한다(방법 검증은 `experiments/phase8c/exact_truth/`).
+
+**폐기 (몬테카를로 참값 전제)**
+- Q10~Q14
+- K1(참값 SE), K2(맞춤 허용 오차), K3(모집단 크기), K4(a 맞춤 허용 오차)
+- K15 계열(K15′·K15″·K15‴)
+- K19(검증 N, 시도 수 r)
+- K23(상한 모수)
+- 규칙 H의 N 증액 경로
+
+**재해석**
+- Q9: 참값 잡음 항이 없어지므로 셀별 한계에는 몬테카를로 여유만 남는다.
+- Q6(규칙 H): 비단조와 도달 실패의 처리로 축소한다. 셀을 삭제하지 않고 사용자에게 되돌린다.
+
+**Q16:** H0_cross는 m = 0에만 둔다. K21 = 0.001. 근거는 DG-2에서 손실 0.001일 때 모든 쌍이 도달 가능했다는 결과다. 형태 쌍은 기존 4개(F1-F2, F3-F4, F1-F4, F2-F3)다.
+
+**U 결정**
+
+| 항목 | 값 |
+|---|---|
+| U1 | 0.05 |
+| U2 | 0.01 |
+| U3 | 0 |
+| U4 | a_binary (U4b NOT_APPLICABLE) |
+| U5 | 0.001 |
+| U6 | 0.8 |
+| U7 | 틀 확인 |
+| U8 | true |
+| U9 | median (U9_reference_cell_ids NOT_APPLICABLE) |
+| U10 | fixed_length |
+| U11 | different_only |
+| U12 | 개발 사건률 상수 |
+| U13 | false |
+| U14 | 수용 |
+| U15 | ii_report_only (U15b NOT_APPLICABLE) |
+| U16 | A_plus_B (B_bound_level 0.95, V_margin mc_one_sided_0.05) |
+| U17 | gamma 0.05, size_rule R2, pooled_margin none, 크기 보정 순위 true |
+| U18 | halt_before_S |
+| U19 | not_applicable |
+| U20 | per_length_window_average |
+
+**K 결정**
+- K7, K13: NOT_APPLICABLE
+- K5, K6, K8, K9, K10, K14, K16, K17: 제안값 수용
+- K11, K12, K20, K19.r 중 남는 항목: 파일럿 뒤로 둔다
+
+**유지:** F~L 미승인, E 보류, 실데이터 회귀 시험 12개 미확인, `sync-store` 금지, T7 판정(`REG-4bb43ef43d6d4636`: FAIL / withhold adoption / NOT_GRANTED) 변경 없음.
