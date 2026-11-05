@@ -104,3 +104,18 @@
   - FAIL 뒤 전향적 검증 금지 규칙 유지
   - 새 연구 프로토콜과 코드 보호장치는 제안만 함
 - [ ] (선택, 사용자 결정) 새 연구 시작 여부와 사전 등록 내용
+## Phase 8 — 독립 후속 연구 사전 등록 초안 (제안서 작성 단계, 승인된 연구 아님)
+- [x] 기존 T7 연구 상태 기록, 변경 없음
+  - FAIL / HOLD / NOT_GRANTED, `REG-4bb43ef43d6d4636`
+  - 결과 `a849979`, lock `a11df63`, 카드 `afe89b7`
+- [x] 제안서 `reports/phase8_research_proposal.md`
+  - 핵심 질문, 데이터 역할(기존 OOS는 독립 평가 재사용 금지, 신규 후보 시작 2026-11-04)
+  - 중복 점검 절차, 후보 H1~H5, 미확정 결정 D1~D12
+- [x] 사전 등록 초안 `reports/phase8_preregistration_draft.md` (미등록)
+  - 지표 정의, 성공 기준 S1~S7(T7 기준과 분리, 값 미확정), 판정·평가·중단 규칙
+- [x] 데이터 방화벽 계획 `reports/phase8_data_firewall_plan.md` (G1~G10, 미구현)
+  - 구현 전까지 `sync-store` 실행 금지
+- [x] 합성 데이터 시뮬레이션 `experiments/phase8/ece_noise_sim.py`: ECE 잡음 하한
+  - 시장 데이터·모델 미사용, T7 판정 재해석에 쓰지 않음
+- [ ] 사용자 결정 대기: D1~D12, 방화벽 구현 착수(D11), 개발 착수(D12)
+  - 데이터 수집·평가·전향적 검증은 각각 별도 승인
