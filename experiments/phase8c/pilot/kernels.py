@@ -46,8 +46,9 @@ def mbb_means(x, block, reps, rng):
     return (full.sum(axis=1) + tail) / n
 
 
-def sb_means(x, mean_block, reps, rng):
-    """Circular stationary bootstrap: new block with probability 1/L at each position."""
+def sb_means_positionwise(x, mean_block, reps, rng):
+    """Reference (r1) stationary bootstrap: a new block starts with probability 1/L at
+    each position; kept only to test the block implementation against it."""
     n = x.size
     pos = np.arange(n)
     new = rng.random((reps, n)) < 1.0 / mean_block
@@ -57,6 +58,43 @@ def sb_means(x, mean_block, reps, rng):
     start_at = np.take_along_axis(starts, last_new, axis=1)
     idx = (start_at + (pos - last_new)) % n
     return x[idx].mean(axis=1)
+
+
+def sb_block_draws(n, mean_block, reps, rng):
+    """Block starts ~ Uniform{0..n-1} and lengths ~ Geometric(1/L) on {1, 2, ...},
+    drawn until every replicate covers n values; the last block is truncated."""
+    k = int(math.ceil(n / mean_block + 6.0 * math.sqrt(n / mean_block) + 10))
+    lengths = rng.geometric(1.0 / mean_block, size=(reps, k))
+    starts = rng.integers(0, n, size=(reps, k))
+    while True:
+        total = lengths.sum(axis=1)
+        if total.min() >= n:
+            break
+        lengths = np.concatenate([lengths, rng.geometric(1.0 / mean_block, size=(reps, k))], 1)
+        starts = np.concatenate([starts, rng.integers(0, n, size=(reps, k))], 1)
+    before = np.cumsum(lengths, axis=1) - lengths
+    eff = np.clip(n - before, 0, lengths)
+    return starts, eff
+
+
+def circular_block_sums(x, starts, eff):
+    """Sum of x over circular blocks (start, length) via a doubled prefix sum; a block
+    longer than n wraps whole copies of the series."""
+    n = x.size
+    cs2 = np.concatenate(([0.0], np.cumsum(np.concatenate((x, x)))))
+    total = cs2[n]
+    whole = eff // n
+    rem = eff - whole * n
+    return whole * total + (cs2[starts + rem] - cs2[starts])
+
+
+def sb_means(x, mean_block, reps, rng):
+    """Circular stationary bootstrap (Politis-Romano 1994) as in the plan: start ~
+    Uniform{1..n}, block lengths ~ Geometric(p = 1/L) on {1, 2, ...}, circular wrap,
+    blocks concatenated until n values; statistic = mean. Block sums by circular
+    cumulative sums (O(reps x n / L) instead of O(reps x n) gathers)."""
+    starts, eff = sb_block_draws(x.size, mean_block, reps, rng)
+    return circular_block_sums(x, starts, eff).sum(axis=1) / x.size
 
 
 def quantile_bounds(means, alpha=0.05):
