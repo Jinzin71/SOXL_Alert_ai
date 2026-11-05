@@ -312,3 +312,11 @@
 - [x] 실행 승인 패키지 `reports/phase8c_sim_v2_4_execution_package.md`
 - [ ] 대기: 사용자의 SIM-v2.4-execution 승인(위임 불가), 실행 전 독립 재감사(새 세션)
   - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정(`REG-4bb43ef43d6d4636`) 변경 없음
+
+## Phase 8C 본 코드 수정과 실행 패키지 r2 (위임, 본 실행 미승인)
+- [x] `criteria._best` 동률 버그 재현(검정력 0·1에서 ValueError) 후 수정: 선두를 항상 동률 집합에 넣음. 동률 정의는 그대로 (`1906ffa`)
+- [x] 경계 시험(1.0, 0.0, 전원 동일, 민감도 쪽)과 generate()–참값 일치 시험(계획 외 과정, 8개 구성, 기준 |z| ≤ 4 사전 커밋, 최대 1.73) 추가. sim_main 시험 36개 통과(격리 사본)
+- [x] 검증 재실행: READY_FOR_USER_APPROVAL (`experiments/phase8c/v2_4_validation_record_r2.json`). 새 sim_main 트리 `d41d143d…`
+- [x] 실행 패키지 r2: 트리 해시·승인 문구 갱신, 운영 주의(C17 git 이력, 샤드 커밋 주기, 복구, Q17 독립 환경, NOT_DECIDABLE 사전 안내)
+- [ ] 대기: 사용자의 SIM-v2.4-execution 승인(위임 불가), 독립 재감사(새 세션)
+  - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정 변경 없음
