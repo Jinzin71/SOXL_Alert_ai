@@ -1,0 +1,372 @@
+{
+ "note": "comparison statistics only; verification-only parameters (not plan P01-P10/X01-X08); no y, d, SE_win, methods or decision functions",
+ "criteria": {
+  "chi2_level": 0.01,
+  "family_level": 0.01,
+  "grid_doubling_tol": 1e-07
+ },
+ "convergence": {
+  "max_truth_change": "4.07e-10",
+  "max_a_change": "8.07e-09",
+  "pass": true
+ },
+ "cells_compared": 57,
+ "chi2": {
+  "statistic": 46.91,
+  "critical": 84.73,
+  "pass": true
+ },
+ "bonferroni": {
+  "max_abs_z": 2.778,
+  "critical": 3.752,
+  "pass": true
+ },
+ "degenerate_cells": [],
+ "per_cell": [
+  {
+   "cell": "A_ar|shared|D0|F1",
+   "z": -0.979,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|shared|D0|F2",
+   "z": -1.094,
+   "log2_n": 21,
+   "batches": 4096
+  },
+  {
+   "cell": "A_ar|shared|D0|F3",
+   "z": -1.304,
+   "log2_n": 21,
+   "batches": 16384
+  },
+  {
+   "cell": "A_ar|shared|D0|F4",
+   "z": 0.136,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|shared|CROSS|F1-F2",
+   "z": -1.431,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|shared|CROSS|F3-F4",
+   "z": -0.474,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|shared|CROSS|F1-F4",
+   "z": -0.501,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|shared|CROSS|F2-F3",
+   "z": -0.985,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|shared|D1|F3|w120",
+   "z": 0.077,
+   "log2_n": 21,
+   "batches": 8738
+  },
+  {
+   "cell": "A_ar|shared|D2|F1|w120",
+   "z": 0.871,
+   "log2_n": 21,
+   "batches": 3495
+  },
+  {
+   "cell": "A_ar|shared|D1|F3|w75",
+   "z": -0.302,
+   "log2_n": 21,
+   "batches": 13981
+  },
+  {
+   "cell": "A_ar|shared|D2|F1|w75",
+   "z": 0.379,
+   "log2_n": 21,
+   "batches": 4660
+  },
+  {
+   "cell": "A_ar|different|D0|F1",
+   "z": -0.52,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|different|D0|F2",
+   "z": -0.962,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|different|D0|F3",
+   "z": 0.812,
+   "log2_n": 21,
+   "batches": 32768
+  },
+  {
+   "cell": "A_ar|different|D0|F4",
+   "z": 1.366,
+   "log2_n": 21,
+   "batches": 16384
+  },
+  {
+   "cell": "A_ar|different|CROSS|F1-F2",
+   "z": 0.208,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|different|CROSS|F3-F4",
+   "z": -0.69,
+   "log2_n": 21,
+   "batches": 16384
+  },
+  {
+   "cell": "A_ar|different|CROSS|F1-F4",
+   "z": -1.786,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "A_ar|different|CROSS|F2-F3",
+   "z": 0.264,
+   "log2_n": 21,
+   "batches": 16384
+  },
+  {
+   "cell": "A_ar|different|D1|F3|w120",
+   "z": -0.542,
+   "log2_n": 21,
+   "batches": 17476
+  },
+  {
+   "cell": "A_ar|different|D2|F1|w120",
+   "z": 0.379,
+   "log2_n": 21,
+   "batches": 5825
+  },
+  {
+   "cell": "A_ar|different|D1|F3|w75",
+   "z": -0.552,
+   "log2_n": 21,
+   "batches": 27962
+  },
+  {
+   "cell": "A_ar|different|D2|F1|w75",
+   "z": -0.701,
+   "log2_n": 21,
+   "batches": 6990
+  },
+  {
+   "cell": "A_ar|different|D2|null|w120",
+   "z": -0.808,
+   "log2_n": 21,
+   "batches": 17476
+  },
+  {
+   "cell": "A_ar|different|D2|null|w75",
+   "z": -0.286,
+   "log2_n": 21,
+   "batches": 27962
+  },
+  {
+   "cell": "A_ar|different|D3",
+   "z": -0.861,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|shared|D0|F1",
+   "z": -0.652,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|shared|D0|F2",
+   "z": 1.317,
+   "log2_n": 21,
+   "batches": 4096
+  },
+  {
+   "cell": "B_rs|shared|D0|F3",
+   "z": 0.129,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|shared|D0|F4",
+   "z": -1.533,
+   "log2_n": 21,
+   "batches": 4096
+  },
+  {
+   "cell": "B_rs|shared|CROSS|F1-F2",
+   "z": 0.251,
+   "log2_n": 21,
+   "batches": 4096
+  },
+  {
+   "cell": "B_rs|shared|CROSS|F3-F4",
+   "z": 0.838,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|shared|CROSS|F1-F4",
+   "z": 0.09,
+   "log2_n": 21,
+   "batches": 4096
+  },
+  {
+   "cell": "B_rs|shared|CROSS|F2-F3",
+   "z": -0.602,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|shared|D1|F3|w120",
+   "z": 0.9,
+   "log2_n": 21,
+   "batches": 8738
+  },
+  {
+   "cell": "B_rs|shared|D2|F1|w120",
+   "z": 0.058,
+   "log2_n": 21,
+   "batches": 2912
+  },
+  {
+   "cell": "B_rs|shared|D1|F3|w75",
+   "z": -0.408,
+   "log2_n": 21,
+   "batches": 13981
+  },
+  {
+   "cell": "B_rs|shared|D2|F1|w75",
+   "z": -0.384,
+   "log2_n": 21,
+   "batches": 3994
+  },
+  {
+   "cell": "B_rs|different|D0|F1",
+   "z": -0.48,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|D0|F2",
+   "z": 1.286,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|D0|F3",
+   "z": 0.137,
+   "log2_n": 21,
+   "batches": 16384
+  },
+  {
+   "cell": "B_rs|different|D0|F4",
+   "z": 0.889,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|CROSS|F1-F2",
+   "z": -0.782,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|CROSS|F3-F4",
+   "z": -0.02,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|CROSS|F1-F4",
+   "z": 0.405,
+   "log2_n": 21,
+   "batches": 4096
+  },
+  {
+   "cell": "B_rs|different|CROSS|F2-F3",
+   "z": -0.044,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|D1|F3|w120",
+   "z": -0.621,
+   "log2_n": 21,
+   "batches": 17476
+  },
+  {
+   "cell": "B_rs|different|D2|F1|w120",
+   "z": 0.443,
+   "log2_n": 21,
+   "batches": 5825
+  },
+  {
+   "cell": "B_rs|different|D1|F3|w75",
+   "z": 1.185,
+   "log2_n": 21,
+   "batches": 27962
+  },
+  {
+   "cell": "B_rs|different|D2|F1|w75",
+   "z": 0.154,
+   "log2_n": 21,
+   "batches": 6990
+  },
+  {
+   "cell": "B_rs|different|D2|null|w120",
+   "z": -0.808,
+   "log2_n": 21,
+   "batches": 17476
+  },
+  {
+   "cell": "B_rs|different|D2|null|w75",
+   "z": 0.125,
+   "log2_n": 21,
+   "batches": 27962
+  },
+  {
+   "cell": "B_rs|different|D3",
+   "z": 1.899,
+   "log2_n": 21,
+   "batches": 8192
+  },
+  {
+   "cell": "B_rs|different|UNOBS_BOTH|F1",
+   "z": 0.061,
+   "log2_n": 21,
+   "batches": 2048
+  },
+  {
+   "cell": "B_rs|different|UNOBS_BOTH|F3",
+   "z": 2.778,
+   "log2_n": 21,
+   "batches": 16384
+  },
+  {
+   "cell": "B_rs|different|NEW_ONLY_OBS",
+   "z": 2.017,
+   "log2_n": 21,
+   "batches": 2048
+  }
+ ],
+ "not_derivable_cells": [],
+ "overall": "PASS",
+ "elapsed_minutes": 3.5
+}
