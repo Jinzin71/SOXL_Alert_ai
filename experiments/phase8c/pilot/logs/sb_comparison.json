@@ -1,0 +1,45 @@
+{
+ "test": "experiments/phase8c/pilot/tests/test_sb.py::test_distribution_matches_reference (criteria committed in 1df4273 before running)",
+ "criterion": "|diff| / SE_diff <= 4 for mean, sd, 5% and 95% quantiles; block-implementation mean vs series mean within 4 sd / sqrt(N); N = 100,000 per implementation",
+ "z_ratios": [
+  {
+   "n": 504,
+   "L": 20,
+   "mean": -0.17,
+   "sd": -0.24,
+   "q0.05": -1.12,
+   "q0.95": -1.36,
+   "unbiased": -0.23
+  },
+  {
+   "n": 504,
+   "L": 40,
+   "mean": -1.94,
+   "sd": -0.71,
+   "q0.05": -0.24,
+   "q0.95": -1.72,
+   "unbiased": -0.98
+  },
+  {
+   "n": 200,
+   "L": 20,
+   "mean": -0.6,
+   "sd": -1.43,
+   "q0.05": 2.41,
+   "q0.95": 0.87,
+   "unbiased": -0.73
+  },
+  {
+   "n": 200,
+   "L": 40,
+   "mean": 0.15,
+   "sd": -0.03,
+   "q0.05": 0.14,
+   "q0.95": 0.98,
+   "unbiased": 1.03
+  }
+ ],
+ "max_abs_ratio": 2.41,
+ "result": "PASS",
+ "synthetic_inputs": "AR(0.3) series, numpy default_rng seeds 100-303 (not plan cells)"
+}
