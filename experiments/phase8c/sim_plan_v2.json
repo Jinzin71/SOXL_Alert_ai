@@ -1,0 +1,113 @@
+{
+ "plan_id": "P8C-SIM-v2",
+ "status": "DRAFT - writing approved 2026-11-05; EXECUTION NOT APPROVED (needs a separate user approval)",
+ "decision_record": "reports/phase8c_decision_record.md section 8",
+ "data": "SYNTHETIC ONLY. No market, development, old-OOS or evaluation data; no model is trained.",
+ "purpose": "Operating characteristics (size, power, coverage) of the option-1 primary test on dB = Brier(T7) - Brier(new) (dB > 0: new is better), to inform the user's choice of m, alpha, decision format, evaluation length and the pre-fixed primary/sensitivity method. It fixes none of m, alpha or the format.",
+ "max_adjustment_rounds": 0,
+ "adjustment_rule": "Executed once as written after approval. Any change needs a new plan version and approval. Results recorded unchanged.",
+ "seed": 20261109,
+ "processes": {
+  "ar1_family": {
+   "description": "As P8C-SIM-v1: q_t = min(0.5, a exp(sigma z_t - sigma^2/2)), z AR(1); y_t = shock on t+1..t+3 (overlapping labels)",
+   "conditions": [
+    {"name": "center", "rho": 0.97, "rate": 0.13, "sigma": 0.6},
+    {"name": "rho_0.90", "rho": 0.90, "rate": 0.13, "sigma": 0.6},
+    {"name": "rho_0.95", "rho": 0.95, "rate": 0.13, "sigma": 0.6},
+    {"name": "rho_0.99", "rho": 0.99, "rate": 0.13, "sigma": 0.6},
+    {"name": "rate_0.10", "rho": 0.97, "rate": 0.10, "sigma": 0.6},
+    {"name": "rate_0.16", "rho": 0.97, "rate": 0.16, "sigma": 0.6},
+    {"name": "sigma_0.4", "rho": 0.97, "rate": 0.13, "sigma": 0.4},
+    {"name": "sigma_0.8", "rho": 0.97, "rate": 0.13, "sigma": 0.8}
+   ]
+  },
+  "regime_switching": {
+   "description": "NEW in v2: hidden 2-state Markov regime (calm/turbulent) times the AR(1) latent, for event clustering beyond AR(1)",
+   "conditions": [
+    {"name": "rs_persistent", "stay_prob": 0.99, "turbulent_share": 0.25, "turbulent_q_multiplier": 3.0, "rate": 0.13},
+    {"name": "rs_very_persistent", "stay_prob": 0.997, "turbulent_share": 0.25, "turbulent_q_multiplier": 3.0, "rate": 0.13}
+   ]
+  },
+  "a_calibration": "per condition, bisection on a 200,000-session series so that the mean label equals the target rate"
+ },
+ "models": {
+  "new": "G(s=0.5) as in v1: calibrated P(y_t | x_t), x_t = z_t + N(0, 0.25), t-information only (regime-switching: posterior over regime from a noisy observation, computed exactly)",
+  "information_structures": {
+   "shared": "comparator = distortion of the new model's own probabilities (same information)",
+   "different": "comparator = distortion of G(s=0.5) with an independent noise draw (different information, equal ranking strength)"
+  },
+  "comparator_distortions": {
+   "families": ["odds_over (odds x k, k > 1)", "odds_under (odds x k, k < 1)", "spread_extreme (logit spread about logit(rate) x c, c > 1)", "spread_flat (c < 1)"],
+   "effect_targets_population_dB": [0.0, 0.0004, 0.001, 0.002, 0.004],
+   "targeting": "per process condition and family, k or c solved by bisection on a 200,000-session series so that the population dB equals the target; a target that a family cannot reach is recorded as unreachable"
+  },
+  "t7_recorded_calibration_variant": {
+   "enabled": false,
+   "description": "Optional comparator mimicking T7's recorded OOS calibration (slope 0.73, intercept 0.19). Uses recorded T7 results as a design input only; never changes or re-reads T7's verdict. Enabled only if the user approves it at execution approval (option-1 plan draft item 8)."
+  }
+ },
+ "t7_degradation_scenarios": {
+  "D0_stationary": "comparator distortion constant over the evaluation window",
+  "D1_late_degradation": "comparator calibrated in the first half and distorted in the second half, with second-half dB = 2 x target (whole-window dB about the target)",
+  "D2_regime_shift_both": "process risk x 1.5 in the second half, unknown to both models; comparator additionally distorted as in D0",
+  "D3_low_bar": "comparator strongly distorted (odds x 2) while the new model is weak (G(s=2)); records P(pass) and P(pass and new model's Brier skill vs naive <= 0)"
+ },
+ "null_scenarios_for_size": {
+  "H0_equal": "different information, both calibrated (true dB = 0)",
+  "H0_boundary_m": "true population dB equal to m for each m > 0 in the grid",
+  "note": "shared information without distortion gives identical predictions (d_t = 0) and is excluded"
+ },
+ "evaluation_lengths": [504, 756, 1008, 1512, 2016],
+ "stopping_variants": {
+  "fixed": "evaluate at the length",
+  "event_gate": "checkpoints 504 + 63k up to the maximum length; evaluate at the first checkpoint with >= 60 events; none -> INCONCLUSIVE (sample)"
+ },
+ "uncertainty_methods_candidates": {
+  "bootstrap": [
+   {"id": "MBB_L10", "type": "moving block", "block": 10},
+   {"id": "MBB_L20", "type": "moving block", "block": 20},
+   {"id": "MBB_L40", "type": "moving block", "block": 40},
+   {"id": "MBB_L60", "type": "moving block", "block": 60},
+   {"id": "SB_L20", "type": "stationary bootstrap", "mean_block": 20},
+   {"id": "SB_L40", "type": "stationary bootstrap", "mean_block": 40}
+  ],
+  "bootstrap_reps": 2000,
+  "bootstrap_interval": "one-sided percentile bound at level 1 - alpha",
+  "hac": [
+   {"id": "DM_NW5", "lag": 5},
+   {"id": "DM_NW10", "lag": 10},
+   {"id": "DM_NW20", "lag": 20},
+   {"id": "DM_NWauto", "lag": "floor(4 (n/100)^(2/9))"}
+  ],
+  "hac_details": "Newey-West Bartlett weights; Harvey-Leybourne-Newbold small-sample correction; t distribution with n-1 df"
+ },
+ "decision_grid_reported_not_chosen": {
+  "alpha_one_sided": [0.025, 0.05, 0.10],
+  "m": [0.0, 0.0005, 0.001, 0.002],
+  "formats": {
+   "a_binary": "PASS if lower bound > m; else FAIL (INCONCLUSIVE only for an insufficient sample)",
+   "b_three_way": "PASS if lower bound > m; FAIL if upper bound <= 0; else INCONCLUSIVE"
+  }
+ },
+ "replicates": {"H0_cells": 2000, "H1_cells": 500},
+ "outputs": [
+  "per cell: PASS/FAIL/INCONCLUSIVE rates for every method x alpha x m x format",
+  "size (PASS rate under H0) with Monte Carlo standard error",
+  "power (PASS rate under H1) with Monte Carlo standard error",
+  "coverage of the population dB by the two-sided interval",
+  "effective sample size of d_t (autocorrelation based)",
+  "D3: P(pass) and P(pass and new model Brier skill vs naive <= 0)",
+  "event-gate variant: distribution of the evaluated length and INCONCLUSIVE share"
+ ],
+ "method_selection_rule_prefixed": {
+  "admissible": "for a given alpha and size tolerance, a method is admissible when its worst-case size over all H0 cells (every process condition, both information structures, D0 and D2) is <= alpha + tolerance",
+  "primary": "among admissible methods, the one with the highest median power over the effect grid (dB 0.0004-0.004, all processes, D0-D2) at each length",
+  "sensitivity": "the best admissible method of the OTHER family (bootstrap vs HAC); if none is admissible there, the next-best admissible method of the same family",
+  "tolerance_candidates_reported": [0.005, 0.01],
+  "power_targets_reported": [0.8, 0.9],
+  "length": "for each (alpha, m, format, power target, effect size of interest) the shortest length reaching the power target with the primary method is TABULATED; the plan does not pick the effect size of interest, alpha, m or the format",
+  "freeze": "whatever the user then chooses is fixed in the final preregistration (approval G) before any evaluation data is opened, and never changed after it"
+ },
+ "lessons_from_v1": "see reports/phase8c_sim_v2_plan.md section 3",
+ "execution_estimate": "about 1-3 hours on 4 cores (no PR-AUC in the inner loop; d_t bootstraps are block means)"
+}

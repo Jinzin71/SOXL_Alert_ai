@@ -163,3 +163,8 @@
 - [x] 결정 기록 7절에 추가 지시 기록(정정 유지)
 - [ ] 사용자 결정 대기: 판정 구조 선택, SIM-v2, C 허용 범위, E, 실데이터 시험, F~L
   - F~L 미승인, `sync-store` 실행 금지 유지
+## Phase 8C 결정 반영 (결정 기록 8절)
+- [x] 판정 구조 ① 선택 기록: ΔB = Brier(T7) − Brier(새 모델), ΔB > 0 = 새 모델 우위. m·α·판정 형식 미정
+- [x] SIM-v2 계획 작성(`reports/phase8c_sim_v2_plan.md`, `experiments/phase8c/sim_plan_v2.json`). **실행 미승인**, 코드 없음
+- [x] C embargo 규칙 초안 수정(검토 초안 5절). 확정은 G
+- [ ] E 보류, 실데이터 시험 12개 미확인, F~L 미승인, `sync-store` 실행 금지 유지
