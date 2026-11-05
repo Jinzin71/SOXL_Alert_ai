@@ -1,0 +1,803 @@
+{
+ "plan_id": "P8C-SIM-v2.3",
+ "status": "DRAFT FOR INDEPENDENT RE-AUDIT. Plan writing only. EXECUTION NOT APPROVED. pre_execution_validation must refuse while any USER_DECISION is null, any confirmation item is unconfirmed, the cell list is absent, or any check fails.",
+ "relation_to_previous_versions": {
+  "rule": "v2.3 does not 'supersede' v2.1/v2.2 wholesale. Every core element carries an inheritance status in 'inheritance' below and in reports/phase8c_sim_v2_3_inheritance_matrix.md. An element not listed there does not exist in v2.3. Text of v2.1/v2.2 is NOT implicitly in force.",
+  "status_values": {
+   "RETAINED": "carried over with the same meaning (wording may be restated in full here)",
+   "MODIFIED": "carried over with a stated change",
+   "DROPPED": "removed, with reason",
+   "NEW": "introduced in v2.3 (or in v2.2 and retained, marked v2.2-NEW)"
+  },
+  "previous_files_kept_unchanged": [
+   "experiments/phase8c/sim_plan_v2_1.json",
+   "experiments/phase8c/sim_plan_v2_2.json",
+   "reports/phase8c_sim_v2_1_plan.md",
+   "reports/phase8c_sim_v2_2_plan.md"
+  ]
+ },
+ "basis": [
+  "reports/phase8c_sim_v2_2_independent_reaudit.md (commit 34b207e): N-1..N-7 re-verdicts, NEW-1..NEW-4, V22-1..V22-20",
+  "reports/phase8c_sim_v2_1_independent_reaudit.md (commit 5feb98a)",
+  "experiments/phase8c/sim_plan_v2_1.json (method definitions and selection rule source)",
+  "experiments/phase8c/sim_plan_v2_2.json",
+  "reports/phase8c_decision_record.md section 8"
+ ],
+ "data": "SYNTHETIC ONLY. No market, development, old-OOS or evaluation data; no model is trained; no data loader of the project is imported (check C16).",
+ "primary_metric": {
+  "inheritance": "RETAINED",
+  "definition": "dB = mean_t[(p_T7,t - y_t)^2 - (p_new,t - y_t)^2] over evaluation rows",
+  "direction": "dB > 0 means the new model is better (user decision 2026-11-05, decision record section 8-1)"
+ },
+ "user_decisions_required_before_execution": {
+  "U1_alpha": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "meaning": "one-sided alpha; method selection and final alpha (U8)",
+   "options_considered": [0.025, 0.05, 0.1],
+   "required_before_execution": true
+  },
+  "U2_size_tolerance": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "meaning": "tau in size_criterion",
+   "options_considered": [0.005, 0.01],
+   "depends_on": ["U17"],
+   "required_before_execution": true
+  },
+  "U3_m": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "meaning": "minimum improvement; method selection and final m (U8); determines cell roles (cell_roles)",
+   "options_considered": [0.0, 0.0005, 0.001, 0.002],
+   "required_before_execution": true
+  },
+  "U4_format": {
+   "inheritance": "MODIFIED (sub-field U4b added for NEW-3)",
+   "value": null,
+   "meaning": "decision format (decision_formats)",
+   "options_considered": ["a_binary", "b_three_way"],
+   "U4b_inconclusive_substates": {
+    "value": null,
+    "applies_if": "U4 = b_three_way and U3 > 0",
+    "options_considered": [true, false],
+    "meaning": "true: INCONCLUSIVE is reported as INCONCLUSIVE_BELOW_M (U_alpha <= m) or INCONCLUSIVE_UNCERTAIN; the PASS/FAIL rule is unchanged",
+    "recommended": true
+   },
+   "required_before_execution": true
+  },
+  "U5_effect_of_interest": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "meaning": "population dB e* for power; must be in the effect grid and > U3",
+   "options_considered": [0.0004, 0.001, 0.002, 0.004],
+   "required_before_execution": true
+  },
+  "U6_power_target": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "options_considered": [0.8, 0.9],
+   "required_before_execution": true
+  },
+  "U7_priority_rule_confirmation": {
+   "inheritance": "MODIFIED (template has 7 steps)",
+   "value": null,
+   "meaning": "user confirms or edits final_selection_priority",
+   "required_before_execution": true
+  },
+  "U8_final_equals_selection": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "options_considered": [true, false],
+   "recommended": true,
+   "required_before_execution": true
+  },
+  "U9_power_aggregation": {
+   "inheritance": "MODIFIED (statistics defined; meaning note)",
+   "value": null,
+   "options_considered": ["worst_case", "median", "reference_scenario"],
+   "statistics": {
+    "worst_case": "minimum over scenario-set cells of the per-cell PASS rate",
+    "median": "median (type 7) over scenario-set cells",
+    "reference_scenario": "minimum over U9_reference_cell_ids"
+   },
+   "meaning_note": "median >= U6 means only that at least half of the scenario-set cells, as constructed, reach U6; with U11 = both each (process, family, D, length) enters twice and shared-information cells (higher power) raise the median; worst_case is biased downward by Monte Carlo noise in the minimum. Reporting always shows worst-case, median and K14 groups side by side.",
+   "required_before_execution": true
+  },
+  "U9_reference_cell_ids": {
+   "inheritance": "RETAINED (v2.2-NEW)",
+   "value": null,
+   "applies_if": "U9 = reference_scenario; must be a subset of scenario-set cells of K12"
+  },
+  "U10_stopping": {
+   "inheritance": "MODIFIED (event gate now fully specified; requires U19)",
+   "value": null,
+   "options_considered": ["fixed_length", "event_gate"],
+   "recommended": "fixed_length (baseline; author recommendation, not an approval)",
+   "required_before_execution": true
+  },
+  "U11_information_structures_counted": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "options_considered": ["different_only", "shared_only", "both"],
+   "note": "shared information has no null cell when m = 0 (identical predictions, d = 0): with shared_only, power is judged on shared cells while size is judged on different-information nulls",
+   "required_before_execution": true
+  },
+  "U12_naive_definition": {
+   "inheritance": "MODIFIED (trailing_252 option DROPPED, V22-11)",
+   "value": null,
+   "options_considered": ["development_event_rate_constant"],
+   "definition": "naive_0 = mean of y_t over development rows 1..1497 of the replicate (rows whose label shocks lie within the 1,500 development sessions); constant over the evaluation window; uses no evaluation or gap label",
+   "removed_options": {
+    "evaluation_window_rate": "DROPPED in v2.2: uses evaluation labels",
+    "trailing_252_event_rate_point_in_time": "DROPPED in v2.3: uses evaluation labels as they become known and reaches gap/embargo labels; conflicts with logical constraint L3 and decision record section 8-3 (3)"
+   },
+   "information_set_note": "naive_0 uses development labels only, as T7 and the new model are fixed from development data; in the simulation the two models are population-calibrated G(s) while naive_0 is estimated from 1,497 rows, so D3 and U15 results include naive estimation noise; this is reported, not corrected",
+   "required_before_execution": true
+  },
+  "U13_t7_mimic_variant": {
+   "inheritance": "RETAINED (FIXED OFF)",
+   "value": false,
+   "meaning": "ON only if U13 true AND an entry {'item': 'SIM-v2.3-T7-mimic', 'decision': 'approved', 'plan_sha256': ...} exists in the file named by K16; code refuses otherwise and records the flag in every output"
+  },
+  "U14_regime_switching_assumptions": {
+   "inheritance": "RETAINED",
+   "value": null,
+   "meaning": "accept or edit processes.regime_switching including proposed_clarifications",
+   "required_before_execution": true
+  },
+  "U15_low_bar_guard": {
+   "inheritance": "MODIFIED (sub-field U15b)",
+   "value": null,
+   "options_considered": ["i_none", "ii_report_only", "iii_second_decision_condition"],
+   "U15b_joint_test_structure": {
+    "value": null,
+    "applies_if": "U15 = iii",
+    "options_considered": ["intersection_union", "holm"],
+    "meaning": "intersection_union: joint PASS iff both one-sided tests reject at alpha (level alpha for the joint claim, no correction needed); holm: inherited from the option-1 draft item 7, more conservative",
+    "recommended": "intersection_union (author recommendation, not an approval)"
+   },
+   "note": "audit recommendation ii is NOT an approval",
+   "required_before_execution": true
+  },
+  "U16_length_selection_method": {
+   "inheritance": "MODIFIED (sub-parameters, V outcomes)",
+   "value": null,
+   "options_considered": ["A_separate_V_stage", "B_lower_confidence_bound", "A_plus_B"],
+   "B_bound_level": {
+    "value": null,
+    "applies_if": "U16 in {B_lower_confidence_bound, A_plus_B}",
+    "options_considered": [0.9, 0.95]
+   },
+   "B_bound_method": "per-cell one-sided Wilson lower bound at B_bound_level; aggregated with the U9 statistic over the per-cell bounds (valid (1 - a) bound for worst_case/reference minimum; monotone heuristic for median, stated in reports)",
+   "V_margin": {
+    "value": null,
+    "applies_if": "U16 in {A_separate_V_stage, A_plus_B}",
+    "options_considered": ["none", "mc_one_sided_0.05"],
+    "meaning": "V power criterion: aggregated V power >= U6 - margin; mc_one_sided_0.05: margin = 1.645 x sqrt(U6 (1 - U6) / n_V_H1)"
+   },
+   "required_before_execution": true
+  },
+  "U17_size_criterion_parameters": {
+   "inheritance": "MODIFIED (size_rule and pooled_margin added; R4 pooled-over-all DROPPED)",
+   "value": null,
+   "fields": {
+    "gamma_false_disqualification": null,
+    "size_rule": null,
+    "pooled_margin": null,
+    "gamma_pool": null,
+    "use_size_adjusted_power_for_ranking": null
+   },
+   "options_considered": {
+    "gamma_false_disqualification": [0.05, 0.1],
+    "size_rule": ["R1_max_point", "R2_boundary_pooled", "R3_group_pooled"],
+    "pooled_margin": ["none", "mc_one_sided"],
+    "gamma_pool": [0.05],
+    "use_size_adjusted_power_for_ranking": [true, false]
+   },
+   "recommended": "R2_boundary_pooled with pooled_margin none (author recommendation, not an approval)",
+   "required_before_execution": true
+  },
+  "U18_setup_failure_policy": {
+   "inheritance": "NEW (V22-5, V22-9)",
+   "value": null,
+   "options_considered": ["halt_before_S", "continue_conservative"],
+   "meaning": {
+    "halt_before_S": "if any cell with role SIZE_BOUNDARY, SIZE_INTERIOR or SCENARIO fails setup (UNREACHABLE, UNREACHABLE_PRECISION, PRECISION_INSUFFICIENT, FAILED_SETUP), the run stops after committing the setup record with status SETUP_INCOMPLETE; no S/C/V output is produced; continuing needs a new plan version and approval",
+    "continue_conservative": "a failed SIZE_* cell makes every method inadmissible at its length (and GATE); a failed SCENARIO cell enters the U9 aggregate with power 0; failed POWER or REPORT_ONLY cells are reported with their status; no cell is removed"
+   },
+   "recommended": "halt_before_S (author recommendation, not an approval)",
+   "required_before_execution": true
+  },
+  "U19_event_gate_acceptance": {
+   "inheritance": "NEW (NEW-1)",
+   "value": null,
+   "applies_if": "U10 = event_gate; must be 'not_applicable' if U10 = fixed_length",
+   "options_considered": ["accept_with_stated_limits", "not_applicable"],
+   "stated_limits": [
+    "the stopped estimator is biased for the fixed-window truth through two channels (label-noise channel and state channel, event_gate.bias_reporting); the bias is reported, not corrected",
+    "gate operating characteristics are established under D0 only; no SIM evidence exists for the gate under D1/D2 degradation",
+    "results generalise to an evaluation that stops when K7 events have accrued at a checkpoint, not to a fixed-length window"
+   ],
+   "required_before_execution": "only if U10 = event_gate"
+  },
+  "U20_D1_D2_targeting_rule": {
+   "inheritance": "NEW (NEW-2)",
+   "value": null,
+   "options_considered": ["per_length_window_average", "fixed_onset"],
+   "meaning": {
+    "per_length_window_average": "v2.1/v2.2 rule: onset at n/2 of each length; strength set per length so the window truth equals the target; the estimand (window dB) is the same across lengths but the comparator differs across lengths",
+    "fixed_onset": "onset at evaluation row K13 for every length; strength set once so that the post-onset per-row truth equals the target; window truth = target x (n - K13) / n; the comparator is identical across lengths; roles of D1/D2 cells are assigned by their window truth"
+   },
+   "recommended": "per_length_window_average (keeps the decision estimand fixed; author recommendation, not an approval)",
+   "depends_on": ["K13"],
+   "required_before_execution": true
+  }
+ },
+ "confirmation_items_required_before_execution": {
+  "K1_truth_se_target": {"inheritance": "RETAINED", "value": null, "proposed": "SE of the Rao-Blackwellized truth <= 4e-5 (1/10 of the smallest effect target)", "confirmed": false},
+  "K2_effect_targeting_tolerance": {"inheritance": "RETAINED", "value": null, "proposed": "|truth - target| <= max(2e-5, 3 x SE_truth)", "note": "worst case 1.2e-4 = 30% of the smallest effect; see K15", "confirmed": false},
+  "K3_population_size": {"inheritance": "RETAINED", "value": null, "proposed": "adaptive: start 1,000,000 sessions, double until K1 is met, maximum 8,000,000; not met -> UNREACHABLE_PRECISION (U18)", "confirmed": false},
+  "K4_a_calibration_tolerance": {"inheritance": "RETAINED", "value": null, "proposed": 0.0005, "confirmed": false},
+  "K5_replicates": {
+   "inheritance": "MODIFIED (null set includes all SIZE_* roles in every stage; gate)",
+   "value": null,
+   "proposed": {"S_null": 1000, "S_scenario": 300, "C_null": 2000, "C_power": 1000, "C_D3": 1000, "C_sensitivity_H1": 1000, "C_sensitivity_H0": 2000, "V_null": 2000, "V_power": 1000, "V_D3": 1000},
+   "confirmed": false
+  },
+  "K6_bootstrap_reps": {"inheritance": "RETAINED", "value": null, "proposed": {"S": 999, "C": 2000, "V": 2000}, "note": "alternative: 2000 in all stages", "confirmed": false},
+  "K7_event_gate_threshold": {"inheritance": "RETAINED", "value": null, "proposed": 60, "note": "inherited from the Phase 8 multi-gate draft; no rationale specific to the Brier test; required only if U10 = event_gate", "confirmed": false},
+  "K8_failed_handling": {
+   "inheritance": "MODIFIED (INCONCLUSIVE_SAMPLE added)",
+   "value": null,
+   "proposed": "FAILED counts as PASS for size and as not-PASS for power; a method with FAILED share > 1% in any null cell is inadmissible; INCONCLUSIVE_SAMPLE (gate) is a real decision outcome and counts as not-PASS for both size and power",
+   "confirmed": false
+  },
+  "K9_candidate_methods_and_definitions": {
+   "inheritance": "MODIFIED (definitions restored in uncertainty_methods and part of the confirmation)",
+   "value": null,
+   "proposed": ["DM_NWauto", "DM_NW5", "DM_NW10", "DM_NW20", "DM_NW40", "MBB_L10", "MBB_L20", "MBB_L40", "MBB_L60", "SB_L20", "SB_L40"],
+   "note": "confirmation covers the list AND the definitions in uncertainty_methods (including the non-circular MBB and type-7 quantile clarifications)",
+   "confirmed": false
+  },
+  "K10_sensitivity_processes": {
+   "inheritance": "MODIFIED (X06 cell definition, NEW-4)",
+   "value": null,
+   "proposed": ["X01_kappa_2", "X02_kappa_5", "X03_share_0.10", "X04_share_0.40", "X05_regime_unobserved_both", "X06_regime_observed_new_only", "X07_rs_rho_0.90", "X08_rs_rho_0.99"],
+   "X06_definition": "new model observes R_t, comparator = G(s = 0.5) calibrated marginally over R_t, no distortion; not effect-targeted; truth computed; one cell per length; no null cell (models not exchangeable)",
+   "confirmed": false
+  },
+  "K11_compute_budget_cap": {
+   "inheritance": "MODIFIED (check C11)",
+   "value": null,
+   "proposed": "user sets a cap in core-hours after a separately approved timing pilot (K17); check C11 compares the predicted cost of the full cell list with the cap; over the cap -> refuse; any reduction needs a new plan version",
+   "confirmed": false
+  },
+  "K12_cell_list": {
+   "inheritance": "MODIFIED (complete pre-exclusion list with roles; no post-hoc removal, V22-5)",
+   "value": null,
+   "proposed": "generated deterministically from cell_list_spec after all U are fixed; written to experiments/phase8c/v2_3_cell_list.json; its SHA-256 is the value of K12 inside the final plan JSON, so the plan hash covers the list; every cell carries exactly one role",
+   "confirmed": false
+  },
+  "K13_fixed_onset_row": {"inheritance": "NEW (NEW-2)", "value": null, "applies_if": "U20 = fixed_onset", "proposed": 253, "note": "degradation from evaluation row 253 (after the first 252 rows) for every length", "confirmed": false},
+  "K14_groups": {
+   "inheritance": "NEW (V22-18)",
+   "value": null,
+   "proposed": {"information": ["shared", "different"], "process_family": ["AR_P01_P08", "RS_P09_P10"], "degradation": ["D0", "D1", "D2"]},
+   "use": "reporting groups always; pooling groups only if U17.size_rule = R3_group_pooled (pooled per information x process_family)",
+   "confirmed": false
+  },
+  "K15_precision_size_linkage": {
+   "inheritance": "NEW (V22-9)",
+   "value": null,
+   "proposed": "for every targeted SIZE_BOUNDARY cell and length: phi(z_(1-alpha)) x |truth - m| / SE_win <= tau / 2, SE_win = standard deviation of non-overlapping window means of d at that length in the setup population; otherwise PRECISION_INSUFFICIENT (U18)",
+   "confirmed": false
+  },
+  "K16_approval_files": {
+   "inheritance": "NEW (V22-14)",
+   "value": null,
+   "proposed": {
+    "file": "experiments/phase8c/sim_approvals.json (created only by a user approval; does not exist now)",
+    "execution_entry": "{'item': 'SIM-v2.3-execution', 'decision': 'approved', 'plan_sha256': ..., 'cell_list_sha256': ..., 'code_commit': ..., 'approved_at_utc': ...}",
+    "t7_mimic_entry": "{'item': 'SIM-v2.3-T7-mimic', 'decision': 'approved', 'plan_sha256': ...}",
+    "pilot_entry": "{'item': 'SIM-v2.3-timing-pilot', 'decision': 'approved', 'plan_sha256': ..., 'code_commit': ...}"
+   },
+   "note": "the S2 study files (experiments/S2/*) are NOT used for SIM approvals",
+   "confirmed": false
+  },
+  "K17_timing_pilot_policy": {
+   "inheritance": "NEW (V22-19)",
+   "value": null,
+   "proposed": "seed namespace 'pilot' only; synthetic data only; records wall time and operation counts per (method, length, block); computes and stores no PASS rate, bound, size or power; outputs are not used for any decision except K11; separate approval entry (K16)",
+   "confirmed": false
+  }
+ },
+ "processes": {
+  "inheritance": "RETAINED",
+  "ar1_family": {
+   "definition": "z_t AR(1) stationary N(0,1); q_t = min(0.5, a exp(sigma z_t - sigma^2/2)); shocks s_t ~ Bernoulli(q_t) independent given q; y_t = 1 if a shock on t+1..t+3",
+   "conditions": [
+    {"id": "P01_center", "rho": 0.97, "rate": 0.13, "sigma": 0.6},
+    {"id": "P02_rho_0.90", "rho": 0.9, "rate": 0.13, "sigma": 0.6},
+    {"id": "P03_rho_0.95", "rho": 0.95, "rate": 0.13, "sigma": 0.6},
+    {"id": "P04_rho_0.99", "rho": 0.99, "rate": 0.13, "sigma": 0.6},
+    {"id": "P05_rate_0.10", "rho": 0.97, "rate": 0.1, "sigma": 0.6},
+    {"id": "P06_rate_0.16", "rho": 0.97, "rate": 0.16, "sigma": 0.6},
+    {"id": "P07_sigma_0.4", "rho": 0.97, "rate": 0.13, "sigma": 0.4},
+    {"id": "P08_sigma_0.8", "rho": 0.97, "rate": 0.13, "sigma": 0.8}
+   ]
+  },
+  "regime_switching": {
+   "status": "PROPOSED (U14)",
+   "definition": "R_t Markov in {calm, turbulent}; q_t = min(0.5, a exp(sigma z_t - sigma^2/2)(1 + (kappa - 1) 1[turbulent])); z AR(1) rho 0.97 sigma 0.6; kappa 3; rate 0.13; stationary turbulent share 0.25; p_calm_to_turb = p_turb_to_calm x 0.25 / 0.75",
+   "conditions": [
+    {"id": "P09_rs_persistent", "p_turb_to_calm": 0.01, "p_calm_to_turb": 0.003333, "mean_turbulent_spell_sessions": 100},
+    {"id": "P10_rs_very_persistent", "p_turb_to_calm": 0.003, "p_calm_to_turb": 0.001, "mean_turbulent_spell_sessions": 333}
+   ],
+   "proposed_clarifications": [
+    "initial regime from the stationary distribution",
+    "regime transitions independent of AR(1) innovations",
+    "observation noise s = 0.5 identical for both models in the different-information structure"
+   ],
+   "model_information": "main processes: both models observe R_t and x_t = z_t + N(0, s^2); p_t = P(y_t | x_t, R_t) by grid Monte Carlo over z and the regime path of t+1..t+3"
+  },
+  "sensitivity_processes_report_only": {
+   "status": "PROPOSED (K10)",
+   "base": "P09_rs_persistent",
+   "use": "stage C only; D0 only; different information; never enters selection, length choice, size criterion or aggregation",
+   "variants": {
+    "X01_kappa_2": "kappa 2",
+    "X02_kappa_5": "kappa 5",
+    "X03_share_0.10": "turbulent share 0.10",
+    "X04_share_0.40": "turbulent share 0.40",
+    "X05_regime_unobserved_both": "neither model observes R_t (both calibrated marginally over R_t)",
+    "X06_regime_observed_new_only": "see K10.X06_definition",
+    "X07_rs_rho_0.90": "AR rho 0.90",
+    "X08_rs_rho_0.99": "AR rho 0.99"
+   }
+  },
+  "a_calibration": "per process (10 main + X01-X04, X07, X08), bisection on a setup population (K3) until |mean pi - rate| <= K4; failure -> FAILED_SETUP (U18); X05, X06 share P09's calibration"
+ },
+ "replicate_layout": {
+  "inheritance": "RETAINED",
+  "burn_in": 200,
+  "development": 1500,
+  "development_label_rows": "1..1497 (label shocks within development)",
+  "gap_sessions": 5,
+  "evaluation_max": 2016,
+  "label_lookahead": 3,
+  "note": "gap mirrors approval C's 5-session embargo; gap labels are never computed or used"
+ },
+ "models": {
+  "inheritance": "RETAINED",
+  "new": "G(s = 0.5): p_new,t = P(y_t | x_t (and R_t when observed)), population-calibrated",
+  "information_structures": {
+   "shared": "comparator = distortion of p_new",
+   "different": "comparator = distortion of G(s = 0.5) with an independent noise draw"
+  },
+  "distortion_families": {
+   "F1_over": "odds x k, k > 1",
+   "F2_under": "odds x k, k < 1",
+   "F3_extreme": "logit spread about logit(rate) x c, c > 1",
+   "F4_flat": "logit spread x c, c < 1"
+  },
+  "t7_mimic_variant": {"enabled": false, "enable_requires": "U13 true and the K16 t7_mimic_entry; checked by C2"}
+ },
+ "truth": {
+  "inheritance": "MODIFIED (v2.2 RB truth retained; window partition restored; oracle sigma-algebra; input prohibition)",
+  "oracle_sigma_algebra": "G = sigma(entire latent path z, entire regime path R, all observation noises, all distortion parameters); G is NOT a forecaster filtration: it contains z_{t+1..t+3}",
+  "event_probability": "pi_t = P(y_t = 1 | G) = 1 - prod_{j=1..3} (1 - q_{t+j})",
+  "identity": "p_T7,t and p_new,t are G-measurable and E[y_t | G] = pi_t, so E[(p - y_t)^2 | G] = (p - pi_t)^2 + pi_t (1 - pi_t) and E[d_t | G] = g_t := (p_T7,t - pi_t)^2 - (p_new,t - pi_t)^2; d_t - g_t = -2 (p_T7,t - p_new,t)(y_t - pi_t)",
+  "input_prohibition": "pi_t, g_t, q and the latent paths are used only to compute truth and truth diagnostics; they are never an input of a prediction, an uncertainty method, a decision, a selection rule or a stopping rule",
+  "definition": "TRUE dB of a cell = mean of g_t over a setup population of size K3 built with the cell's process, models and degradation structure; for D1 and D2 the population is partitioned into consecutive windows of the cell's length n and the D-structure is applied inside each window (U20 decides onset and strength); for D0 and H0_eq the truth is window-independent",
+  "conditions_for_identity": [
+   "predictions use no information about shocks on t+1..t+3",
+   "shocks are conditionally independent Bernoulli(q) given the latent path",
+   "the evaluation window does not depend on realized labels; fails under event_gate stopping (event_gate.bias_reporting)"
+  ],
+  "precision": "SE of the population mean of g_t by non-overlapping batch means, batch length >= 50 x estimated integrated autocorrelation time; must meet K1; the estimated autocorrelation time is reported per process (long-regime sensitivity: P04, P10, X08)",
+  "targeting": "per targeting problem, bisection on the distortion parameter with common random numbers (fixed population per problem) so T(k) is deterministic; monotonicity over a 21-point grid first; final |truth - target| <= K2; then K15 for boundary cells; failures per U18",
+  "verification_tests_to_write_with_the_code": [
+   "V1 algebraic identity on random arrays: mean over many Bernoulli draws of d equals g within sampling error",
+   "V2 closed form: constant predictions c1, c2 give dB = E[(c1 - pi)^2 - (c2 - pi)^2]",
+   "V3 agreement: label-based and Rao-Blackwellized truth agree within combined SE on a large population",
+   "V4 monotonicity check of T over the grid",
+   "V5 H0_eq truth equals 0 within SE (exchangeable models), D0 and D2",
+   "V6 (NEW) K15 inequality evaluated and recorded for every targeted boundary cell",
+   "V7 (NEW) static and runtime check that no prediction, method, decision or stopping function receives pi, g, q or latent paths"
+  ]
+ },
+ "degradation_scenarios": {
+  "inheritance": "MODIFIED (D1/D2 per U20)",
+  "D0_stationary": "comparator distortion constant",
+  "D1_late_comparator_degradation": "comparator calibrated before onset, distorted (family f) after onset; onset and strength per U20",
+  "D2_regime_shift_both": "risk x 1.5 after onset unknown to both models; comparator additionally distorted to the target (0 for H0_eq_D2); onset per U20; H0_eq_D2 always uses window onset n/2 (null is window-defined)",
+  "D3_new_beats_T7_but_maybe_worse_than_naive": "comparator odds x 2, new model G(s = 2); reported: P(PASS), P(PASS and Brier skill of new vs naive_0 (U12) <= 0); report only"
+ },
+ "uncertainty_methods": {
+  "inheritance": "RETAINED from v2.1 uncertainty_methods (omitted in v2.2, audit V22-1) with clarifications marked MODIFIED",
+  "input": "d_t, t = 1..n, n = evaluation rows used (fixed length L, or stopped length tau under the gate); d_bar = (1/n) sum_t d_t",
+  "estimand": "window TRUE dB of the cell (truth.definition); every method returns a one-sided lower bound L_alpha, a one-sided upper bound U_alpha and a two-sided coverage interval",
+  "candidates_fixed_order": ["DM_NWauto", "DM_NW5", "DM_NW10", "DM_NW20", "DM_NW40", "MBB_L10", "MBB_L20", "MBB_L40", "MBB_L60", "SB_L20", "SB_L40"],
+  "families": {"HAC": ["DM_NWauto", "DM_NW5", "DM_NW10", "DM_NW20", "DM_NW40"], "bootstrap": ["MBB_L10", "MBB_L20", "MBB_L40", "MBB_L60", "SB_L20", "SB_L40"]},
+  "definitions": {
+   "HAC": {
+    "inheritance": "RETAINED",
+    "autocovariance": "gamma_k = (1/n) sum_{t=k+1..n} (d_t - d_bar)(d_{t-k} - d_bar)",
+    "long_run_variance": "LRV = gamma_0 + 2 sum_{k=1..l} (1 - k/(l+1)) gamma_k (Newey-West Bartlett)",
+    "lag": {"DM_NWauto": "l = floor(4 (n/100)^(2/9))", "DM_NW5": 5, "DM_NW10": 10, "DM_NW20": 20, "DM_NW40": 40},
+    "hln_factor": "c_n = sqrt((n + 1 - 2h + h(h - 1)/n) / n), h = 3 (Harvey-Leybourne-Newbold); the HLN statistic is c_n x d_bar / sqrt(LRV/n)",
+    "standard_error": "SE = sqrt(LRV / n) / c_n",
+    "bounds": "L_alpha = d_bar - t_{n-1}(1 - alpha) SE; U_alpha = d_bar + t_{n-1}(1 - alpha) SE; coverage interval d_bar +/- t_{n-1}(1 - alpha/2) SE",
+    "validity": "l < n",
+    "failure": "LRV <= 0 or any non-finite LRV, SE or bound -> FAILED (K8)",
+    "known_limitation": "the HLN factor was derived for a truncated rectangular kernel of order h - 1; combining it with a Bartlett lag l is a retained heuristic"
+   },
+   "MBB": {
+    "inheritance": "MODIFIED (clarified: non-circular, type-7 quantile)",
+    "resampling": "block length L_b (10, 20, 40, 60); block starts i ~ Uniform{1, ..., n - L_b + 1} independently; b = ceil(n / L_b) blocks concatenated and truncated to n; statistic = mean of the resample",
+    "reps": "B = K6 of the stage",
+    "quantile": "Hyndman-Fan type 7 (linear interpolation) of the B resampled means",
+    "bounds": "L_alpha = q(alpha); U_alpha = q(1 - alpha); coverage interval (q(alpha/2), q(1 - alpha/2))",
+    "validity": "L_b <= n",
+    "failure": "any non-finite resampled mean or bound -> FAILED"
+   },
+   "SB": {
+    "inheritance": "MODIFIED (clarified)",
+    "resampling": "stationary bootstrap (Politis-Romano 1994): start ~ Uniform{1..n}; block lengths ~ Geometric(p = 1/L_b) on {1, 2, ...}; circular wrap; concatenate until n values; statistic = mean",
+    "reps": "B = K6 of the stage",
+    "quantile": "type 7",
+    "bounds": "as MBB",
+    "validity": "L_b <= n",
+    "failure": "as MBB"
+   }
+  },
+  "rng": "seeds.bootstrap",
+  "degenerate_input": "all d_t equal: bootstrap bounds equal d_bar; HAC LRV = 0 -> FAILED; the only design source (shared information without distortion) is EXCLUDED_A_PRIORI",
+  "nonfinite_d": "a replicate with any non-finite d_t is a generation failure: every method records FAILED for it (K8); never redrawn, never dropped",
+  "comparability": "RETAINED: every method receives the same d_t of the same replicate and returns L_alpha, U_alpha and the coverage interval; decisions use decision_formats identically"
+ },
+ "cell_roles": {
+  "inheritance": "NEW (V22-2, V22-3, V22-17)",
+  "roles": {
+   "SIZE_BOUNDARY": "truth = m (m = 0: H0_eq_D0, H0_eq_D2; m > 0: boundary cells at truth = m)",
+   "SIZE_INTERIOR": "truth < m; exists only if m > 0 (H0_eq_D0, H0_eq_D2 and grid cells with effect < m)",
+   "POWER": "truth > m",
+   "SCENARIO": "POWER cell counted in the U9 aggregate (scenario_set)",
+   "REPORT_ONLY": "D3, sensitivity",
+   "EXCLUDED_A_PRIORI": "with a stated reason; decided by rule before execution, never by results"
+  },
+  "assignment": "by the cell's TARGET window truth (known before execution); setup outcomes never change a role",
+  "boundary_cells_m_positive": "process (10) x information (2) x family (4) x D in {D0, D1, D2} at truth = m, every length; if m is in the effect grid these are the grid cells with effect = m (no duplicate H0_boundary set, correcting v2.2 double counting of D0 boundary cells)",
+  "under_U20_fixed_onset": "D1/D2 cells take the role of their window truth target x (n - K13)/n; boundary and interior null cells of D1/D2 are still targeted by window truth",
+  "excluded_a_priori": {
+   "shared_information_null_without_distortion": "identical predictions, d = 0",
+   "event_gate_cells_when_U10_fixed_length": "not generated (gate is not part of the evaluation)",
+   "X06_null": "models not exchangeable"
+  }
+ },
+ "cells": {
+  "inheritance": "MODIFIED",
+  "null_set_Z_L": "all SIZE_BOUNDARY and SIZE_INTERIOR cells at length L; the SAME set is used by stages S, C and V (V at the selected length only)",
+  "per_length_counts": {
+   "m_0": {"SIZE_BOUNDARY": 20, "SIZE_INTERIOR": 0, "POWER": 960},
+   "m_0.0005": {"SIZE_BOUNDARY": 240, "SIZE_INTERIOR": 260, "POWER": 720},
+   "m_0.001": {"SIZE_BOUNDARY": 240, "SIZE_INTERIOR": 260, "POWER": 480},
+   "m_0.002": {"SIZE_BOUNDARY": 240, "SIZE_INTERIOR": 500, "POWER": 240},
+   "note": "U20 = per_length_window_average; with fixed_onset the role split of D1/D2 cells is computed by the generator"
+  },
+  "effect_grid": [0.0004, 0.001, 0.002, 0.004],
+  "extra_target_if_m_not_in_grid": "m = 0.0005 adds boundary targets at 0.0005",
+  "D3": "process (10) x length (5) in C; selected length in V; REPORT_ONLY",
+  "sensitivity": "X01-X05, X07, X08 x family (4) x effect (4) x length (5) H1 cells and 1 null cell per process x length; X06 one cell per length; REPORT_ONLY",
+  "cell_id_format": "{block}|{process}|{information}|{family}|{target}|{D}|{length or GATE}; stage is not part of the cell id (it is part of the seed)"
+ },
+ "cell_list_spec": {
+  "inheritance": "NEW (V22-5)",
+  "generator": "the cartesian products in cells and event_gate (if U10 = event_gate), with roles from cell_roles; deterministic order: lexicographic by cell id",
+  "file": "experiments/phase8c/v2_3_cell_list.json (generated after all U are fixed; not created by this plan)",
+  "fields_per_cell": ["cell_id", "role", "target_truth", "stages", "reps_per_stage", "in_scenario_set", "groups (K14)", "reason if EXCLUDED_A_PRIORI"],
+  "immutability": "the list is complete before execution; its SHA-256 is K12 in the final plan; no cell is removed or added after any output; setup failures give a status, not a removal; a new cell needs a new plan version and approval"
+ },
+ "scenario_set": {
+  "inheritance": "MODIFIED",
+  "rule": "POWER cells with information in U11, D in {D0, D1, D2}, processes P01-P10, families F1-F4, target effect = U5; fixed length: every length; event gate: D0 only at GATE",
+  "fixing": "part of K12 (in_scenario_set flag)"
+ },
+ "size_criterion": {
+  "inheritance": "MODIFIED (v2.2 common formula retained per cell; pooled part restricted to boundary cells; identical set)",
+  "applies_to": "every candidate (S) or selected method (C, V) at each length L (and GATE), over Z_L",
+  "per_cell": "for every c in Z_L: s_hat_c <= alpha + tau + z_(1 - gamma/K_L) x sqrt((alpha + tau)(1 - alpha - tau) / n_c), K_L = |Z_L|, n_c = the stage's replicates of c",
+  "size_definition": "s_hat_c = share of replicates with decision PASS (FAILED counted as PASS, K8)",
+  "rules": {
+   "R1_max_point": "max over Z_L of s_hat_c <= alpha + tau; no Monte Carlo margin; with many cells a correct method fails often",
+   "R2_boundary_pooled": "per_cell on all of Z_L AND mean of s_hat_c over SIZE_BOUNDARY cells of Z_L <= alpha + tau + pooled margin; SIZE_INTERIOR cells are checked per cell and reported, never pooled",
+   "R3_group_pooled": "per_cell on all of Z_L AND for each K14 pooling group the mean over its SIZE_BOUNDARY cells <= alpha + tau + pooled margin",
+   "R4_pooled_over_all_null_cells": "DROPPED (v2.2 rule; interior cells dilute the pooled mean, audit V22-2)"
+  },
+  "pooled_margin": {
+   "none": "0",
+   "mc_one_sided": "z_(1 - gamma_pool) x sqrt((alpha + tau)(1 - alpha - tau) / (|B| x n_c)), |B| = number of boundary cells pooled"
+  },
+  "meaning_of_gamma": "gamma bounds the per-cell false disqualification of a method whose every cell has size exactly alpha + tau; the overall false disqualification is at most gamma + (pooled part): with pooled_margin none a method exactly at alpha + tau fails the pooled part with probability about 0.5; with mc_one_sided at most gamma + gamma_pool",
+  "no_post_hoc_exclusion": "no cell of Z_L is removed to pass the criterion",
+  "failure_handling": "K8; a FAILED share > 1% in any cell of Z_L makes the method inadmissible at L",
+  "confirmation_failure": "if the stage-S primary fails the criterion in C at L, L is NO_METHOD; no fallback to another method; in V see final_selection_priority step 6"
+ },
+ "stages": {
+  "inheritance": "MODIFIED (setup record NEW; refusal conditions restored from v2.1 and extended)",
+  "setup": {
+   "tasks": ["a calibration", "truth targeting (K1, K2, K3)", "K15 check", "window SE and autocorrelation time per process and length"],
+   "seed_namespace": "setup",
+   "record": "experiments/phase8c/v2_3_setup_record.json: per targeting problem id: parameter, truth, SE_truth, K15 value, status; plan and cell-list SHA-256; committed before S",
+   "outputs_not_produced": "no PASS rate, bound, size or power"
+  },
+  "S_selection": {
+   "methods": "K9 (all candidates)",
+   "cells": "Z_L for every length and the scenario-set cells at every length (and GATE if U10 = event_gate)",
+   "role": "selection only (primary_selection_rule); never reported as operating characteristics",
+   "seed_namespace": "S",
+   "record": "experiments/phase8c/v2_3_selection_record.json: per length: admissible set, size-criterion values, ranking powers, primary, sensitivity, ties; plan, cell-list and setup-record SHA-256",
+   "refuses_to_run_if": ["setup record missing, uncommitted, changed, or status SETUP_INCOMPLETE"]
+  },
+  "C_confirmation": {
+   "methods": "primary and sensitivity per length from the selection record only",
+   "cells": "Z_L, all POWER cells, D3, sensitivity (all lengths), gate cells if U10 = event_gate",
+   "role": "size confirmation, length selection per U16, operating characteristics of all lengths",
+   "seed_namespace": "C",
+   "record": "experiments/phase8c/v2_3_length_record.json: selected length (or GATE), status, plan/cell-list/setup/selection SHA-256",
+   "refuses_to_run_if": ["selection record missing, uncommitted or changed", "its plan, cell-list or setup hashes differ from the current files"]
+  },
+  "V_verification": {
+   "applies_if": "U16 in {A_separate_V_stage, A_plus_B}",
+   "methods": "the selected primary and sensitivity at the selected length",
+   "cells": "Z_L, all POWER cells (scenario set included) and D3 at the selected length (or GATE cells)",
+   "role": "independent report and confirmation; never re-selects method or length",
+   "seed_namespace": "V",
+   "record": "experiments/phase8c/v2_3_verification_record.json",
+   "refuses_to_run_if": ["length record missing, uncommitted or changed", "selected method or length differs from the length record"]
+  },
+  "order": "setup -> commit setup record -> S -> commit selection record -> C -> commit length record -> V (if applicable) -> commit verification record",
+  "no_reuse": "disjoint seed namespaces; each stage reads only committed records of earlier stages",
+  "immutability": "C and V results never change the S selection; V never changes the length"
+ },
+ "primary_selection_rule": {
+  "inheritance": "RETAINED from v2.1 (omitted in v2.2, audit V22-1); tie threshold MODIFIED (explicit formula); optional size-adjusted ranking (U17)",
+  "unit": "each length L (and GATE if U10 = event_gate), stage S only",
+  "steps": [
+   "1. admissible = K9 candidates satisfying size_criterion on the stage-S Z_L",
+   "2. ranking power = per scenario-set cell PASS rate at e* (U5), aggregated per U9; if U17.use_size_adjusted_power_for_ranking is true, size-adjusted PASS rates are used for ranking only",
+   "3. primary = highest ranking power; a tie (tie rule) is broken by candidates_fixed_order",
+   "4. sensitivity = best admissible method of the other family; else next-best admissible of the same family; else NO_SENSITIVITY_METHOD",
+   "5. no admissible method -> NO_METHOD at L; alpha, tau and m are never relaxed"
+  ],
+  "tie": "two methods tie if |P_a - P_b| < sqrt(2 P_lead (1 - P_lead) / K5.S_scenario), P_lead = the higher ranking power",
+  "size_adjusted_power": "c_M,L = (1 - alpha) type-7 quantile of (L_alpha - m) over all stage-S replicates of the SIZE_BOUNDARY cells at L; size-adjusted PASS = (L_alpha - m > c_M,L); ranking only; decisions always use the raw rule",
+  "failed_in_ranking": "FAILED counts as not-PASS (K8)",
+  "immutability": "the committed selection record is final"
+ },
+ "length_selection": {
+  "inheritance": "MODIFIED",
+  "fixed_length": {
+   "A_separate_V_stage": "C selects the shortest length whose primary passes size_criterion in C and whose aggregated C power at e* >= U6; V verifies",
+   "B_lower_confidence_bound": "C selects the shortest length whose primary passes size_criterion in C and whose aggregated Wilson lower bound (U16.B_bound_level, U16.B_bound_method) >= U6; reported power comes from C and is labelled selection-biased",
+   "A_plus_B": "C selects by B; V verifies"
+  },
+  "event_gate": "no length is selected; GATE qualifies by the same criteria with Z_GATE and the gate scenario set",
+  "V_criteria": "CONFIRMED iff the primary passes size_criterion on V's Z_L AND aggregated V power >= U6 - U16.V_margin",
+  "selection_wide_note": "V tests one pre-committed hypothesis (the selected length); it does not control errors over all lengths, which is not claimed"
+ },
+ "final_selection_priority": {
+  "inheritance": "MODIFIED",
+  "status": "TEMPLATE; U7",
+  "steps": [
+   "1. alpha, m, format are U1, U3, U4 (U8); not chosen from results",
+   "2. methods per length (and GATE) come from the committed selection record",
+   "3. U10 = fixed_length: the length is selected per U16 among lengths where the primary passes size_criterion in C; U10 = event_gate: GATE qualifies iff the primary passes size_criterion on Z_GATE in C and the U16 power criterion holds on the gate scenario set",
+   "4. stopping is U10 (decided before SIM execution)",
+   "5. nothing qualifies: NOT_DECIDABLE_AT_THIS_SCALE; nothing else is tried; options 3 (longer evaluation) or 5 (hold) return to the user",
+   "6. U16 includes A: V gives CONFIRMED, TARGET_NOT_CONFIRMED (power) or SIZE_NOT_CONFIRMED (size); the last two are final for this plan version: no re-selection; option 1 is not supported at this scale; options 3 or 5 return to the user",
+   "7. U16 = B only: status SELECTED_NOT_INDEPENDENTLY_VERIFIED; the reported power is labelled selection-biased"
+  ]
+ },
+ "decision_formats": {
+  "inheritance": "RETAINED (v2.2) + MODIFIED (U4b substates)",
+  "bounds": "L_alpha and U_alpha from uncertainty_methods (each one-sided at level 1 - alpha; [L_alpha, U_alpha] has coverage 1 - 2 alpha)",
+  "a_binary": "PASS if L_alpha > m; otherwise FAIL; INCONCLUSIVE_SAMPLE only under the gate; FAILED for a failed computation",
+  "b_three_way": "PASS if L_alpha > m; FAIL if U_alpha <= 0; otherwise INCONCLUSIVE; if U4b is true and m > 0: INCONCLUSIVE_BELOW_M if U_alpha <= m, else INCONCLUSIVE_UNCERTAIN",
+  "exclusivity": "PASS and FAIL cannot both hold because L_alpha <= U_alpha (HAC symmetric; bootstrap alpha-quantile <= (1-alpha)-quantile for alpha < 0.5)",
+  "interpretation": "a FAIL in (a) means 'improvement > m not shown'; a FAIL in (b) means 'dB <= 0 shown'; INCONCLUSIVE_BELOW_M means 'dB <= m shown, i.e. no meaningful improvement'"
+ },
+ "simulation_statuses": {
+  "inheritance": "MODIFIED",
+  "PASS": "decision PASS",
+  "FAIL": "decision FAIL",
+  "INCONCLUSIVE": "format b middle zone (U4b false or m = 0)",
+  "INCONCLUSIVE_BELOW_M": "format b, U4b true, m > 0, U_alpha <= m",
+  "INCONCLUSIVE_UNCERTAIN": "format b, U4b true, m > 0, otherwise",
+  "INCONCLUSIVE_SAMPLE": "event gate not met by row 2016",
+  "FAILED": "non-finite method output or generation failure",
+  "UNREACHABLE": "effect target not reachable by the family",
+  "UNREACHABLE_PRECISION": "K1 not met within K3",
+  "PRECISION_INSUFFICIENT": "K15 not met",
+  "FAILED_SETUP": "a calibration failed",
+  "SETUP_INCOMPLETE": "U18 = halt_before_S and a SIZE_* or SCENARIO cell failed setup",
+  "NO_METHOD": "no admissible method at a length (or GATE)",
+  "NO_SENSITIVITY_METHOD": "no second method",
+  "NOT_DECIDABLE_AT_THIS_SCALE": "nothing qualifies at step 3",
+  "CONFIRMED": "V passes",
+  "TARGET_NOT_CONFIRMED": "V power criterion fails",
+  "SIZE_NOT_CONFIRMED": "V size criterion fails",
+  "SELECTED_NOT_INDEPENDENTLY_VERIFIED": "U16 = B only"
+ },
+ "stopping_variants": {
+  "inheritance": "MODIFIED",
+  "fixed_length": "lengths [504, 756, 1008, 1512, 2016]",
+  "event_gate": "see event_gate; cells exist only if U10 = event_gate"
+ },
+ "event_gate": {
+  "inheritance": "MODIFIED (completed: NEW-1, V22-6)",
+  "applies_if": "U10 = event_gate (then U19 = accept_with_stated_limits and K7 confirmed); otherwise no gate cell is generated",
+  "rule": "checkpoints c_k = 504 + 63k, k = 0..24; cumulative events E(c) = sum_{t=1..c} y_t; stop at tau = the first c_k with E(c_k) >= K7; the method is applied to d_1..d_tau; if no checkpoint qualifies, decision INCONCLUSIVE_SAMPLE at 2016",
+  "degradation": "D0 only (the truth is window-independent only under D0)",
+  "null_set_Z_GATE": "m = 0: H0_eq_D0 (10, SIZE_BOUNDARY); m > 0: D0 boundary cells (80, SIZE_BOUNDARY), H0_eq_D0 (10) and D0 grid cells with effect < m (80 per effect), SIZE_INTERIOR",
+  "power_cells": "D0 POWER cells (process x information x family x effect > m)",
+  "scenario_set": "D0 POWER cells with effect = U5 and information in U11",
+  "methods": "GATE is a separate unit in primary_selection_rule (S selects primary and sensitivity for GATE)",
+  "size_and_power": "size_criterion on Z_GATE; power criterion per U16 on the gate scenario set; INCONCLUSIVE_SAMPLE counts as not-PASS (K8)",
+  "V": "if U16 includes A, V reruns Z_GATE and all gate POWER cells with fresh seeds",
+  "bias_reporting": {
+   "label_noise_channel": "mean over replicates of (d_bar_tau - g_bar_tau), where g_bar_tau is the mean of g over the same stopped rows; non-zero because tau depends on y",
+   "state_channel": "mean over replicates of (g_bar_tau - TRUE dB); non-zero because quickly accruing events select high-risk stretches",
+   "also_reported": "distribution of tau, share INCONCLUSIVE_SAMPLE, coverage of TRUE dB by the coverage interval"
+  },
+  "generalisation": "results describe an evaluation that stops at the first checkpoint with K7 events, under D0; not a fixed-length window, not degradation scenarios (U19)"
+ },
+ "joint_decision_cells": {
+  "inheritance": "MODIFIED (U15b; second test defined)",
+  "applies_if": "U15 = iii_second_decision_condition",
+  "second_test": "d'_t = (naive_0 - y_t)^2 - (p_new,t - y_t)^2; the same primary method gives L'_alpha; skill condition: L'_alpha > 0",
+  "joint_pass": "intersection_union: PASS and L'_alpha > 0, each at alpha; holm: ordered p-value form of the two one-sided tests with Holm at alpha, joint PASS iff both rejected",
+  "use": "joint PASS replaces PASS in size_criterion, power aggregation and reporting; single-test PASS is reported alongside",
+  "cells": "every Z_L, POWER and D3 cell"
+ },
+ "reporting": {
+  "inheritance": "MODIFIED",
+  "stage_C_all_lengths": "size per cell and role, power per effect, coverage of TRUE dB, FAILED share, effective sample size, per-effect ranking of the two selected methods (B6), Monte Carlo SE for each",
+  "stage_V": "operating characteristics at the selected length and the V status",
+  "aggregations": "worst-case, median and every K14 group side by side; only U9 decides; worst-case is labelled as biased downward by Monte Carlo noise",
+  "format_b_extra": "P(FAIL) in every POWER cell (false FAIL rate, should be <= alpha) and, if U4b, shares of INCONCLUSIVE_BELOW_M and INCONCLUSIVE_UNCERTAIN",
+  "sensitivity_grid": "RETAINED from v2.1 (dropped in v2.2 text): alpha [0.025, 0.05, 0.10] x m [0, 0.0005, 0.001, 0.002] x formats from stage-C replicates of the selected methods; REPORT ONLY; cannot change U1, U3, U4",
+  "setup_diagnostics": "truth, SE_truth, K15 value, autocorrelation time per process (P04, P10, X08 highlighted)",
+  "gate": "event_gate.bias_reporting if U10 = event_gate",
+  "D3_and_naive": "naive_0 estimation noise stated (U12.information_set_note)",
+  "shared_vs_different": "side by side",
+  "all_cells": "every cell of K12 with its status, including failed and REPORT_ONLY",
+  "interpretation_rule": "Low power means the effect size cannot be distinguished with that sample size; it is not a judgement that a model is useless."
+ },
+ "compute_plan": {
+  "inheritance": "MODIFIED",
+  "note": "counts only; NO time estimate is asserted. The v2.1 figure of 2.5-3.5 h stays withdrawn (DROPPED in v2.2).",
+  "per_method_eval_cost": "bootstrap: B x ceil(n / L_b) block draws (a prefix-sum implementation costs B x n / L_b additions); HAC: O(n x lag); generation per replicate: 200 + 1500 + 5 + n + 3 sessions",
+  "formulas": {
+   "S_null": "5 |Z_L| x K5.S_null x 11",
+   "S_scenario": "5 |S_L| x K5.S_scenario x 11, |S_L| = 120 (one structure) or 240 (both)",
+   "C_null": "5 |Z_L| x K5.C_null x 2",
+   "C_power": "5 |P_L| x K5.C_power x 2",
+   "V_null": "|Z_L| x K5.V_null x 2",
+   "V_power": "|P_L| x K5.V_power x 2"
+  },
+  "rows_method_evaluations": [
+   {"stage": "S", "block": "null set", "m_0": 1100000, "m_0.0005_or_0.001": 27500000, "m_0.002": 40700000},
+   {"stage": "S", "block": "scenario set", "one_structure": 1980000, "both": 3960000},
+   {"stage": "C", "block": "null set", "m_0": 400000, "m_0.0005_or_0.001": 10000000, "m_0.002": 14800000},
+   {"stage": "C", "block": "power cells", "m_0": 9600000, "m_0.0005": 7200000, "m_0.001": 4800000, "m_0.002": 2400000},
+   {"stage": "C", "block": "D3", "all": 100000},
+   {"stage": "C", "block": "sensitivity H1 (565 cells)", "all": 1130000},
+   {"stage": "C", "block": "sensitivity H0 (35 cells)", "all": 140000},
+   {"stage": "V", "block": "null set (selected length)", "m_0": 80000, "m_0.0005_or_0.001": 2000000, "m_0.002": 2960000},
+   {"stage": "V", "block": "power cells (selected length)", "m_0": 1920000, "m_0.0005": 1440000, "m_0.001": 960000, "m_0.002": 480000},
+   {"stage": "V", "block": "D3", "all": 20000}
+  ],
+  "event_gate_extra_if_selected": {
+   "Z_GATE": {"m_0": 10, "m_0.0005_or_0.001": 170, "m_0.002": 250},
+   "power_cells": {"m_0": 320, "m_0.0005": 240, "m_0.001": 160, "m_0.002": 80},
+   "scenario": {"one_structure": 40, "both": 80},
+   "evaluations": "S: |Z_GATE| x 1000 x 11 + |S_GATE| x 300 x 11; C and V each: |Z_GATE| x 2000 x 2 + power x 1000 x 2"
+  },
+  "setup_targeting_problems": {
+   "D0": "10 x 2 x 4 x T, T = 4 (or 5 if m = 0.0005)",
+   "D1_D2_per_length_window_average": "10 x 2 x 4 x T x 2 x 5",
+   "D1_D2_fixed_onset": "10 x 2 x 4 x T x 2 (length-free) + boundary 10 x 2 x 4 x 2 x 5 if m > 0",
+   "sensitivity": "7 x 4 x 4 (X06: computed truth only)",
+   "a_calibration": "16 processes"
+  },
+  "budget_check": "C11"
+ },
+ "seeds": {
+  "inheritance": "MODIFIED (V22-15)",
+  "replicate": "int(SHA-256('{plan_sha256}|{stage}|{cell_id}|{replicate}')[:16], 16), stage in {S, C, V}",
+  "setup": "int(SHA-256('{plan_sha256}|setup|{problem_id}')[:16], 16), problem_id = '{problem_type}|{process}|{information}|{family}|{target}|{D}|{length or ALL}', problem_type in {acal, target, k15}",
+  "bootstrap": "int(SHA-256('{replicate_seed}|{method_id}')[:16], 16), one stream per (replicate, method)",
+  "pilot": "namespace 'pilot' with the pilot approval's plan hash; never equal to setup, S, C or V seeds",
+  "plan_sha256": "SHA-256 of the exact bytes of the final committed JSON file (git blob content)",
+  "collision_check": true
+ },
+ "logical_constraints": {
+  "inheritance": "MODIFIED",
+  "list": [
+   "L1 if U3 == 0 then U5 > 0; if U3 > 0 then U5 > U3",
+   "L2 U5 is in cells.effect_grid",
+   "L3 U12 is an admissible option (no evaluation or gap label)",
+   "L4 if U8 is true, final alpha, m, format equal U1, U3, U4",
+   "L5 if U9 = reference_scenario then U9_reference_cell_ids is non-empty and a subset of the scenario-set cells of K12",
+   "L6 if U15 = iii then U12 and U15b are non-null",
+   "L7 if U10 = event_gate then U19 = accept_with_stated_limits, K7 is confirmed and gate cells are in K12; if U10 = fixed_length then U19 = not_applicable and K12 has no gate cell",
+   "L8 if U16 in {B, A_plus_B} then U16.B_bound_level is non-null; if U16 in {A, A_plus_B} then U16.V_margin is non-null",
+   "L9 if U4 = b_three_way and U3 > 0 then U4b is non-null",
+   "L10 U17 fields are non-null; gamma_pool non-null iff pooled_margin = mc_one_sided; if size_rule = R3_group_pooled then K14 is confirmed",
+   "L11 if U20 = fixed_onset then K13 is confirmed",
+   "L12 K12 equals the generator output for the final U and K values"
+  ]
+ },
+ "pre_execution_validation": {
+  "inheritance": "MODIFIED (9 -> 18 checks)",
+  "checks": [
+   "C1 every USER_DECISION except U13 is non-null, including applicable sub-fields",
+   "C2 U13 is false, or true with the K16 t7_mimic_entry whose plan_sha256 equals the current plan hash",
+   "C3 every confirmation item K1-K17 has a value and confirmed = true (K7 and K13 may be 'not_applicable' only when their condition is false)",
+   "C4 all logical_constraints hold",
+   "C5 the candidate list equals K9 exactly and no 'proposed' key remains in the final JSON",
+   "C6 every candidate has a complete definition in uncertainty_methods.definitions (resampling or LRV, lag or block, bounds, quantile, validity, failure)",
+   "C7 the cell-list file exists, its SHA-256 equals K12, every cell has exactly one role, and regenerating it from cell_list_spec gives the same bytes",
+   "C8 every cell has a pre-assigned role; no role depends on a setup or stage result",
+   "C9 open_design_issues is empty",
+   "C10 the K16 execution_entry exists; its plan_sha256 equals the SHA-256 of the plan file read at run time; its cell_list_sha256 equals K12; its code_commit equals the running code commit",
+   "C11 the predicted cost of the full cell list (pilot cost model x counts) is <= the K11 cap",
+   "C12 if a timing pilot was run: its K16 pilot_entry exists, its outputs contain no PASS rate, bound, size or power field, and it used only the 'pilot' namespace",
+   "C13 stage order: setup record before S; selection record before C; length record before V; each committed, unchanged, and carrying the current plan and cell-list hashes",
+   "C14 V reads method and length only from the committed length record and refuses on any mismatch",
+   "C15 before every stage the plan file, cell list and approval hashes equal those recorded by every earlier stage record (no change after outputs)",
+   "C16 data isolation: the SIM code imports no project data loader, study, final or research module, opens no path under data/, and creates no store; checked statically and at start-up; the timing pilot is under the same rule",
+   "C17 the code commit is later than the plan commit; every output records plan SHA-256, cell-list SHA-256 and code commit",
+   "C18 the plan file at run time is the committed blob (no uncommitted modification)"
+  ],
+  "on_failure": "refuse to run; write only the refusal reason",
+  "expected_status_now": "NOT_READY",
+  "status_values": {
+   "NOT_READY": "any check fails",
+   "READY_FOR_USER_APPROVAL": "all checks except the execution entry of C10 pass; NOT an execution approval"
+  },
+  "implementation_status": "no code exists; none of these checks has been run or verified"
+ },
+ "open_design_issues": [],
+ "open_design_issues_note": "NEW-1 -> U19 (+U10, K7); NEW-2 -> U20 (+K13); NEW-3 -> U4b (+reporting.format_b_extra); NEW-4 -> K10.X06_definition. The empty list is the author's claim and is subject to the independent re-audit.",
+ "known_limitations_not_blocking": [
+  "HLN factor combined with a Bartlett lag is a retained heuristic (uncertainty_methods.definitions.HAC.known_limitation)",
+  "the median aggregate of per-cell Wilson bounds (U16 B) is a monotone heuristic, not an exact bound",
+  "with pooled_margin none, a method exactly at alpha + tau is disqualified with probability about 0.5 (size_criterion.meaning_of_gamma)",
+  "the gate has no SIM evidence under D1/D2 (U19)",
+  "D3 and U15 include naive_0 estimation noise while the models are population-calibrated (U12.information_set_note)",
+  "K1 may be unreachable within K3 for very persistent processes; handled by U18, not by relaxing K1"
+ ],
+ "prefixing_rules": {
+  "inheritance": "MODIFIED (R11-R14 NEW)",
+  "list": [
+   "R1 Final JSON (all U, K filled; open_design_issues empty) and its SHA-256, with the cell list and its SHA-256, committed before any code.",
+   "R2 Code committed before any run; outputs record plan SHA-256, cell-list SHA-256 and code commit.",
+   "R3 Code refuses per pre_execution_validation.",
+   "R4 Stage order setup -> S -> C -> V with committed records; no stage re-selects.",
+   "R5 Nothing in processes, cells, roles, effects, scenarios, replicates, methods, seeds, aggregation or rules changes after any output; changes need a new version and approval; earlier outputs are kept.",
+   "R6 Reported characteristics come from C (all lengths) and V (selected length); S and setup are not reported as operating characteristics.",
+   "R7 Final alpha, m, format are U1, U3, U4; the sensitivity grid is report-only.",
+   "R8 No replicate or cell is dropped for its value or its setup outcome.",
+   "R9 Results recorded unchanged; deviations stated.",
+   "R10 Writing this plan approves nothing.",
+   "R11 The cell list is complete before execution; setup outcomes change statuses, never membership or roles.",
+   "R12 The setup record is committed before S; U18 governs failures.",
+   "R13 The timing pilot follows K17 and never produces operating characteristics.",
+   "R14 No real, development, old-OOS or evaluation data, store or counter is touched by any SIM code (C16)."
+  ]
+ },
+ "max_adjustment_rounds": 0
+}
