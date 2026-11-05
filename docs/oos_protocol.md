@@ -1,5 +1,10 @@
 # 최종 OOS 평가 프로토콜 (사전 등록용)
 
+> **최종 상태 (2026-11-05, 평가 뒤 추가한 기록):** 평가 1회 완료, 판정 **FAIL**, 운영 추천 **HOLD**, 운영 승인 **NOT_GRANTED**.
+> 자세한 내용은 10절에 있다.
+> 아래 1~9절은 등록 당시 원문 그대로다. 등록 hash `8996860f…`가 가리키는 판은 커밋 `7d47575`의 이 파일이다.
+> 아래 "상태" 문단도 등록 당시의 서술이다.
+
 상태: **최종 OOS는 읽지 않았다.**
 - 2026-11-04 등록(`REG` 이전 형식)은 보호장치·hash 범위 변경으로 `experiments/oos/registration_superseded_1.json`에 superseded로 보존했다.
 - 새 등록은 `soxl-alert oos-register`로 만든다. 등록 ID만 생기고 승인 문구는 생기지 않는다.
@@ -196,3 +201,25 @@ INSUFFICIENT_SAMPLE은 통과로 보지 않는다. 다만 표본 부족만으로
 - FAIL·INCONCLUSIVE이면 채택하지 않는다. 고친 모델은 이후 새 데이터로만 검증한다.
 - OOS 결과만으로 실시간 운영을 승인하지 않는다. 전향적 검증은 이미 사전 등록한 `docs/prospective_protocol.md`를 따르고, 운영 여부는 그 뒤 별도 승인으로 정한다.
 - 결과 커밋 뒤, `research.oos_evaluated: true`로 바꾸는 커밋을 따로 한다.
+
+## 10. 최종 상태 (평가 뒤 추가, 1~9절은 바꾸지 않음)
+
+| 항목 | 값 |
+|---|---|
+| 등록 ID | `REG-4bb43ef43d6d4636` (등록 `7d47575`) |
+| 승인 문구 발급 | `4639c0d` (등록 파일에 SHA-256만 기록) |
+| lock | `a11df63` (`experiments/oos/LOCK`, 2026-11-05T00:49:02Z) |
+| 결과 | `a849979` (`experiments/oos/result.json`, SHA-256 `92f3a176e6e34bc627ab518effd8bfda58ec21959d42daddce81effea962a2c8`) |
+| 완료 표시 | `cc5fff0` (`research.oos_evaluated: true`) |
+| 보고서 | `7ffc620` (`reports/oos_final_report.md`, 기록에서 생성, 재실행 없음) |
+| 판정 | **FAIL**: 기준 2 실패(ECE 0.0682 > 0.05). 기준 1, 3, 4(2024, 2025) 통과 |
+| 운영 추천 / 승인 | **HOLD** (`withhold adoption`) / **NOT_GRANTED** |
+| 전향적 검증 | 시작하지 않음 (`docs/prospective_protocol.md` 1절: FAIL이면 시작하지 않는다) |
+
+- 결과를 본 뒤 모델, 임계값, 기준, 판정을 바꾸지 않았다(9절).
+- Phase 7 감사(`reports/phase7_final_audit.md`)에서 다음을 확인했다.
+  - 결과·lock·모델 카드가 커밋 이후 바뀌지 않았다.
+  - 재평가·재등록·승인 재발급이 모두 거부된다.
+- MTS 스크린샷 대조는 평가 뒤 별도 진단으로 실행했다(`reports/mts_diagnostic_report.md`). 판정에 쓰지 않았다.
+- 이 OOS 기간(2024-01-02 ~ 2026-10-29와 라벨 결과로 쓰인 2026-11-03까지의 막대)은 새 모델의 평가에 다시 쓰지 않는다.
+  새 연구는 새 등록과 2026-11-04 이후의 독립 데이터가 필요하다(`reports/phase7_final_audit.md` 5절).

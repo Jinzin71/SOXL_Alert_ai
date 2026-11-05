@@ -70,7 +70,7 @@
 - [x] 첫 실행 무효(Feature 130거래일 어긋남 버그, OOS 미접근) → 수정·재현 테스트 추가 후 재실행
 - [x] 재실행 `P5-20261104T124536Z-07ec318b`: 방향성 모델 전부 기각(방향 정보 없음), 방향 없는 T7·T8만 OOS 평가 후보, Phase 3 고정 모델 대비 개선 없음
 - [ ] 최종 OOS 평가 시점·대상 승인 (OOS 미개봉)
-## Phase 6 — 큰 변동 임박 경보(방향 없음) (진행 중, `docs/phase6_plan.md`, `docs/phase6_audit.md`)
+## Phase 6 — 큰 변동 임박 경보(방향 없음) ✅ (`docs/phase6_plan.md`, `docs/phase6_audit.md`)
 - [x] 목표 변경 승인(사용자 2026-11-04): 방향 예측 → 방향 없는 큰 변동 경보. 마스터 계획서 끝에 부록으로 기록(원문 유지)
 - [x] 계획·설정·감사 체크리스트 실행 전 고정(상태 경계, 동점, 묶음 규칙, 블록 20, 짝 비교, Bonferroni 민감도, OOF·라벨 경계)
 - [x] 6-2~6-4 실행 `P6-20261104T233801Z-b9d17e5b` (`docs/phase6_rate_study.md`): 규칙 결과 r* = 15%, T8 제외(vol-rank와 구분 안 됨), OOS 교란 불변성 통과
@@ -85,5 +85,22 @@
 - [x] 최종 OOS 평가 1회 실행(사용자 승인 2026-11-05, `REG-4bb43ef43d6d4636`): 승인 발급 `4639c0d`, lock `a11df63`, 결과 `a849979`, 완료 표시 `cc5fff0`
   - 판정 **FAIL**: 기준 2(ECE 0.068 > 0.05) 실패, 나머지 기준 1·3·4 통과. 운영 추천 HOLD(채택 보류), operational_approval NOT_GRANTED
   - 보고서 `reports/oos_final_report.md`(`soxl-alert oos-report`, 재실행 없이 기록에서 생성)
-- [ ] 다음 단계 사용자 결정 대기: 전향적 검증 시작 여부(FAIL이라 등록 규칙상 시작 대상 아님), MTS 진단 실행 여부, Phase 7
-## Phase 7 — 최종 감사·문서
+- [x] 다음 단계 결정(사용자 2026-11-05): 전향적 검증은 시작하지 않음(FAIL), MTS 진단은 Phase 7에서 별도 실행
+## Phase 7 — 최종 감사·문서 ✅ (`reports/phase7_final_audit.md`, `reports/mts_diagnostic_report.md`)
+- [x] OOS 결과 불변성 확인
+  - `result.json`·LOCK·카드는 커밋 1개씩이고 이후 변경 없음
+  - 판정 FAIL / HOLD / NOT_GRANTED 유지
+  - 등록 뒤 바뀐 파일은 완료 플래그·보고서 명령 둘뿐
+- [x] 재평가·재등록·승인 재발급이 모두 거부됨을 다시 확인 (OOS 재실행 없음)
+- [x] MTS 진단 `SOXL_RUN_MTS_DIAGNOSTIC=1`: 7 passed, 지표 정의 6개 일치, 인쇄값 7개 일치
+  - Sto 큰 오차는 디지타이징(0~100 밖 읽기)으로 확인
+  - 진단 결과는 판정·모델·임계값에 쓰지 않음
+- [x] 계획서 Phase 7 감사
+  - 잠금 파일로 만든 새 가상환경에서 206 passed / 7 skipped
+  - 누수·의존성·비밀정보·로그·데이터 라이선스 점검, README 갱신
+- [x] 최종 성능 정리: 순위 성능은 긍정적, 보정 기준(ECE) 실패 → FAIL, 추천 HOLD
+- [x] 후속 연구 정책 확정 (`reports/phase7_final_audit.md` 5절)
+  - T7 보존, 기존 OOS 재사용 금지, 새 연구는 새 등록과 2026-11-04 이후 독립 데이터
+  - FAIL 뒤 전향적 검증 금지 규칙 유지
+  - 새 연구 프로토콜과 코드 보호장치는 제안만 함
+- [ ] (선택, 사용자 결정) 새 연구 시작 여부와 사전 등록 내용
