@@ -10,6 +10,14 @@
                                    automatically after the committed length record) ->
                                    record -> final status record
   final                            final status record (INCOMPLETE_V, steps 1-7)
+  anchors                          read-only: each stage record's SHA-256 and the commits
+                                   that touch it, for comparison with the hashes the
+                                   operator reported to the user (external anchors)
+
+After a record is written (`record`, or `next` answering COMMIT <record>) the files to
+commit are printed with their SHA-256 (COMMIT_FILES). The operator commits them once and
+reports the commit hash and the record SHA-256 to the user, who keeps them outside the
+repository (execution package, section 8).
 
 Every command except validate refuses before generating or computing any cell unless
 validate() returns READY, i.e. the user's SIM-v2.4-execution entry exists and matches
@@ -50,6 +58,16 @@ def build_context(outdir=cm.RESULTS):
     )
 
 
+def format_commit_files(entries):
+    """COMMIT_FILES block: one 'sha256  path' line per file, the record first."""
+    lines = [
+        "COMMIT_FILES (commit each exactly once; then report to the user the commit hash "
+        "and the first line's SHA-256)"
+    ]
+    lines += [f"{e['sha256']}  {e['path']}" for e in entries]
+    return "\n".join(lines)
+
+
 def require_ready():
     v = validate(record_dir=cm.PHASE)
     if v["status"] != "READY":
@@ -63,12 +81,18 @@ def require_ready():
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument(
-        "command", choices=["validate", "stage", "record", "report", "reproduce", "next", "final"]
+        "command",
+        choices=["validate", "stage", "record", "report", "reproduce", "next", "final", "anchors"],
     )
     ap.add_argument("stage", nargs="?", choices=["S", "C", "V"])
     ap.add_argument("--max-minutes", type=float, default=None)
     ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args(argv)
+    if a.command == "anchors":
+        from . import stages
+
+        print(json.dumps(stages.anchor_report(build_context()), indent=1))
+        return 0
     if a.command == "validate":
         v = validate()
         print(json.dumps(v, indent=1))
@@ -86,12 +110,17 @@ def main(argv=None):
             "V": stages.verification_record,
         }[a.stage]
         print("RECORD", builder(ctx))
+        print(format_commit_files(stages.commit_manifest(ctx, a.stage)))
     elif a.command == "report":
         from .report import stage_report
 
         print("REPORT", stage_report(ctx, a.stage))
     elif a.command == "next":
-        print("NEXT", stages.advance(ctx, a.max_minutes, a.workers))
+        res = stages.advance(ctx, a.max_minutes, a.workers)
+        print("NEXT", res)
+        for st, name in stages.RECORD.items():
+            if res == f"COMMIT {name}":
+                print(format_commit_files(stages.commit_manifest(ctx, st)))
     elif a.command == "final":
         print("FINAL", stages.final_record(ctx))
     else:

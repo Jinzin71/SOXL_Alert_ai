@@ -324,7 +324,7 @@ def record_names():
     return [RECORD[st] for st in ("S", "C", "V")]
 
 
-def c13(ctx, committed=cm.committed_check):
+def c13(ctx, committed=cm.committed_check, shallow=None):
     """Records present in stage order; each committed exactly once and unchanged; each
     carrying the current hashes; and each record's decision fields equal a fresh
     computation from the shards (second audit M-1). Nothing is generated here."""
@@ -335,6 +335,8 @@ def c13(ctx, committed=cm.committed_check):
     present = [p.exists() for p in recs]
     order_ok = present == sorted(present, reverse=True)
     bad = []
+    if cm.is_shallow() if shallow is None else shallow:
+        bad.append("shallow clone: commit counts cannot be trusted (follow-up audit N-2)")
     for st, p in zip(("S", "C", "V"), recs, strict=True):
         if not p.exists():
             continue
@@ -346,7 +348,16 @@ def c13(ctx, committed=cm.committed_check):
     return _r(ok, "" if ok else f"order={order_ok} {bad}")
 
 
-def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha, record_dir=None):
+def c15(
+    outdir,
+    plan,
+    plan_sha,
+    cell_sha,
+    code_tree,
+    lock_sha,
+    record_dir=None,
+    committed=cm.committed_check,
+):
     """No change after outputs: every shard and record carries the current plan, cell
     list, code tree and lock (the approved ones when an entry exists); shard method
     lists and B match the committed selection / length records (audit m6); every
@@ -403,9 +414,19 @@ def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha, record_dir=None):
             if r.get(k) != v:
                 bad.append(f"{name}: {k}")
         for item in r.get("shards", []):
-            sp = outdir / item["stage"] / f"shard_{item['shard']:05d}.json"
+            base = outdir / item["stage"] / f"shard_{item['shard']:05d}"
+            sp = base.with_suffix(".json")
             if not sp.exists() or cm.sha256_file(sp) != item["result_sha256"]:
                 bad.append(f"{name}: shard {item['stage']}/{item['shard']} changed")
+                continue
+            files = [sp, base.with_suffix(".meta.json")]
+            if base.with_suffix(".lo05.npy.gz").exists():
+                files.append(base.with_suffix(".lo05.npy.gz"))
+            if not all(committed(f, once=True) for f in files):
+                bad.append(
+                    f"{name}: shard {item['stage']}/{item['shard']} not committed "
+                    "exactly once (follow-up audit N-1)"
+                )
     return _r(not bad, "; ".join(bad[:20]))
 
 
@@ -431,7 +452,13 @@ def c16(repo=cm.REPO):
     return _r(not bad, ", ".join(bad))
 
 
-def c17(plan, frec1, plan_sha, frec2):
+def c17(plan, frec1, plan_sha, frec2, shallow=None):
+    if cm.is_shallow() if shallow is None else shallow:
+        return _r(
+            False,
+            "shallow clone refused: the freeze-1 history and commit counts "
+            "cannot be trusted (follow-up audit N-2)",
+        )
     core = plan_check.core_sha256(plan)
     r = cm.git("show", "53810bb:experiments/phase8c/sim_plan_v2_4.json")
     f1 = json.loads(r.stdout) if r.returncode == 0 else None
@@ -539,7 +566,7 @@ def validate(
             committed,
         ),
         "C14": c14(),
-        "C15": c15(outdir, plan, plan_sha, cell_sha, tree, lock, record_dir),
+        "C15": c15(outdir, plan, plan_sha, cell_sha, tree, lock, record_dir, committed),
         "C16": c16(),
         "C17": c17(plan, frec1, plan_sha, frec2),
         "C18": _r(isinstance(grec.get("mc_cross_check"), dict) and grec["mc_cross_check"]["pass"]),

@@ -38,7 +38,7 @@ def test_m1_edited_selection_record_refused(tmp_path, monkeypatch):
     ctx = A.mini(tmp_path)
     stages.run_stage(ctx, "S")
     stages.selection_record(ctx, committed=YES)
-    assert V.c13(ctx, committed=YES)["result"] == "PASS"
+    assert V.c13(ctx, committed=YES, shallow=False)["result"] == "PASS"
 
     def swap(rec):
         for r in rec["per_length"].values():
@@ -48,7 +48,7 @@ def test_m1_edited_selection_record_refused(tmp_path, monkeypatch):
     fresh = A.mini(tmp_path)  # a new process: no cached verification
     with pytest.raises(SystemExit, match="decision fields differ"):
         stages.run_stage(fresh, "C", committed=YES)
-    c13 = V.c13(A.mini(tmp_path), committed=YES)
+    c13 = V.c13(A.mini(tmp_path), committed=YES, shallow=False)
     assert c13["result"] == "FAIL" and "decision fields differ" in c13["reason"]
 
 
@@ -70,7 +70,7 @@ def test_m1_edited_length_record_refused(tmp_path, monkeypatch):
         stages.run_stage(fresh, "V", committed=YES)
     with pytest.raises(SystemExit):
         stages.advance(A.mini(tmp_path), committed=YES)
-    assert V.c13(A.mini(tmp_path), committed=YES)["result"] == "FAIL"
+    assert V.c13(A.mini(tmp_path), committed=YES, shallow=False)["result"] == "FAIL"
     fin = json.loads(stages.final_record(A.mini(tmp_path), committed=YES).read_text())
     assert fin["status"] == "RECORD_NOT_ACCEPTED"
 
@@ -84,7 +84,7 @@ def test_m1_edited_verification_status_refused(tmp_path, monkeypatch):
     status = json.loads(vp.read_text())["status"]
     other = "CONFIRMED" if status != "CONFIRMED" else "SIZE_NOT_CONFIRMED"
     edit(vp, lambda r: r.__setitem__("status", other))
-    assert V.c13(A.mini(tmp_path), committed=YES)["result"] == "FAIL"
+    assert V.c13(A.mini(tmp_path), committed=YES, shallow=False)["result"] == "FAIL"
 
 
 def test_m1_code_commit_is_not_compared(tmp_path, monkeypatch):
@@ -93,7 +93,7 @@ def test_m1_code_commit_is_not_compared(tmp_path, monkeypatch):
     stages.run_stage(ctx, "S")
     stages.selection_record(ctx, committed=YES)
     edit(stages.record_path(ctx, "S"), lambda r: r.__setitem__("code_commit", "abcdef0"))
-    assert V.c13(A.mini(tmp_path), committed=YES)["result"] == "PASS"
+    assert V.c13(A.mini(tmp_path), committed=YES, shallow=False)["result"] == "PASS"
 
 
 def _git(cwd, *args):

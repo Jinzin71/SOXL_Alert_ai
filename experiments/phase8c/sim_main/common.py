@@ -81,12 +81,24 @@ def commit_count(path, cwd=REPO):
     return len([h for h in r.stdout.split() if h]) if r.returncode == 0 else 0
 
 
+def is_shallow(cwd=REPO):
+    """Follow-up audit N-2: a shallow clone hides earlier commits, so commit counts and
+    the freeze-1 history cannot be trusted there."""
+    r = git("rev-parse", "--is-shallow-repository", cwd=cwd)
+    return r.returncode != 0 or r.stdout.strip() != "false"
+
+
 def committed_check(path, once=False, cwd=REPO):
-    """Committed and unchanged; with once=True also committed exactly once (records are
-    written once and never rewritten, second audit M-1)."""
+    """Committed and unchanged; with once=True also committed exactly once (records and
+    the shard files they use are written once and never rewritten: second audit M-1,
+    follow-up audit N-1). Always False with once=True in a shallow clone (N-2). A rewrite
+    by `git commit --amend` or a forced push keeps the count at one and is left to the
+    external anchors (reported hashes, execution package)."""
     if not is_committed(path, cwd):
         return False
-    return commit_count(path, cwd) == 1 if once else True
+    if not once:
+        return True
+    return not is_shallow(cwd) and commit_count(path, cwd) == 1
 
 
 def code_tree(cwd=REPO):

@@ -78,20 +78,25 @@ def _run_s(outdir):
 
 def test_m1_sigkill_mid_stage_then_resume_equals_one_shot(tmp_path):
     ref = mini(tmp_path / "ref")
+    stages.run_stage(ref, "S")  # warms the shared tables
+    warm = mini(tmp_path / "warm")
     t0 = time.monotonic()
-    stages.run_stage(ref, "S")
+    stages.run_stage(warm, "S")
     full = time.monotonic() - t0
-    for k, frac in enumerate((0.25, 0.5, 0.75)):
+    landed = 0
+    for k, frac in enumerate((0.2, 0.4, 0.6)):
         out = tmp_path / f"kill{k}"
         proc = get_context("fork").Process(target=_run_s, args=(out,))
         proc.start()
         time.sleep(full * frac)
         os.kill(proc.pid, signal.SIGKILL)
         proc.join()
-        assert proc.exitcode == -signal.SIGKILL
+        assert proc.exitcode in (-signal.SIGKILL, 0)
+        landed += proc.exitcode == -signal.SIGKILL
         ctx = mini(out)
         assert stages.run_stage(ctx, "S") == "DONE"
         assert tree(ctx.outdir) == tree(ref.outdir)
+    assert landed >= 1  # at least one kill hit a running stage
 
 
 # ---- M2 -----------------------------------------------------------------------------
@@ -146,8 +151,8 @@ def test_m4_provenance_manifest_and_c15(tmp_path, monkeypatch):
     results = [p for p in (ctx.outdir / "S").glob("shard_*.json") if "meta" not in p.name]
     assert sel["code_tree"] == ctx.code_tree and len(sel["shards"]) == len(results)
     args = (ctx.outdir, ctx.plan, ctx.plan_sha, ctx.cell_list_sha)
-    assert V.c15(*args, ctx.code_tree, ctx.lock_sha)["result"] == "PASS"
-    assert V.c15(*args, {"sim_main": "other"}, ctx.lock_sha)["result"] == "FAIL"
+    assert V.c15(*args, ctx.code_tree, ctx.lock_sha, committed=YES)["result"] == "PASS"
+    assert V.c15(*args, {"sim_main": "other"}, ctx.lock_sha, committed=YES)["result"] == "FAIL"
     # an existing shard from other code is refused, not reused or recomputed
     other = mini(tmp_path)
     other.code_tree = {"sim_main": "other"}
@@ -160,7 +165,7 @@ def test_m4_provenance_manifest_and_c15(tmp_path, monkeypatch):
     for L in sel["per_length"].values():
         L["primary"], L["sensitivity"] = "DM_NW10", "MBB_L20"
     sp.write_bytes(cm.dumps(sel))
-    assert "methods or B" in V.c15(*args, ctx.code_tree, ctx.lock_sha)["reason"]
+    assert "methods or B" in V.c15(*args, ctx.code_tree, ctx.lock_sha, committed=YES)["reason"]
     with pytest.raises(SystemExit):
         stages.run_stage(ctx, "C", committed=YES)
 
@@ -171,7 +176,15 @@ def test_m4_record_manifest_detects_changed_shard(tmp_path):
     stages.selection_record(ctx, committed=YES)
     jp = sh.shard_paths(ctx, "S", 0)[0]
     jp.write_bytes(jp.read_bytes().replace(b'"reps":6', b'"reps":6 '))
-    r = V.c15(ctx.outdir, ctx.plan, ctx.plan_sha, ctx.cell_list_sha, ctx.code_tree, ctx.lock_sha)
+    r = V.c15(
+        ctx.outdir,
+        ctx.plan,
+        ctx.plan_sha,
+        ctx.cell_list_sha,
+        ctx.code_tree,
+        ctx.lock_sha,
+        committed=YES,
+    )
     assert r["result"] == "FAIL" and "changed" in r["reason"]
 
 
@@ -265,8 +278,8 @@ def test_m4_c13_requires_committed_records(tmp_path, monkeypatch):
     ctx = mini(tmp_path)
     stages.run_stage(ctx, "S")
     stages.selection_record(ctx, committed=YES)
-    assert V.c13(ctx, committed=YES)["result"] == "PASS"
-    assert V.c13(ctx, committed=NO)["result"] == "FAIL"
+    assert V.c13(ctx, committed=YES, shallow=False)["result"] == "PASS"
+    assert V.c13(ctx, committed=NO, shallow=False)["result"] == "FAIL"
 
 
 def test_m4_c14_v_reads_length_record_only(tmp_path, monkeypatch):

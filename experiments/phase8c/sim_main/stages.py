@@ -100,10 +100,26 @@ def _decisions(stage, rec):
     return {"status": rec.get("status")}
 
 
+def _strip(rec):
+    return {k: v for k, v in rec.items() if k != "code_commit"}
+
+
+def shard_files(ctx, manifest):
+    out = []
+    for item in manifest:
+        jp, ap, mp = sh.shard_paths(ctx, item["stage"], item["shard"])
+        out += [jp, mp] + ([ap] if ap.exists() else [])
+    return out
+
+
 def record_problems(ctx, stage, rec, committed=committed_check):
-    """Second audit M-1: a stage record is accepted only if it carries the current
-    hashes and its decision fields equal a fresh computation from the shards
-    (code_commit is excluded). Earlier records are checked the same way."""
+    """A stage record is accepted only if
+    - it carries the current hashes;
+    - every shard file its manifest names (result, meta, lo05) is committed exactly once
+      (follow-up audit N-1);
+    - the whole record, code_commit excluded, is byte-identical to a fresh computation
+      from those shards (second audit M-1, follow-up audit N-3).
+    Earlier records are checked the same way (methods_for -> committed_record)."""
     bad = []
     for key, want in (
         ("plan_sha256", ctx.plan_sha),
@@ -116,6 +132,13 @@ def record_problems(ctx, stage, rec, committed=committed_check):
             bad.append(f"{RECORD[stage]}: {key}")
     if bad:
         return bad
+    files = shard_files(ctx, rec.get("shards", []))
+    not_once = [str(f.relative_to(ctx.outdir)) for f in files if not committed(f, once=True)]
+    if not_once:
+        return [
+            f"{RECORD[stage]}: {len(not_once)} shard files not committed exactly once "
+            f"(e.g. {not_once[0]})"
+        ]
     key = (stage, dumps(rec))
     cache = ctx.__dict__.setdefault("_verified", {})
     if cache.get(stage) == key:
@@ -128,11 +151,52 @@ def record_problems(ctx, stage, rec, committed=committed_check):
         bad.append(
             f"{RECORD[stage]}: decision fields differ from the shards ({DECISION_FIELDS[stage]})"
         )
-    if fresh["shards"] != rec.get("shards"):
-        bad.append(f"{RECORD[stage]}: shard manifest differs")
+    elif dumps(_strip(fresh)) != dumps(_strip(rec)):
+        bad.append(
+            f"{RECORD[stage]}: record differs from a fresh computation (code_commit excluded)"
+        )
     if not bad:
         cache[stage] = key
     return bad
+
+
+def anchor_report(ctx):
+    """Read-only. For each stage record present: its SHA-256, the commits that touch it
+    and the number of its shard files committed exactly once. Compare with the hashes
+    the operator reported to the user; nothing is generated or rewritten."""
+    from .common import commit_count, git, is_shallow
+
+    out = {"shallow_clone": is_shallow(), "records": {}}
+    for st in ("S", "C", "V"):
+        rp = record_path(ctx, st)
+        if not rp.exists():
+            continue
+        rec = load_json(rp)
+        files = shard_files(ctx, rec.get("shards", []))
+        rel = str(rp.resolve().relative_to(cm_repo()))
+        commits = git("log", "--format=%H", "--", rel).stdout.split()
+        out["records"][RECORD[st]] = {
+            "sha256": sha256_file(rp),
+            "commits": commits,
+            "shard_files": len(files),
+            "shard_files_committed_once": sum(1 for f in files if commit_count(f) == 1),
+        }
+    return out
+
+
+def cm_repo():
+    from .common import REPO
+
+    return REPO.resolve()
+
+
+def commit_manifest(ctx, stage):
+    """Files a written stage record asks to commit, with SHA-256: the record and the shard
+    files it uses. Printed by `run record` and `run next` as the external anchor."""
+    rp = record_path(ctx, stage)
+    rec = load_json(rp)
+    files = [rp] + shard_files(ctx, rec.get("shards", []))
+    return [{"path": str(f), "sha256": sha256_file(f)} for f in files]
 
 
 def committed_record(ctx, stage, committed=committed_check):
@@ -415,16 +479,15 @@ def write_record(ctx, stage, committed=committed_check):
     if p.exists() and committed(p):
         raise SystemExit(f"REFUSED: {RECORD[stage]} is already committed; records are final")
     rec = COMPUTE[stage](ctx, committed)
-    missing = []
-    for item in rec["shards"]:
-        jp, ap, mp = sh.shard_paths(ctx, item["stage"], item["shard"])
-        for f in (jp, mp) + ((ap,) if ap.exists() else ()):
-            if not committed(f):
-                missing.append(str(f.relative_to(ctx.outdir)))
+    missing = [
+        str(f.relative_to(ctx.outdir))
+        for f in shard_files(ctx, rec["shards"])
+        if not committed(f, once=True)
+    ]
     if missing:
         raise SystemExit(
-            f"REFUSED: commit the {len(missing)} shard files first (e.g. {missing[0]}), then "
-            f"write {RECORD[stage]}"
+            f"REFUSED: commit the {len(missing)} shard files first, each exactly once "
+            f"(e.g. {missing[0]}), then write {RECORD[stage]}"
         )
     return write_json(p, rec)
 
