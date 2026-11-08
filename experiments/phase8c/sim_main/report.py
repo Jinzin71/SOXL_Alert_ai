@@ -7,7 +7,7 @@ STRUCTURALLY_UNREACHABLE counts. Report only: nothing here feeds a decision.
 import math
 import statistics
 
-from .common import ALPHAS, M_GRID, is_committed
+from .common import ALPHAS, M_GRID, committed_check
 from .stages import _stage_results, guard, methods_for, write_json
 
 
@@ -89,7 +89,7 @@ def unreachable_counts(all_cells, length):
     return out
 
 
-def stage_report(ctx, stage, committed=is_committed):
+def stage_report(ctx, stage, committed=committed_check):
     guard(ctx)
     mbl, L = methods_for(ctx, stage, committed)
     cells, res, _ = _stage_results(ctx, stage, mbl, L)

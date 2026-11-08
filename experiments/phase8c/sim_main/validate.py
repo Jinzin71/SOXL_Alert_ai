@@ -65,6 +65,35 @@ def execution_entry(plan_sha, approvals=None):
     return hits[-1] if hits else None
 
 
+REQUIRED_ENTRY_FIELDS = (
+    "approval_text_verbatim",
+    "approved_at_utc_date",
+    "authority",
+    "cell_list_sha256",
+    "code_tree",
+    "lock_sha256",
+    "freeze_2_record_sha256",
+)
+
+
+def c9(entry, cell_sha, freeze2_sha, approvals_committed):
+    """Second audit m-1, m-6: the user's entry must carry the verbatim approval text, the
+    date, authority 'user', the cell-list hash and the freeze-2 record hash, and
+    sim_approvals.json must be committed."""
+    if entry is None:
+        return {"result": PENDING, "reason": "no SIM-v2.4-execution entry"}
+    bad = [f for f in REQUIRED_ENTRY_FIELDS if not entry.get(f)]
+    if entry.get("authority") != "user":
+        bad.append("authority must be 'user'")
+    if entry.get("cell_list_sha256") != cell_sha:
+        bad.append("cell_list_sha256 differs")
+    if entry.get("freeze_2_record_sha256") != freeze2_sha:
+        bad.append("freeze_2_record_sha256 differs")
+    if not approvals_committed:
+        bad.append("sim_approvals.json is not committed")
+    return _r(not bad, "; ".join(bad))
+
+
 def c3_full(plan):
     bad = [
         k
@@ -289,28 +318,35 @@ def c12(grec, prec, collisions=None):
     return out
 
 
-RECORD_FILES = ("selection_record.json", "length_record.json", "verification_record.json")
+def record_names():
+    from .stages import RECORD
+
+    return [RECORD[st] for st in ("S", "C", "V")]
 
 
-def c13(outdir, plan_sha, cell_sha, committed=cm.is_committed):
-    """Records present in stage order, each committed and unchanged, carrying the
-    current plan and cell-list hashes."""
-    recs = [outdir / n for n in RECORD_FILES]
+def c13(ctx, committed=cm.committed_check):
+    """Records present in stage order; each committed exactly once and unchanged; each
+    carrying the current hashes; and each record's decision fields equal a fresh
+    computation from the shards (second audit M-1). Nothing is generated here."""
+    from . import stages
+
+    rdir = ctx.record_dir or ctx.outdir
+    recs = [rdir / n for n in record_names()]
     present = [p.exists() for p in recs]
     order_ok = present == sorted(present, reverse=True)
     bad = []
-    for p in recs:
-        if p.exists():
-            r = cm.load_json(p)
-            if r.get("plan_sha256") != plan_sha or r.get("cell_list_sha256") != cell_sha:
-                bad.append(f"{p.name}: hashes")
-            if not committed(p):
-                bad.append(f"{p.name}: not committed")
+    for st, p in zip(("S", "C", "V"), recs, strict=True):
+        if not p.exists():
+            continue
+        if not committed(p, once=True):
+            bad.append(f"{p.name}: not committed exactly once")
+            continue
+        bad += stages.record_problems(ctx, st, cm.load_json(p), committed)
     ok = order_ok and not bad
     return _r(ok, "" if ok else f"order={order_ok} {bad}")
 
 
-def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha):
+def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha, record_dir=None):
     """No change after outputs: every shard and record carries the current plan, cell
     list, code tree and lock (the approved ones when an entry exists); shard method
     lists and B match the committed selection / length records (audit m6); every
@@ -320,7 +356,9 @@ def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha):
         return _r(True)
     k6 = plan["confirmation_items"]["K6_bootstrap_reps"]["value"]
     k9 = plan["confirmation_items"]["K9_methods"]["value"]
-    sel_p, len_p = outdir / "selection_record.json", outdir / "length_record.json"
+    rdir = Path(record_dir) if record_dir else outdir
+    names = record_names()
+    sel_p, len_p = rdir / names[0], rdir / names[1]
     sel = cm.load_json(sel_p) if sel_p.exists() else None
     lrec = cm.load_json(len_p) if len_p.exists() else None
 
@@ -356,8 +394,8 @@ def c15(outdir, plan, plan_sha, cell_sha, code_tree, lock_sha):
             if m is None or r["methods"] != m or r["B"] != k6[b["stage"]]:
                 bad.append(f"{p.parent.name}/{p.name}: methods or B of {r['cell_id']}")
                 break
-    for name in RECORD_FILES:
-        p = outdir / name
+    for name in names:
+        p = rdir / name
         if not p.exists():
             continue
         r = cm.load_json(p)
@@ -411,6 +449,8 @@ def c17(plan, frec1, plan_sha, frec2):
         and set(ci) <= {"K11_compute_cap", "K12_cell_list_sha256", "K20_cost_safety"}
     )
     ok = ok and plan_sha == frec2["plan_final_sha256"]
+    f2 = freeze2_problems(plan, frec2, plan_sha, core)
+    ok = ok and not f2
     fh = freeze_hashes(plan)
     ok = ok and all(v["match"] for v in fh.values())
     return {
@@ -418,10 +458,51 @@ def c17(plan, frec1, plan_sha, frec2):
         "top_level_changed": top,
         "confirmation_items_changed": ci,
         "freeze_record_hashes": fh,
+        "freeze_2_record_problems": f2,
     }
 
 
-def validate(outdir=None, approvals=None, committed=cm.is_committed, seed_check=True):
+def freeze2_problems(plan, frec2, plan_sha, core):
+    """Second audit m-6: every field of the freeze-2 record must agree with plan_final
+    (K11, K12, K20, plan_core, the frozen file hashes); its own SHA-256 is bound by the
+    execution entry (C9)."""
+    ci = plan["confirmation_items"]
+    want = {
+        "plan_final_sha256": plan_sha,
+        "plan_core_sha256": core,
+        "values": {
+            "K11_cpu_h": ci["K11_compute_cap"]["value"],
+            "K12": ci["K12_cell_list_sha256"]["value"],
+            "K20": ci["K20_cost_safety"]["value"],
+        },
+        "hashes": plan.get("freeze_record"),
+    }
+    return [k for k, v in want.items() if frec2.get(k) != v]
+
+
+def light_context(plan, plan_sha, cells, truth, outdir, cell_sha, tree, lock, record_dir):
+    """A context for recomputing records from shards (no tables: nothing is generated)."""
+    from .shards import Context
+
+    return Context(
+        plan=plan,
+        plan_sha=plan_sha,
+        cells=cells,
+        truth=truth,
+        tables=None,
+        outdir=outdir,
+        cell_list_sha=cell_sha,
+        code_tree=tree,
+        lock_sha=lock,
+        guard=lambda: None,
+        record_dir=record_dir,
+        generator_record_sha=cm.sha256_file(cm.GEN_RECORD),
+    )
+
+
+def validate(
+    outdir=None, approvals=None, committed=cm.committed_check, seed_check=True, record_dir=None
+):
     plan_bytes = cm.PLAN.read_bytes()
     plan = json.loads(plan_bytes)
     plan_sha = cm.sha256_bytes(plan_bytes)
@@ -432,6 +513,7 @@ def validate(outdir=None, approvals=None, committed=cm.is_committed, seed_check=
     frec1, frec2 = cm.load_json(cm.FREEZE1), cm.load_json(cm.FREEZE2)
     entry = execution_entry(plan_sha, approvals)
     outdir = Path(outdir) if outdir else cm.RESULTS
+    record_dir = Path(record_dir) if record_dir else cm.PHASE
     f1 = plan_check.freeze1_checks(plan)
     cell_sha = cm.sha256_bytes(cells_bytes)
     c10_res = c10(entry)
@@ -448,20 +530,20 @@ def validate(outdir=None, approvals=None, committed=cm.is_committed, seed_check=
         "C6": c6(plan, grec, cells, truth),
         "C7": c7(plan, cells_bytes, cells, grec, truth),
         "C8": f1["C8"],
-        "C9": _r(True) if entry else {"result": PENDING, "reason": "no SIM-v2.4-execution entry"},
+        "C9": c9(entry, cell_sha, cm.sha256_file(cm.FREEZE2), committed(cm.APPROVALS)),
         "C10": c10_res,
         "C11": c11(plan, prec),
         "C12": c12(grec, prec, collisions),
-        "C13": c13(outdir, plan_sha, cell_sha, committed),
+        "C13": c13(
+            light_context(plan, plan_sha, cells, truth, outdir, cell_sha, tree, lock, record_dir),
+            committed,
+        ),
         "C14": c14(),
-        "C15": c15(outdir, plan, plan_sha, cell_sha, tree, lock),
+        "C15": c15(outdir, plan, plan_sha, cell_sha, tree, lock, record_dir),
         "C16": c16(),
         "C17": c17(plan, frec1, plan_sha, frec2),
         "C18": _r(isinstance(grec.get("mc_cross_check"), dict) and grec["mc_cross_check"]["pass"]),
     }
-    if entry is not None:
-        ok_e = entry.get("cell_list_sha256") == cm.sha256_bytes(cells_bytes)
-        checks["C9"] = _r(ok_e, "" if ok_e else "execution entry cell-list hash differs")
     results = [v["result"] for v in checks.values()]
     if "FAIL" in results:
         status = "NOT_READY"

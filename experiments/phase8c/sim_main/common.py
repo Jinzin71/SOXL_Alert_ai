@@ -75,6 +75,20 @@ def is_committed(path, cwd=REPO):
     return git("diff", "--quiet", "HEAD", "--", rel, cwd=cwd).returncode == 0
 
 
+def commit_count(path, cwd=REPO):
+    rel = str(Path(path).resolve().relative_to(Path(cwd).resolve()))
+    r = git("log", "--format=%H", "--", rel, cwd=cwd)
+    return len([h for h in r.stdout.split() if h]) if r.returncode == 0 else 0
+
+
+def committed_check(path, once=False, cwd=REPO):
+    """Committed and unchanged; with once=True also committed exactly once (records are
+    written once and never rewritten, second audit M-1)."""
+    if not is_committed(path, cwd):
+        return False
+    return commit_count(path, cwd) == 1 if once else True
+
+
 def code_tree(cwd=REPO):
     out = {}
     for d in CODE_DIRS:

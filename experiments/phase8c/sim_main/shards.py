@@ -40,6 +40,8 @@ class Context:
     code_tree: dict = field(default_factory=dict)
     lock_sha: str = ""
     guard: object = None  # None: stages validate the approval themselves (audit m5)
+    record_dir: object = None  # stage records; None = outdir (production: experiments/phase8c)
+    generator_record_sha: str = ""
 
     @property
     def methods(self):

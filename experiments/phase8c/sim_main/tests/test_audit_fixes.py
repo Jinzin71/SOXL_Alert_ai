@@ -47,20 +47,8 @@ def tree(root):
     }
 
 
-def force_selection(ctx, primary="DM_NW5", sens="MBB_L10"):
-    p = ctx.outdir / "selection_record.json"
-    sel = json.loads(p.read_text())
-    for L in sel["per_length"].values():
-        L["primary"], L["sensitivity"] = primary, sens
-    p.write_bytes(cm.dumps(sel))
-
-
-def force_length(ctx, length, methods):
-    p = ctx.outdir / "length_record.json"
-    r = json.loads(p.read_text())
-    r["selected_length"], r["methods_at_selected_length"] = length, methods
-    r["status"] = "LENGTH_SELECTED" if length else "NOT_DECIDABLE_AT_THIS_SCALE"
-    p.write_bytes(cm.dumps(r))
+NO = T.NO
+fixed_choice = T.fixed_choice
 
 
 # ---- M1 -----------------------------------------------------------------------------
@@ -109,14 +97,13 @@ def test_m1_sigkill_mid_stage_then_resume_equals_one_shot(tmp_path):
 # ---- M2 -----------------------------------------------------------------------------
 
 
-def test_m2_reproduce_without_selected_length(tmp_path):
+def test_m2_reproduce_without_selected_length(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch, length=None)
     ctx = mini(tmp_path)
     stages.run_stage(ctx, "S")
-    stages.selection_record(ctx)
-    force_selection(ctx)
+    stages.selection_record(ctx, committed=YES)
     stages.run_stage(ctx, "C", committed=YES)
     stages.length_record(ctx, committed=YES)
-    force_length(ctx, None, None)
     rec = json.loads(stages.reproduce(ctx, committed=YES).read_text())
     assert rec["stages"]["V"]["status"] == "NOT_APPLICABLE (NOT_DECIDABLE_AT_THIS_SCALE)"
     assert rec["stages"]["S"]["cells_recomputed"] > 0 and rec["stages"]["C"]["mismatches"] == []
@@ -148,13 +135,14 @@ def test_m3_freeze_hashes_detect_a_changed_table(tmp_path, monkeypatch):
 # ---- M4 and m6 ------------------------------------------------------------------------
 
 
-def test_m4_provenance_manifest_and_c15(tmp_path):
+def test_m4_provenance_manifest_and_c15(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch)
     ctx = mini(tmp_path)
     stages.run_stage(ctx, "S")
-    stages.selection_record(ctx)
+    stages.selection_record(ctx, committed=YES)
     body = json.loads(sh.shard_paths(ctx, "S", 0)[0].read_text())
     assert body["code_tree"] == ctx.code_tree and body["lock_sha256"] == ctx.lock_sha
-    sel = json.loads((ctx.outdir / "selection_record.json").read_text())
+    sel = json.loads(stages.record_path(ctx, "S").read_text())
     results = [p for p in (ctx.outdir / "S").glob("shard_*.json") if "meta" not in p.name]
     assert sel["code_tree"] == ctx.code_tree and len(sel["shards"]) == len(results)
     args = (ctx.outdir, ctx.plan, ctx.plan_sha, ctx.cell_list_sha)
@@ -165,10 +153,13 @@ def test_m4_provenance_manifest_and_c15(tmp_path):
     other.code_tree = {"sim_main": "other"}
     with pytest.raises(SystemExit):
         stages.run_stage(other, "S")
-    # m6: C shards whose methods differ from the committed selection record
-    force_selection(ctx)
+    # m6: C shards whose methods differ from the (edited) selection record
     stages.run_stage(ctx, "C", committed=YES)
-    force_selection(ctx, "DM_NW10", "MBB_L20")
+    sp = stages.record_path(ctx, "S")
+    sel = json.loads(sp.read_text())
+    for L in sel["per_length"].values():
+        L["primary"], L["sensitivity"] = "DM_NW10", "MBB_L20"
+    sp.write_bytes(cm.dumps(sel))
     assert "methods or B" in V.c15(*args, ctx.code_tree, ctx.lock_sha)["reason"]
     with pytest.raises(SystemExit):
         stages.run_stage(ctx, "C", committed=YES)
@@ -177,7 +168,7 @@ def test_m4_provenance_manifest_and_c15(tmp_path):
 def test_m4_record_manifest_detects_changed_shard(tmp_path):
     ctx = mini(tmp_path)
     stages.run_stage(ctx, "S")
-    stages.selection_record(ctx)
+    stages.selection_record(ctx, committed=YES)
     jp = sh.shard_paths(ctx, "S", 0)[0]
     jp.write_bytes(jp.read_bytes().replace(b'"reps":6', b'"reps":6 '))
     r = V.c15(ctx.outdir, ctx.plan, ctx.plan_sha, ctx.cell_list_sha, ctx.code_tree, ctx.lock_sha)
@@ -187,7 +178,8 @@ def test_m4_record_manifest_detects_changed_shard(tmp_path):
 # ---- M5 -----------------------------------------------------------------------------
 
 
-def test_m5_k11_only_when_a_stage_starts(tmp_path):
+def test_m5_k11_only_when_a_stage_starts(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch)
     ctx = mini(tmp_path)
     mbl, _ = stages.methods_for(ctx, "S")
     parts = sh.partition(sh.stage_cells(ctx, "S", mbl))
@@ -197,7 +189,7 @@ def test_m5_k11_only_when_a_stage_starts(tmp_path):
     meta["cpu_seconds"] = 1e9
     mp.write_bytes(cm.dumps(meta))
     assert stages.run_stage(ctx, "S") == "DONE"  # a started stage runs to its end
-    stages.selection_record(ctx)
+    stages.selection_record(ctx, committed=YES)
     assert stages.run_stage(ctx, "C", committed=YES) == "INCOMPLETE"  # next stage refused
     assert not (ctx.outdir / "C").exists() or not list((ctx.outdir / "C").glob("shard_*"))
 
@@ -221,32 +213,28 @@ def test_m2_seed_collision_check():
 # ---- m3 -----------------------------------------------------------------------------
 
 
-def test_m3_advance_starts_v_and_final_record(tmp_path):
+def test_m3_advance_starts_v_and_final_record(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch, length=64)
     ctx = mini(tmp_path)
-    assert stages.advance(ctx) == "COMMIT selection_record.json"
-    assert (
-        stages.advance(ctx, committed=lambda p: False) == "WAITING_FOR_COMMIT selection_record.json"
-    )
-    force_selection(ctx)
-    assert stages.advance(ctx, committed=YES) == "COMMIT length_record.json"
-    force_length(ctx, 64, ["DM_NW5", "MBB_L10"])
+    assert stages.advance(ctx, committed=YES) == "COMMIT v2_4_selection_record.json"
+    assert stages.advance(ctx, committed=NO) == "WAITING_FOR_COMMIT v2_4_selection_record.json"
+    assert stages.advance(ctx, committed=YES) == "COMMIT v2_4_length_record.json"
     fin = json.loads(stages.final_record(ctx, committed=YES).read_text())
     assert (
         fin["status"] == "INCOMPLETE_V" and fin["final_selection_priority"]["6"] == "INCOMPLETE_V"
     )
-    assert stages.advance(ctx, committed=YES) == "COMMIT verification_record.json"
+    assert stages.advance(ctx, committed=YES) == "COMMIT v2_4_verification_record.json"
     assert stages.advance(ctx, committed=YES) == "FINAL"
     fin = json.loads((ctx.outdir / "final_status_record.json").read_text())
     assert fin["status"] in ("CONFIRMED", "TARGET_NOT_CONFIRMED", "SIZE_NOT_CONFIRMED")
     assert set(fin["final_selection_priority"]) == {str(i) for i in range(1, 8)}
 
 
-def test_m3_not_decidable_final(tmp_path):
+def test_m3_not_decidable_final(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch, length=None)
     ctx = mini(tmp_path)
-    stages.advance(ctx)
-    force_selection(ctx)
     stages.advance(ctx, committed=YES)
-    force_length(ctx, None, None)
+    stages.advance(ctx, committed=YES)
     assert stages.advance(ctx, committed=YES) == "NOT_DECIDABLE_AT_THIS_SCALE"
     fin = json.loads((ctx.outdir / "final_status_record.json").read_text())
     assert fin["status"] == "NOT_DECIDABLE_AT_THIS_SCALE"
@@ -272,28 +260,33 @@ def test_m4_regeneration_l12_and_c13():
     assert V.c4_full(c4, bad, cells_bytes, grec)["result"] == "FAIL"
 
 
-def test_m4_c13_requires_committed_records(tmp_path):
-    (tmp_path / "selection_record.json").write_bytes(
-        cm.dumps({"plan_sha256": "p", "cell_list_sha256": "c"})
-    )
-    assert V.c13(tmp_path, "p", "c", committed=YES)["result"] == "PASS"
-    assert V.c13(tmp_path, "p", "c", committed=lambda p: False)["result"] == "FAIL"
-
-
-def test_m4_c14_v_reads_length_record_only(tmp_path):
+def test_m4_c13_requires_committed_records(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch)
     ctx = mini(tmp_path)
     stages.run_stage(ctx, "S")
-    stages.selection_record(ctx)
-    force_selection(ctx)
+    stages.selection_record(ctx, committed=YES)
+    assert V.c13(ctx, committed=YES)["result"] == "PASS"
+    assert V.c13(ctx, committed=NO)["result"] == "FAIL"
+
+
+def test_m4_c14_v_reads_length_record_only(tmp_path, monkeypatch):
+    fixed_choice(monkeypatch, length=80)
+    ctx = mini(tmp_path)
+    stages.run_stage(ctx, "S")
+    stages.selection_record(ctx, committed=YES)
     stages.run_stage(ctx, "C", committed=YES)
     stages.length_record(ctx, committed=YES)
+
+    def not_length(path, once=False):
+        return path.name != "v2_4_length_record.json"
+
     with pytest.raises(SystemExit):  # uncommitted length record: V refuses
-        stages.run_stage(ctx, "V", committed=lambda p: p.name != "length_record.json")
-    force_length(ctx, 80, ["MBB_L10"])  # differs from the selection record on purpose
+        stages.run_stage(ctx, "V", committed=not_length)
     assert stages.run_stage(ctx, "V", committed=YES) == "DONE"
     body = json.loads(sh.shard_paths(ctx, "V", 0)[0].read_text())
     assert {
-        r["methods"] == ["MBB_L10"] and r["cell_id"].endswith("|80") for r in body["cells"]
+        r["methods"] == ["DM_NW5", "MBB_L10"] and r["cell_id"].endswith("|80")
+        for r in body["cells"]
     } == {True}
 
 

@@ -45,11 +45,13 @@ def build_context(outdir=cm.RESULTS):
         cell_list_sha=cm.sha256_bytes(cells_bytes),
         code_tree=cm.code_tree(),
         lock_sha=cm.sha256_file(cm.LOCK),
+        record_dir=cm.PHASE,
+        generator_record_sha=cm.sha256_file(cm.GEN_RECORD),
     )
 
 
 def require_ready():
-    v = validate()
+    v = validate(record_dir=cm.PHASE)
     if v["status"] != "READY":
         failing = {k: c["result"] for k, c in v["checks"].items() if c["result"] != "PASS"}
         raise SystemExit(

@@ -31,7 +31,35 @@ PROCS = {
 }
 LENGTHS = (64, 80)
 PLAN_SHA = "0" * 64
-YES = lambda p: True  # noqa: E731  (record commit check replaced in the sandbox)
+
+
+def YES(path, once=False):
+    """Commit check replaced in the sandbox (no git): every file counts as committed once."""
+    return True
+
+
+def NO(path, once=False):
+    return False
+
+
+def fixed_choice(mp, primary="DM_NW5", sens="MBB_L10", length=64):
+    """Test-only injection: replace the selection and length rules by fixed answers so the
+    record pipeline is exercised; records are still written and re-checked by the same
+    (patched) computation, as in production. Not a measurement of any method."""
+    from experiments.phase8c.sim_main import criteria
+
+    status = "SELECTED" if sens else "NO_SENSITIVITY_METHOD"
+    mp.setattr(
+        criteria,
+        "select",
+        lambda adm, power, order, reps: {
+            "primary": primary,
+            "sensitivity": sens,
+            "status": status,
+            "ties": [primary],
+        },
+    )
+    mp.setattr(criteria, "choose_length", lambda per, u6: length)
 
 
 def NO_GUARD():
@@ -155,9 +183,10 @@ def test_unreachable_excluded_from_stage_cells(ctx):
 
 def test_full_pipeline_deterministic_resume_and_reproduce(ctx, tmp_path, monkeypatch):
     monkeypatch.setattr(sh, "CHUNK_CELLS", 3)
+    fixed_choice(monkeypatch)
     # one-shot run in ctx.outdir
     assert stages.run_stage(ctx, "S") == "DONE"
-    stages.selection_record(ctx)
+    stages.selection_record(ctx, committed=YES)
     # resumed run elsewhere: a few shards, stop, then finish
     ctx2 = _mini(tmp_path / "run2")
     ctx2.tables = ctx.tables
@@ -165,26 +194,18 @@ def test_full_pipeline_deterministic_resume_and_reproduce(ctx, tmp_path, monkeyp
     parts = sh.partition(sh.stage_cells(ctx2, "S", mbl))
     sh.run_shard(ctx2, "S", 1, parts[1], mbl)
     assert stages.run_stage(ctx2, "S") == "DONE"
-    stages.selection_record(ctx2)
+    stages.selection_record(ctx2, committed=YES)
     a, b = _tree_bytes(ctx.outdir), _tree_bytes(ctx2.outdir)
     a = {k: v for k, v in a.items() if not k.endswith("_record.json")}
     b = {k: v for k, v in b.items() if not k.endswith("_record.json")}
     assert a == b and len(a) > 0
-    # selection record exists and carries the hashes
-    sel = json.loads((ctx.outdir / "selection_record.json").read_text())
+    sel = json.loads(stages.record_path(ctx, "S").read_text())
     assert sel["plan_sha256"] == PLAN_SHA and set(sel["per_length"]) == {"64", "80"}
     # C refuses while the selection record is not committed
     with pytest.raises(SystemExit):
-        stages.run_stage(ctx, "C", committed=lambda p: False)
-    # force a selection so C and V mechanics are exercised (synthetic, not a result)
-    for L in sel["per_length"].values():
-        L["primary"], L["sensitivity"] = "DM_NW5", "MBB_L10"
-    (ctx.outdir / "selection_record.json").write_bytes(cm.dumps(sel))
+        stages.run_stage(ctx, "C", committed=NO)
     assert stages.run_stage(ctx, "C", committed=YES) == "DONE"
     stages.length_record(ctx, committed=YES)
-    lrec = json.loads((ctx.outdir / "length_record.json").read_text())
-    lrec["selected_length"], lrec["methods_at_selected_length"] = 64, ["DM_NW5", "MBB_L10"]
-    (ctx.outdir / "length_record.json").write_bytes(cm.dumps(lrec))
     assert stages.run_stage(ctx, "V", committed=YES) == "DONE"
     v = json.loads(stages.verification_record(ctx, committed=YES).read_text())
     assert v["status"] in ("CONFIRMED", "TARGET_NOT_CONFIRMED", "SIZE_NOT_CONFIRMED")
@@ -215,8 +236,15 @@ def test_refusal_generates_nothing(monkeypatch):
     monkeypatch.setattr(generation, "generate", boom)
     monkeypatch.setattr(sh, "generate", boom)
     for status in ("NOT_READY", "READY_FOR_USER_APPROVAL"):
-        monkeypatch.setattr(run, "validate", lambda s=status: {"status": s, "checks": {}})
-        for argv in (["stage", "S"], ["record", "S"], ["reproduce"], ["report", "C"]):
+        monkeypatch.setattr(run, "validate", lambda s=status, **k: {"status": s, "checks": {}})
+        for argv in (
+            ["stage", "S"],
+            ["record", "S"],
+            ["reproduce"],
+            ["report", "C"],
+            ["next"],
+            ["final"],
+        ):
             with pytest.raises(SystemExit):
                 run.main(argv)
 

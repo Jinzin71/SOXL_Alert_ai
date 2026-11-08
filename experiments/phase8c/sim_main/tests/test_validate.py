@@ -14,13 +14,7 @@ def test_execution_entry_lookup():
     assert V.execution_entry("abc", ap) is not None and V.execution_entry("xyz", ap) is None
 
 
-def test_record_order_and_shard_hashes(tmp_path):
-    yes = lambda p: True  # noqa: E731
-    assert V.c13(tmp_path, "p", "c", committed=yes)["result"] == "PASS"
-    (tmp_path / "length_record.json").write_bytes(
-        cm.dumps({"plan_sha256": "p", "cell_list_sha256": "c"})
-    )
-    assert V.c13(tmp_path, "p", "c", committed=yes)["result"] == "FAIL"  # order
+def test_shard_hashes_ignore_meta_files(tmp_path):
     (tmp_path / "S").mkdir()
     (tmp_path / "S" / "shard_00000.json").write_bytes(
         cm.dumps({"plan_sha256": "other", "cell_list_sha256": "c", "stage": "S", "cells": []})
