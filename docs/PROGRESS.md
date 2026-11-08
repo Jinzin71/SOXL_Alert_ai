@@ -356,3 +356,15 @@
   - 정오(γ 해석), 실제 CLI 출력, 커밋 순서
 - [ ] 대기: 실제 실행 환경에서 `run validate` 확인, 사용자의 SIM-v2.4-execution 항목 작성·커밋(위임 불가)
   - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정 변경 없음
+
+## Phase 8C 후속 감사 반영 r5 (위임, 본 실행 미승인)
+- [x] 후속 감사(별도 에이전트, 기준 `36bf7ae`, CONDITIONAL GO)의 N-1~N-3을 재현 → 수정 → 시험 (`5337f46`)
+  - N-1: 기록이 쓰는 샤드 파일도 커밋 1회 규칙
+  - N-2: 얕은 클론 거부
+  - N-3: 기록 전체 바이트 비교(code_commit 제외)
+- [x] 외부 기준점: `COMMIT_FILES` 출력, `run anchors`, 운영자 보고·사용자 보관·최종 대조 절차, 선택 사항으로 브랜치 보호
+- [x] sim_main 시험 70개 통과(격리 사본). 회귀: `36bf7ae`와 샤드·기록 29개 파일 바이트 동일
+- [x] 검증 READY_FOR_USER_APPROVAL, 잠금 일치 (`experiments/phase8c/v2_4_validation_record_r5.json`). 새 sim_main 트리 `b5ca1649…`
+- [x] 실행 패키지 r5: 승인 문구 완성본 갱신(3절), 6절을 코드·외부 기준점·남는 위험으로 구분, 얕은 클론 거부
+- [ ] 대기: 실제 실행 환경에서 `run validate` 확인, 사용자의 SIM-v2.4-execution 항목 작성·커밋(위임 불가)
+  - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정 변경 없음
