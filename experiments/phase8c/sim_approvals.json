@@ -122,6 +122,23 @@
     "counter, S2, evaluation store, sync-store",
     "full pytest"
    ]
+  },
+  {
+   "item": "SIM-v2.4-execution",
+   "decision": "approved",
+   "approved_at_utc_date": "2026-11-09",
+   "authority": "user",
+   "approval_text_verbatim": "SIM-v2.4-execution을 승인한다.\n\n대상은 다음과 같다.\n- plan_final e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc\n- 셀 목록 546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c\n- 2차 고정 기록 815f933c4a3fdd7ba75062584071d588274333008ac69835d8e9c8046adb9bc8\n- 코드 트리: sim_main b5ca164933325b1ab51074e362d9929179b60ca6, exact_truth a5bd777929792463246b010d57f0fe04662065d2, generator b5f6a21e9afea4000d5ba834bd85f1a4d5fd7a08\n- 잠금 abcb9bcfb4ff5311fd43e94003080e7d2d27c14460ece1372023d4b840a23739\n\n이 대상으로 S → C → V와 재현(Q17)을 실행한다. 상한은 K11 = 95 CPU시간이며, 넘으면 다음 단계를 시작하기 전에 INCOMPLETE로 멈춘다. 실행 위치는 Claude Code 클라우드 작업 환경(브랜치 ccr-05dd63a9-lbkkfr, 잠금 일치 확인된 환경)이다.\n\n운영자는 단계 기록을 커밋할 때마다 커밋 해시와 기록의 SHA-256을 나에게 보고하고, 나는 이를 저장소 밖에 보관한다. 최종 보고 전에 보관한 값과 저장소 이력을 대조한다(패키지 8절).\n\n2차 고정(plan_final e2d8f314…)과 본 코드 작성은 위임된 세션이 한 것이며, 이를 함께 추인한다.\n\n고정 계획에 적히지 않은 다음 구현 해석을 함께 승인한다.\n(1) 길이 선택의 Wilson 하한은 단측이며 z = Φ⁻¹(0.95)다. v2.3 U16.B_bound_method와 같다.\n(2) 크기 보정 임계 c_M,L에서 FAILED 반복은 +∞로 넣는다.\n(3) 크기 보정 순위용 L_0.05는 float32로 저장한다.\n(4) V에서 크기와 검정력이 함께 실패하면 SIZE_NOT_CONFIRMED다.\n(5) 민감도 방법을 고를 때도 동률 규칙(임계 안이면 K9 순서)을 적용한다.\n(6) C와 V의 크기 기준은 주 방법에만 적용해 판정·기록한다. 민감도 방법의 크기는 보고에만 남는다.\n(7) Q17의 무작위 셀 10%는 S와 C 각각에서, plan_final 해시로 정한 순위에 따라 고른다.\n\n이 승인은 실데이터 접근, counter·S2·평가 저장소·sync-store, 계획·셀 목록·참값 표·코드의 변경을 포함하지 않는다.",
+   "plan_final_sha256": "e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc",
+   "cell_list_sha256": "546e37650e3f41e4fc426b0abf97e51d39ce0cdc3a212cc202f1c150406cb13c",
+   "freeze_2_record_sha256": "815f933c4a3fdd7ba75062584071d588274333008ac69835d8e9c8046adb9bc8",
+   "code_tree": {
+    "experiments/phase8c/sim_main": "b5ca164933325b1ab51074e362d9929179b60ca6",
+    "experiments/phase8c/exact_truth": "a5bd777929792463246b010d57f0fe04662065d2",
+    "experiments/phase8c/generator": "b5f6a21e9afea4000d5ba834bd85f1a4d5fd7a08"
+   },
+   "lock_sha256": "abcb9bcfb4ff5311fd43e94003080e7d2d27c14460ece1372023d4b840a23739",
+   "execution_location": "Claude Code 클라우드 작업 환경(브랜치 ccr-05dd63a9-lbkkfr, 잠금 일치 확인된 환경)"
   }
  ]
 }
