@@ -38,6 +38,18 @@ ACF_LAGS = (1, 2, 3, 5, 10, 20)
 Z_TAIL = (1.6448536269514722, 1.959963984540054)
 
 
+def _jsonable(o):
+    if isinstance(o, np.integer):
+        return int(o)
+    if isinstance(o, (np.floating, np.bool_)):
+        return o.item()
+    raise TypeError(type(o).__name__)
+
+
+def _dump(path, obj):
+    path.write_text(json.dumps(obj, indent=1, sort_keys=True, default=_jsonable) + "\n", encoding="utf-8")
+
+
 def _load():
     plan_bytes = cm.PLAN.read_bytes()
     plan = json.loads(plan_bytes)
@@ -171,7 +183,7 @@ def cmd_replicates(workers):
     }
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / "replicate_diagnostic.json"
-    p.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    _dump(p, out)
     return p
 
 
@@ -274,7 +286,7 @@ def cmd_shards():
     }
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / "shard_size_tables.json"
-    p.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    _dump(p, out)
     return p
 
 
