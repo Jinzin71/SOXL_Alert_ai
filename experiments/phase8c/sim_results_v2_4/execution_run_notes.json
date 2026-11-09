@@ -1,0 +1,67 @@
+{
+ "file": "experiments/phase8c/sim_results_v2_4/execution_run_notes.json",
+ "purpose": "operator notes of the SIM-v2.4 main execution (not an input to any decision)",
+ "approval_item": "SIM-v2.4-execution (sim_approvals.json, commit f85eb67, approved_at_utc_date 2026-11-09, authority user)",
+ "environment": {
+  "location": "Claude Code cloud session, branch ccr-05dd63a9-lbkkfr",
+  "cores": 4,
+  "workers": 4,
+  "python": "3.13.18",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "shallow_clone": false,
+  "validate_status_before_run": "READY (C1-C18 PASS)"
+ },
+ "reproduction_environment": "같은 환경 재현(독립 환경 아님): run reproduce ran in the same container as the main execution; reproduction_record.json's generic 'environment' field is left as the code writes it",
+ "commands_in_order": [
+  "run validate",
+  "run next --max-minutes 60 --workers 4 (x4)",
+  "run report C",
+  "run reproduce",
+  "run final",
+  "run anchors"
+ ],
+ "run_next_first_output_lines": {
+  "run01": "NEXT COMMIT_SHARDS S (REFUSED: commit the 387 shard files first, each exactly once (e.g. S/shard_00008.json), then write v2_4_selection_record.json)",
+  "run02": "NEXT COMMIT v2_4_selection_record.json",
+  "run03": "NEXT COMMIT v2_4_length_record.json",
+  "run04": "NEXT NOT_DECIDABLE_AT_THIS_SCALE"
+ },
+ "report_V": "not run: no selected length (NOT_DECIDABLE_AT_THIS_SCALE)",
+ "record_commits_reported_to_user": {
+  "v2_4_selection_record.json": {
+   "commit": "09d19d7a652f7fc858bc99da7cf92108d2c46ca3",
+   "sha256": "e5a5697b005ce3cf7c07f9c151b157c942f609b2c048e0e75a4051d3483bb1db"
+  },
+  "v2_4_length_record.json": {
+   "commit": "bd5f59bef6635829233df32de3c331612b0c2651",
+   "sha256": "0705fa4e578aa8f683095c3d764603330e9fc1b23bf4de8048b9fe6571774670"
+  },
+  "v2_4_verification_record.json": "not written (V not applicable)"
+ },
+ "shard_commits": [
+  "3f2122c (S interim, 24 files)",
+  "a6fab42 (S complete, 387 files)"
+ ],
+ "anchors_output": {
+  "shallow_clone": false,
+  "records": {
+   "v2_4_selection_record.json": {
+    "sha256": "e5a5697b005ce3cf7c07f9c151b157c942f609b2c048e0e75a4051d3483bb1db",
+    "commits": [
+     "09d19d7a652f7fc858bc99da7cf92108d2c46ca3"
+    ],
+    "shard_files": 411,
+    "shard_files_committed_once": 411
+   },
+   "v2_4_length_record.json": {
+    "sha256": "0705fa4e578aa8f683095c3d764603330e9fc1b23bf4de8048b9fe6571774670",
+    "commits": [
+     "bd5f59bef6635829233df32de3c331612b0c2651"
+    ],
+    "shard_files": 0,
+    "shard_files_committed_once": 0
+   }
+  }
+ }
+}

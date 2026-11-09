@@ -368,3 +368,10 @@
 - [x] 실행 패키지 r5: 승인 문구 완성본 갱신(3절), 6절을 코드·외부 기준점·남는 위험으로 구분, 얕은 클론 거부
 - [ ] 대기: 실제 실행 환경에서 `run validate` 확인, 사용자의 SIM-v2.4-execution 항목 작성·커밋(위임 불가)
   - 실데이터 시험 12개 미확인, E 보류, F~L 미승인, `sync-store` 금지 유지. T7 판정 변경 없음
+
+## Phase 8C SIM-v2.4 본 실행 (사용자 승인 2026-11-09)
+- [x] 승인 항목 `SIM-v2.4-execution` 등록(문구 그대로, `f85eb67`), `run validate` READY
+- [x] S: 5개 길이 모두 NO_METHOD(크기 기준을 지키는 방법 없음). 선택 기록 `09d19d7`, SHA-256 `e5a5697b…`
+- [x] C: NOT_DECIDABLE_AT_THIS_SCALE(셀 계산 없음). 길이 기록 `bd5f59b`, SHA-256 `0705fa4e…`. V 해당 없음
+- [x] 재현 REPRODUCED(S 110셀, 같은 환경), 최종 상태 NOT_DECIDABLE_AT_THIS_SCALE, CPU 1.85시간
+- [ ] 대기: 사용자의 외부 기준점 대조, 다음 판단(더 긴 평가 또는 보류; 기준 변경은 사후 조정이라 새 판·새 승인 필요)
