@@ -32,6 +32,15 @@ periods:
       record: reports/phase8c_decision_record.md (commit 358c805)
       label_outcome_max: 2026-11-03
       scope: development only; never independent evaluation evidence; T7 result and verdict unchanged
+      revised:
+        # User decision 2026-11-09 (decision record section 22-3) replaces restriction 1 above.
+        decided: 2026-11-09
+        record: reports/phase8c_decision_record.md section 22
+        restriction_1: >-
+          2024-01-02..2026-11-03 may be used as a "quasi-independent test": never for selecting
+          the final candidate; only the one chosen candidate and the baselines are scored, once;
+          the result states that T7's evaluation already used this period. T7's verdict
+          (REG-4bb43ef43d6d4636) does not change.
   evaluation:
     # Approval C: first evaluation row = 6th NYSE session after the America/New_York date of the
     # registration commit; the 5 sessions before it are the embargo; rows from new_data_first_bar
@@ -39,6 +48,58 @@ periods:
     start_rule: registration_commit_plus_embargo
     embargo_sessions: 5
 sample_rule: null                 # D2: fixed at the final preregistration (approval G)
+development_plan:
+  # User decision 2026-11-09 (decision record section 22): walk-forward backtest instead of the
+  # registered independent evaluation (H..J). Personal reference only; not approval L, not a
+  # trading instruction. Fixed before any development data were read.
+  decided: 2026-11-09
+  record: reports/phase8c_decision_record.md section 22
+  success_criteria:
+    file: reports/phase8c_success_criteria_v2.md
+    status: FIXED
+    sha256: fb232e4efb6c7f492d7bc3586f9ed778988f9767a6620b9fdca2a15dc89b3623
+  target: [barrier_vol, 3, any]   # the T7 label
+  r_star: 0.15
+  inner_years: 3
+  roles:
+    training: expanding window; only rows before each outer year (purged), inner folds Y-3..Y-1
+    selection:
+      outer_years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]
+      label_outcome_max: 2023-12-29   # data are read only to this bar while attempts run
+      use: attempt comparison and the final candidate choice, nothing else
+    quasi_independent:
+      outer_years: [2024, 2025, 2026]
+      label_outcome_max: 2026-11-03
+      use: >-
+        scored ONCE, after the candidate-fix commit, for the final candidate (or none) and the
+        baselines naive, rule_vol, T7 reference; never during attempts; no change afterwards
+    never_read_after: 2026-11-03
+  baselines:
+    naive: base rate of the scored period (expected precision of random alerts)
+    rule_vol: alerts on rv_20_rank_252 with the same threshold rule (T7 protocol alert baseline)
+    t7_reference: T7 card spec (logreg C 1.4094322495427856, 10 features, no calibration) refitted per outer year
+    t7_frozen_card: 2024-2026 report only (card fit and card threshold, no refit)
+  budget:
+    max_attempts: 12
+    increase_needs: user approval
+    optuna: {trials_max: 40, startup_trials: 10}
+    families_max: 4
+    calibration_max: 3
+    early_stop: 3 consecutive attempts without precision > best + 1.645*sqrt(p(1-p)/N_alerts)
+  attempt_definition: >-
+    one pre-declared configuration (label, feature groups, model families, Optuna objective and
+    settings, calibration candidates, alert rate, seed) run through the whole selection-period
+    nested walk-forward; aborted and failed runs count; a re-run of the same configuration with
+    another seed is a new attempt
+  attempts_log: experiments/S2/attempts.jsonl   # append-only, hash-chained; entry before and after each attempt
+  selection_rule: >-
+    among attempts passing C1-C4 and G1 on the selection period, the highest selection-period
+    precision; a tie (equal hit and alert-day counts) goes to the simpler model (fewer mean
+    features per outer year, then logreg < random_forest < lightgbm < xgboost); none passing
+    means "no candidate"
+  quasi_independent_once: >-
+    after the committed candidate fix only; one scoring of the candidate and the baselines on
+    outer years 2024-2026; result committed; no retraining, reselection or criteria change after
 registered_files:                 # extended at the final preregistration (approval G)
   - pyproject.toml
   - requirements-lock.txt

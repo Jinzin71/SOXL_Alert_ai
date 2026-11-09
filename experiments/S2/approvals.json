@@ -6,6 +6,9 @@
   {"item": "B", "decision": "approved", "decided": "2026-11-05", "scope": "old OOS period for development only; never independent evaluation evidence; T7 result and verdict unchanged"},
   {"item": "C", "decision": "approved", "decided": "2026-11-05", "scope": "5-session embargo after the final preregistration commit; embargo excluded from development and evaluation; date rule stated in the final preregistration"},
   {"item": "D", "decision": "approved", "decided": "2026-11-05", "scope": "firewall D11 (a)(c)(d)(e) implementation and audit; excludes data collection, development start, evaluation, sample counter, approval phrase"},
-  {"item": "E", "decision": "deferred", "decided": "2026-11-05", "scope": "freezing the old OOS store waits for a separate review of the sync-store change and its recovery plan"}
+  {"item": "E", "decision": "deferred", "decided": "2026-11-05", "scope": "freezing the old OOS store waits for a separate review of the sync-store change and its recovery plan"},
+  {"item": "E", "decision": "approved", "decided": "2026-11-09", "record": "reports/phase8c_decision_record.md section 21", "scope": "sync-store --role oos refuses bars after 2026-11-03; no change to the OOS or development store contents, no evaluation store, no sync-store run"},
+  {"item": "B", "decision": "approved", "decided": "2026-11-09", "record": "reports/phase8c_decision_record.md section 22", "scope": "restriction 1 revised: 2024-01-02..2026-11-03 may be a quasi-independent test, never used for selection, scored once for the one candidate and the baselines, limitation stated; T7 verdict unchanged"},
+  {"item": "F", "decision": "approved", "decided": "2026-11-09", "record": "reports/phase8c_decision_record.md sections 21-22", "scope": "development start; walk-forward with label outcome bars <= 2026-11-03; selection outer years 2016-2023; quasi-independent 2024-2026 scored once after the candidate fix; budget 12 attempts; criteria fixed in reports/phase8c_success_criteria_v2.md"}
  ]
 }
