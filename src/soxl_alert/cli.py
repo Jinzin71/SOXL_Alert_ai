@@ -303,17 +303,21 @@ def main(argv: list[str] | None = None) -> int:
                 if args.now
                 else dt.datetime.now(dt.UTC)
             )
-            res = LB.run(
-                PROJECT_ROOT,
-                cfg,
-                now,
-                send=args.send,
-                retry=args.retry,
-                fetch=not args.no_fetch,
-                use_llm=not args.no_llm,
-                log_path=Path(args.log) if args.log else None,
-                out_dir=Path(args.brief_out) if args.brief_out else None,
-            )
+            try:
+                res = LB.run(
+                    PROJECT_ROOT,
+                    cfg,
+                    now,
+                    send=args.send,
+                    retry=args.retry,
+                    fetch=not args.no_fetch,
+                    use_llm=not args.no_llm,
+                    log_path=Path(args.log) if args.log else None,
+                    out_dir=Path(args.brief_out) if args.brief_out else None,
+                )
+            except Exception as e:
+                LB.print_failure_hint(e)  # Actions ::error:: line (decision record 27)
+                raise
             if res["status"] == "BRIEFED":
                 print(res["message"])
                 print()

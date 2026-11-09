@@ -22,11 +22,18 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.agents.roles import ROLES
 from soxl_alert.live import gemini, secrets
 
-PROMPT_VERSION = "live-v2"  # v2: next_day carries the recent 3-year frequencies (record 26)
+PROMPT_VERSION = "live-v3"  # v3: barrier width in quant; v2: recent 3-year frequencies (26-27)
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # four opinions, one rebuttal, one summary
-MAX_CALLS = ROUNDS * ROUND_ASKS  # 12 (each call has gemini.RETRIES = 1 transport retry)
-MAX_OUTPUT_TOKENS = 600
+MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
+# A reply cut by the output limit (finishReason MAX_TOKENS) is asked once more with twice the
+# limit, counted apart from the rule re-asks (decision record 27).
+TRUNCATION_RETRIES = 1
+MAX_CALLS = MAX_RULE_CALLS * (1 + TRUNCATION_RETRIES)  # 24 (each with 1 transport retry: 48 HTTP)
+# The limit includes thinking tokens; the first live run spent ~575 of 600 on thinking
+# (decision record 27). Thinking is set to the model's lowest level in ``gemini``.
+MAX_OUTPUT_TOKENS = 2048
+TRUNCATED = "MAX_TOKENS"
 MAX_INPUT_CHARS = 8000
 STAGES = ("ABSTAIN", "NORMAL", "WATCH", "WARNING", "HIGH ALERT")
 # 80 added 2026-11-09 (decision record 24-4): the stochastic overbought line (20, the oversold
@@ -52,6 +59,9 @@ DIRECTION_CLAIMS = (
     "상승 가능성이 높",
     "하락 가능성이 높",
 )
+# A number in a reply: digits not glued to a Latin letter or underscore before them, so names such
+# as "T7", "MA20" or "rv_20" are not read as numbers (decision record 27, addendum).
+NUMBER = re.compile(r"(?<![A-Za-z_])-?\d+(?:\.\d+)?")
 TITLES = {r.id: r.title for r in ROLES}
 MANDATES = {
     "technical": "E밴드(SMA20 ± 15%), RSI(14, Cutler), Signal(EMA9), Stochastic %K/%D(EMA5/EMA5), "
@@ -115,7 +125,7 @@ def check_reply(data: dict, facts: dict, allowed: set[float]) -> list[str]:
     for claim in DIRECTION_CLAIMS:
         if claim in text:
             errs.append(f"direction claim {claim.strip()!r} (frequencies are not a forecast)")
-    for m in re.findall(r"-?\d+(?:\.\d+)?", text):
+    for m in NUMBER.findall(text):
         v = abs(float(m))
         if v not in allowed and round(v, 2) not in allowed:
             errs.append(f"number {m} is not in the input")
@@ -140,32 +150,43 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
 
     def call(round_no: int, role: str, context: str, attempt: int) -> tuple[dict | None, list]:
         nonlocal calls
-        if calls >= MAX_CALLS:
-            raise Violation("call limit reached")
-        calls += 1
         p = prompt(role, facts_json, context)
-        t0 = time.time()
-        raw, usage = generate(p, MAX_OUTPUT_TOKENS, env)
-        rec = {
-            "round": round_no,
-            "role": role,
-            "attempt": attempt,
-            "prompt_version": PROMPT_VERSION,
-            "prompt_sha256": sha256_text(p),
-            "reply": raw,
-            "usage": usage,
-            "seconds": round(time.time() - t0, 2),
-        }
-        try:
-            data = Debate.extract_json(raw)
-        except (ValueError, json.JSONDecodeError) as e:
-            rec["errors"] = [f"unparseable reply: {e}"]
+        tokens = MAX_OUTPUT_TOKENS
+        for retry in range(1 + TRUNCATION_RETRIES):
+            if calls >= MAX_CALLS:
+                raise Violation("call limit reached")
+            calls += 1
+            t0 = time.time()
+            raw, usage = generate(p, tokens, env)
+            rec = {
+                "round": round_no,
+                "role": role,
+                "attempt": attempt,
+                "truncation_retry": retry,
+                "max_output_tokens": tokens,
+                "prompt_version": PROMPT_VERSION,
+                "prompt_sha256": sha256_text(p),
+                "reply": raw,
+                "usage": usage,
+                "seconds": round(time.time() - t0, 2),
+            }
+            if (usage or {}).get("finish_reason") == TRUNCATED:
+                rec["truncated"] = True
+                rec["errors"] = [f"truncated: finish_reason {TRUNCATED} at {tokens} tokens"]
+                rounds.append(rec)
+                tokens *= 2
+                continue
+            try:
+                data = Debate.extract_json(raw)
+            except (ValueError, json.JSONDecodeError) as e:
+                rec["errors"] = [f"unparseable reply: {e}"]
+                rounds.append(rec)
+                return None, rec["errors"]
+            rec["parsed"] = data
+            rec["errors"] = check_reply(data, facts, allowed)
             rounds.append(rec)
-            return None, rec["errors"]
-        rec["parsed"] = data
-        rec["errors"] = check_reply(data, facts, allowed)
-        rounds.append(rec)
-        return (None if rec["errors"] else data), rec["errors"]
+            return (None if rec["errors"] else data), rec["errors"]
+        return None, rounds[-1]["errors"]
 
     def ask(round_no: int, role: str, context: str = "") -> dict:
         data, errs = call(round_no, role, context, 1)
@@ -191,10 +212,11 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
         reason = str(secrets.safe(e, env))[:300]
         return {
             "valid": False,
-            "code": "rejected",
+            "code": "truncated" if rounds and rounds[-1].get("truncated") else "rejected",
             "rounds": rounds,
             "summary": None,
             "reason": reason,
+            "truncated_calls": sum(1 for r in rounds if r.get("truncated")),
         }
     except Exception as e:  # noqa: BLE001 (any failure -> numbers only; message masked)
         reason = str(secrets.safe(e, env))[:300]
@@ -204,6 +226,7 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
             "rounds": rounds,
             "summary": None,
             "reason": reason,
+            "truncated_calls": sum(1 for r in rounds if r.get("truncated")),
         }
     return {
         "valid": True,
@@ -213,4 +236,5 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
         "summary": summary,
         "reason": None,
         "calls": calls,
+        "truncated_calls": sum(1 for r in rounds if r.get("truncated")),
     }

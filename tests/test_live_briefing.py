@@ -366,6 +366,10 @@ def facts_of(root, cfg):
             frames["soxl"], ranks, scenarios(root, cfg), dt.date(2026, 11, 6), table["edges"], 130
         )
     facts["next_day"] = LB.next_day_facts(nd)
+    with guard.live_session():
+        b = quant.barrier(frames["soxl"], scenarios(root, cfg), dt.date(2026, 11, 6))
+    facts["quant"]["barrier_up_pct"] = b["up_pct"]
+    facts["quant"]["barrier_down_pct"] = b["down_pct"]
     return facts
 
 
@@ -413,7 +417,7 @@ def test_a_violating_round_is_asked_once_more_and_may_recover(root, cfg):
         return reply(stage, "입력만 보고 해설한다.")
 
     r = DB.run(facts, env=ENV, generate=gen)
-    assert r["valid"] and r["calls"] == 7 and DB.MAX_CALLS == 12
+    assert r["valid"] and r["calls"] == 7 and DB.MAX_RULE_CALLS == 12
     assert "직전 답이 규칙을 어겼다" in seen[2] and "87.3" in seen[2]
 
 
@@ -674,7 +678,10 @@ def test_guard_admits_only_the_listed_descriptive_statistic(root, cfg):
 
     frames, ranks = live_inputs(root, cfg)
     soxl = frames["soxl"]
-    assert guard.is_live(soxl) and guard.DESCRIPTIVE == {"recent_next_day_frequency"}
+    assert guard.is_live(soxl) and guard.DESCRIPTIVE == {
+        "recent_next_day_frequency",
+        "t7_barrier_width",
+    }
     X = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0]})
     y = np.array([0, 1, 0, 1])
     with guard.live_session():
@@ -762,3 +769,250 @@ def test_llm_may_quote_recent_numbers_but_not_invent_or_forecast(root, cfg):
     bad_dir = reply(stage, "최근 빈도로 보면 내일은 하락할 것 같다.")
     r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad_dir)
     assert not r["valid"] and "direction claim" in r["reason"]
+
+
+# ----------------------------------------------------------------------------- record 27
+FIRST_RUN = json.loads((ROOT / "tests/fixtures/live/gemini_first_run_2026-11-09.json").read_text())
+
+
+def api_doc(text_parts, finish="STOP", thoughts=None, prompt=900, out=150):
+    """A generateContent response document (field names from the Gemini API reference)."""
+    usage = {"promptTokenCount": prompt, "candidatesTokenCount": out}
+    if thoughts is not None:
+        usage["thoughtsTokenCount"] = thoughts
+    usage["totalTokenCount"] = prompt + out + (thoughts or 0)
+    return {
+        "candidates": [{"content": {"role": "model", "parts": text_parts}, "finishReason": finish}],
+        "usageMetadata": usage,
+    }
+
+
+def first_run_doc(i):
+    r = FIRST_RUN["replies"][i]
+    u = r["usage"]
+    doc = api_doc([{"text": r["reply"]}], r["usage"]["finish_reason"], None, u["prompt_tokens"])
+    doc["usageMetadata"] = {
+        "promptTokenCount": u["prompt_tokens"],
+        "candidatesTokenCount": u["output_tokens"],
+        "totalTokenCount": u["total_tokens"],
+    }
+    return doc
+
+
+def scripted_gemini(docs, bodies):
+    """gemini.generate over a fake transport answering ``docs`` in turn (last one repeats)."""
+    import functools
+
+    queue = list(docs)
+
+    def post(url, body, headers, timeout):
+        bodies.append(json.loads(body))
+        doc = queue.pop(0) if len(queue) > 1 else queue[0]
+        return json.dumps(doc(json.loads(body)) if callable(doc) else doc).encode()
+
+    return functools.partial(gemini.generate, post=post)
+
+
+def good_doc(body):
+    import re as _re
+
+    stage = _re.search(r'"stage": "([A-Z ]+)"', body["contents"][0]["parts"][0]["text"]).group(1)
+    reply = json.dumps({"stage": stage, "opinion": "입력 숫자만 본다."}, ensure_ascii=False)
+    return api_doc([{"text": reply}])
+
+
+def test_request_sets_minimal_thinking_json_mime_and_2048_tokens():
+    b = gemini.request_body("p", 2048, "gemini-3.6-flash")["generationConfig"]
+    assert b["maxOutputTokens"] == 2048 and b["responseMimeType"] == "application/json"
+    assert b["thinkingConfig"] == {"thinkingLevel": "MINIMAL"}
+    assert gemini.DEFAULT_MODEL == "gemini-3.6-flash" and DB.MAX_OUTPUT_TOKENS == 2048
+    for model, level in (
+        ("gemini-3.5-flash-lite", "MINIMAL"),
+        ("gemini-3-flash-preview", "MINIMAL"),
+        ("gemini-3.8-flash", "LOW"),
+        ("gemini-3.1-pro-preview", "LOW"),
+    ):
+        assert gemini.request_body("p", 10, model)["generationConfig"]["thinkingConfig"] == {
+            "thinkingLevel": level
+        }
+    for model in ("gemini-2.5-flash", "gemini-2.5-pro", "some-new-model"):  # unknown: nothing sent
+        assert "thinkingConfig" not in gemini.request_body("p", 10, model)["generationConfig"]
+    assert DB.MAX_CALLS == 24 and DB.MAX_RULE_CALLS == 12
+
+
+def test_first_run_replies_are_truncations_retried_with_a_doubled_limit(root, cfg):
+    facts = facts_of(root, cfg)
+    bodies = []
+    docs = [first_run_doc(i) for i in range(4)]  # the four real replies, then the last repeats
+    r = DB.run(facts, env=ENV, generate=scripted_gemini(docs, bodies))
+    assert not r["valid"] and r["code"] == "truncated" and r["truncated_calls"] == 4
+    tech = [x for x in r["rounds"] if x["role"] == "technical"]
+    assert [(x["attempt"], x["truncation_retry"], x["max_output_tokens"]) for x in tech] == [
+        (1, 0, 2048),
+        (1, 1, 4096),
+        (2, 0, 2048),
+        (2, 1, 4096),
+    ]
+    assert [x["reply"] for x in tech] == [f["reply"] for f in FIRST_RUN["replies"]]
+    assert all(x["truncated"] and "MAX_TOKENS" in x["errors"][0] for x in tech)
+    assert [b["generationConfig"]["maxOutputTokens"] for b in bodies] == [2048, 4096, 2048, 4096]
+    assert all(
+        b["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "MINIMAL" for b in bodies
+    )
+    assert tech[0]["usage"]["finish_reason"] == "MAX_TOKENS"
+    assert tech[0]["usage"]["total_tokens"] == 1459
+
+
+def test_a_truncated_reply_recovers_on_the_doubled_limit(root, cfg):
+    facts = facts_of(root, cfg)
+    bodies = []
+    r = DB.run(facts, env=ENV, generate=scripted_gemini([first_run_doc(0), good_doc], bodies))
+    assert r["valid"] and r["truncated_calls"] == 1 and r["calls"] == 7
+    assert r["rounds"][0]["truncated"] and r["rounds"][1]["max_output_tokens"] == 4096
+
+
+def test_thought_parts_are_dropped_and_thinking_tokens_recorded(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    reply = json.dumps({"stage": stage, "opinion": "입력 숫자만 본다."}, ensure_ascii=False)
+    doc = api_doc(
+        [
+            {"text": '`: 5, `vol_rank`: 0.9722 ... {"stage": "HIGH ALERT"}', "thought": True},
+            {"text": reply},
+        ],
+        thoughts=312,
+    )
+    text, usage = gemini.generate("p", 2048, ENV, post=lambda *a: json.dumps(doc).encode())
+    assert text == reply and usage["thinking_tokens"] == 312
+    assert usage["thought_parts_dropped"] == 1 and usage["finish_reason"] == "STOP"
+    r = DB.run(facts, env=ENV, generate=scripted_gemini([doc], []))
+    assert r["valid"] and r["rounds"][0]["usage"]["thinking_tokens"] == 312
+
+
+def test_a_reply_in_a_json_code_block_is_accepted(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    block = "```json\n" + json.dumps({"stage": stage, "opinion": "입력만 본다."}) + "\n```"
+    r = DB.run(facts, env=ENV, generate=scripted_gemini([api_doc([{"text": block}])], []))
+    assert r["valid"] and r["calls"] == 6
+
+
+# telegram
+def http_error(code, description):
+    import io
+    import urllib.error
+
+    body = json.dumps({"ok": False, "error_code": code, "description": description}).encode()
+    return urllib.error.HTTPError(
+        "https://api.telegram.org/bot" + ENV["TELEGRAM_BOT_TOKEN"] + "/sendMessage",
+        code,
+        "Forbidden" if code == 403 else "Bad Request",
+        {},
+        io.BytesIO(body),
+    )
+
+
+def failing_post(code, description):
+    def post(url, body, headers, timeout):
+        raise http_error(code, description)
+
+    return post
+
+
+@pytest.mark.parametrize(
+    ("code", "description", "words"),
+    [
+        (403, "Forbidden: bot can't initiate conversation with a user", "Start"),
+        (403, "Forbidden: bots can't send messages to bots", "봇 자신의 id"),
+        (403, "Forbidden: bot was blocked by the user", "차단"),
+        (400, "Bad Request: chat not found", "chat id"),
+    ],
+)
+def test_telegram_http_errors_carry_the_description_and_a_korean_hint(code, description, words):
+    with pytest.raises(telegram.TelegramError) as ei:
+        telegram.send("x", env=ENV, post=failing_post(code, description))
+    msg = str(ei.value)
+    assert msg == f"Telegram HTTP {code}: {description}"
+    h = telegram.hint_from_text(msg)
+    assert h and words in h
+    import io
+
+    out = io.StringIO()
+    assert LB.print_failure_hint(secrets.safe(ei.value, ENV), out) == h
+    assert out.getvalue().startswith("::error title=텔레그램 전송 실패::")
+    for v in ENV.values():
+        assert v not in out.getvalue()
+
+
+def test_telegram_description_is_masked_and_unknown_errors_get_no_hint():
+    bad = f"Unauthorized: token {ENV['TELEGRAM_BOT_TOKEN']} chat {ENV['TELEGRAM_CHAT_ID']}"
+    with pytest.raises(telegram.TelegramError) as ei:
+        telegram.send("x", env=ENV, post=failing_post(401, bad))
+    assert ENV["TELEGRAM_BOT_TOKEN"] not in str(ei.value)
+    assert ENV["TELEGRAM_CHAT_ID"] not in str(ei.value)
+    assert telegram.hint_from_text(str(ei.value)) is None
+
+
+def test_a_failed_send_leaves_no_brief_line_so_a_rerun_sends(root, cfg):
+    desc = "Forbidden: bot can't initiate conversation with a user"
+    with pytest.raises(Exception) as ei:
+        run(root, cfg, send=True, post=failing_post(403, desc))
+    assert desc in str(ei.value) and LB.failure_hint(ei.value)
+    assert kinds(root) == ["error"]
+    assert desc in livelog.entries(root / livelog.REL)[0]["error"]
+    sent = []
+    res = run(root, cfg, send=True, post=ok_post(sent))
+    assert res["sent"] and len(sent) == 1
+    assert kinds(root).count("brief") == 1
+
+
+# barrier width
+def test_alert_line_shows_todays_t7_barrier_by_the_label_code(root, cfg):
+    res = run(root, cfg, send=True, post=ok_post([]))
+    out = json.loads(Path(res["json"]).read_text())
+    b = out["t7_barrier"]
+    frames, _ = D.load(root)
+    c = frames["soxl"]["close"]
+    sigma = np.log(c).diff().iloc[-20:].std(ddof=1)  # independent: 2 x sigma_20 x sqrt(3)
+    assert b["up_pct"] == round(100 * 2 * sigma * np.sqrt(3), 1) == -b["down_pct"]
+    assert b["label"] == "barrier_vol, 3, any" and b["role"] == "descriptive"
+    stage = LB.STAGE_KO[out["final_stage"]]
+    assert f"3일 내 큰 변동 경보: {stage} (기준 ±{round(b['up_pct'])}%)" in res["message"]
+    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
+    assert (brief["barrier_up_pct"], brief["barrier_down_pct"]) == (b["up_pct"], b["down_pct"])
+    assert out["facts"]["quant"]["barrier_up_pct"] == b["up_pct"]
+
+
+def test_barrier_never_moves_the_stage_and_asymmetric_barriers_read_plus_minus(
+    root, cfg, monkeypatch
+):
+    from soxl_alert.live import quant
+
+    res = run(root, cfg)
+    out = json.loads(Path(res["json"]).read_text())
+    monkeypatch.setattr(quant, "barrier", lambda *a, **k: {"up_pct": 31.2, "down_pct": -24.4})
+    res2 = run(root, cfg)
+    out2 = json.loads(Path(res2["json"]).read_text())
+    assert out2["final_stage"] == out["final_stage"]
+    assert out2["horizons"]["3d"]["raw_score"] == out["horizons"]["3d"]["raw_score"]
+    assert "(기준 +31% / −24%)" in res2["message"]
+
+
+def test_llm_may_quote_the_barrier_but_not_change_it(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    up = facts["quant"]["barrier_up_pct"]
+    ok = reply(stage, f"오늘 3일 기준 폭은 ±{round(up)}%다.")
+    assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: ok)["valid"]
+    bad = reply(stage, f"오늘 3일 기준 폭은 ±{round(up) + 13}%다.")
+    assert not DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad)["valid"]
+
+
+def test_names_with_digits_are_not_numbers_but_bare_numbers_still_are(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    ok = reply(stage, "T7 단계는 입력 그대로이고 MA20과 rv_20을 함께 본다.")
+    assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: ok)["valid"]
+    bad = reply(stage, "T7 기준으로 7% 움직일 수 있다.")
+    r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad)
+    assert not r["valid"] and "number 7" in r["reason"]

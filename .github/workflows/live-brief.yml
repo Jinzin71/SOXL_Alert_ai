@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   brief:
-    runs-on: ubuntu-latest
+    # pinned: ubuntu-latest moves to 26.04 between 2026-10-19 and 2026-11-19 (record 27)
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -43,12 +44,12 @@ jobs:
             echo "::notice::secrets not registered yet; nothing is fetched, sent or logged"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1  # node24 (action.yml runs.using), released 2026-07-20
         if: steps.pre.outputs.ready == 'true'
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0  # node24 (action.yml runs.using), 2026-10-22
         if: steps.pre.outputs.ready == 'true'
         with:
           python-version: "3.13"

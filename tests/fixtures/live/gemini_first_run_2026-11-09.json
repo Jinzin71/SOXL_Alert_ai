@@ -1,0 +1,73 @@
+{
+ "source": "branch live-log, live/briefs/2026-11-06.json, run 42593463475 (first live run, 2026-11-09); replies and usage copied verbatim (decision record 27). The API's raw response documents were not stored; only the extracted text and usage.",
+ "replies": [
+  {
+   "commit": "81aae42",
+   "time": "09:27 UTC",
+   "role": "technical",
+   "attempt": 1,
+   "reply": "`: 5, `vol_rank`: 0.9722\n\n4.  ",
+   "usage": {
+    "prompt_tokens": 863,
+    "output_tokens": 20,
+    "total_tokens": 1459,
+    "finish_reason": "MAX_TOKENS"
+   },
+   "errors": [
+    "unparseable reply: no JSON object in reply"
+   ]
+  },
+  {
+   "commit": "81aae42",
+   "time": "09:27 UTC",
+   "role": "technical",
+   "attempt": 2,
+   "reply": ": RSI는 30.44, Signal은 29.98이며",
+   "usage": {
+    "prompt_tokens": 903,
+    "output_tokens": 19,
+    "total_tokens": 1499,
+    "finish_reason": "MAX_TOKENS"
+   },
+   "errors": [
+    "unparseable reply: no JSON object in reply"
+   ]
+  },
+  {
+   "commit": "29370c9",
+   "time": "09:59 UTC",
+   "role": "technical",
+   "attempt": 1,
+   "reply": ", MA5는 58.96, MA20은 90.29이며 E",
+   "usage": {
+    "prompt_tokens": 863,
+    "output_tokens": 23,
+    "total_tokens": 1459,
+    "finish_reason": "MAX_TOKENS"
+   },
+   "errors": [
+    "unparseable reply: no JSON object in reply"
+   ]
+  },
+  {
+   "commit": "29370c9",
+   "time": "09:59 UTC",
+   "role": "technical",
+   "attempt": 2,
+   "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"종가는 45.97로 MA5(58",
+   "usage": {
+    "prompt_tokens": 903,
+    "output_tokens": 24,
+    "total_tokens": 1499,
+    "finish_reason": "MAX_TOKENS"
+   },
+   "errors": [
+    "unparseable reply: no JSON object in reply"
+   ]
+  }
+ ],
+ "reasons": [
+  "Violation: unparseable reply: no JSON object in reply",
+  "Violation: unparseable reply: no JSON object in reply"
+ ]
+}

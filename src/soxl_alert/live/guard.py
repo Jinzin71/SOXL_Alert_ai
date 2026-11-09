@@ -21,7 +21,7 @@ LIVE_DIR = Path("data/live")
 _SESSION: ContextVar[bool] = ContextVar("live_session", default=False)
 ATTR = "data_role"
 # Allow-list of descriptive statistics computed on live data (decision record 26).
-DESCRIPTIVE = frozenset({"recent_next_day_frequency"})
+DESCRIPTIVE = frozenset({"recent_next_day_frequency", "t7_barrier_width"})  # 26, 27
 
 
 class LiveDataMisuse(PermissionError):

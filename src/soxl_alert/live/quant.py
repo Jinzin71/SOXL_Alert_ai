@@ -130,3 +130,35 @@ def vol_rank(cfg: dict, frames: dict, as_of, ranks: pd.Series | None = None) -> 
     if as_ts not in r.index or pd.isna(r.loc[as_ts]):
         return None
     return float(r.loc[as_ts])
+
+
+T7_LABEL = ("barrier_vol", 3, "any")
+
+
+def barrier(soxl: pd.DataFrame, scenarios, as_of) -> dict | None:
+    """Today's T7 label barriers (decision record 27), by the label code itself
+    (``labels.events.threshold_series``): width = k x sigma_20 x sqrt(h) of the closes up to
+    ``as_of``; up barrier close x (1 + width), down barrier close x (1 - width). Descriptive only:
+    never used for the stage."""
+    from soxl_alert.labels.events import threshold_series
+
+    guard.allow_descriptive("t7_barrier_width", soxl)
+    sc = next(x for x in scenarios if x.name == T7_LABEL[0])
+    c = soxl.loc[soxl.index <= pd.Timestamp(as_of), "close"]
+    thr = threshold_series(c, sc, T7_LABEL[1])
+    if not len(thr) or pd.isna(thr.iloc[-1]):
+        return None
+    w = float(thr.iloc[-1])
+    close = float(c.iloc[-1])
+    up_level, down_level = close * (1 + w), close * (1 - w)
+    return {
+        "label": "barrier_vol, 3, any",
+        "k": sc.vol_k,
+        "vol_window": sc.vol_window,
+        "horizon": T7_LABEL[1],
+        "up_pct": round(100 * (up_level / close - 1), 1),
+        "down_pct": round(100 * (down_level / close - 1), 1),
+        "up_level": round(up_level, 2),
+        "down_level": round(down_level, 2),
+        "role": "descriptive",
+    }

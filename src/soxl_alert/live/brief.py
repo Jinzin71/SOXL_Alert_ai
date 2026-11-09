@@ -43,6 +43,7 @@ TREND_KO = {"uptrend": "상승 추세", "downtrend": "하락 추세", "unknown":
 ROLE_KO = {"technical": "기술", "quant": "퀀트", "regime": "국면", "critic": "비판"}
 WHY_KO = {
     "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
+    "truncated": "LLM 응답이 길이 한도에서 잘려 버렸다",
     "unavailable": "LLM 호출 실패",
     "disabled": "사용하지 않음",
 }
@@ -62,6 +63,15 @@ def code_commit(root: Path) -> str:
 
 def _f2(v) -> str:
     return "?" if v is None else f"{float(v):.2f}"
+
+
+def _barrier(alert: dict) -> str:
+    """ " (기준 ±31%)" from today's T7 label barriers, or "+31% / −24%" when they differ."""
+    b = alert.get("t7_barrier")
+    if not b:
+        return ""
+    up, down = round(b["up_pct"]), round(-b["down_pct"])
+    return f" (기준 ±{up}%)" if up == down else f" (기준 +{up}% / −{down}%)"
 
 
 def _recent(nd: dict) -> str:
@@ -101,7 +111,7 @@ def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
     if stage == "ABSTAIN":
         o.append(f"3일 내 큰 변동 경보: 판단 보류 ({h.get('reason', '사유 없음')})")
     else:
-        o.append(f"3일 내 큰 변동 경보: {STAGE_KO.get(stage, stage)}")
+        o.append(f"3일 내 큰 변동 경보: {STAGE_KO.get(stage, stage)}" + _barrier(alert))
     if nd:
         o.append(
             f"다음 거래일 ±5% 이상: 같은 변동성 구간 과거 {nd['event_rate_pct']}%" + _recent(nd)
@@ -205,6 +215,8 @@ def run(
                 return {"status": "NO_DATA", "reason": reason, "sent": False}
             alert = quant.alert(root, cfg, frames, as_of)
             h = alert["horizons"]["3d"]
+            stage_before = h.get("status")
+            alert["t7_barrier"] = quant.barrier(frames["soxl"], scenarios, as_of)
             table = nextday.load(root)
             ranks = quant.vol_ranks(cfg, frames, as_of)
             rank = quant.vol_rank(cfg, frames, as_of, ranks)
@@ -214,6 +226,11 @@ def run(
             facts = quant.facts(cfg, frames, as_of, alert) if h.get("status") != "ABSTAIN" else {}
             if facts and nd:
                 facts["next_day"] = next_day_facts(nd)
+            if facts and alert["t7_barrier"]:
+                facts["quant"]["barrier_up_pct"] = alert["t7_barrier"]["up_pct"]
+                facts["quant"]["barrier_down_pct"] = alert["t7_barrier"]["down_pct"]
+            if h.get("status") != stage_before:
+                raise AssertionError("the stage changed after the descriptive additions")
         commentary = {"valid": False, "code": "disabled", "reason": "LLM disabled", "rounds": []}
         if use_llm and facts:
             kw = {"env": env} | ({"generate": generate} if generate else {})
@@ -266,6 +283,8 @@ def run(
                 "vol_rank": None if nd is None else nd["vol_rank"],
                 "quintile": None if nd is None else nd["quintile"],
                 **_recent_log(nd),
+                "barrier_up_pct": (alert.get("t7_barrier") or {}).get("up_pct"),
+                "barrier_down_pct": (alert.get("t7_barrier") or {}).get("down_pct"),
                 "code_commit": code_commit(root),
                 "message_sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "commentary_valid": bool(commentary.get("valid")),
@@ -323,6 +342,21 @@ def _recent_log(nd: dict | None) -> dict:
 def _code(stage: str | None) -> int:
     inv = {v: k for k, v in TI.NAMES.items()}
     return inv.get(stage, TI.ABSTAIN)
+
+
+def failure_hint(exc: BaseException) -> str | None:
+    """A Korean cause hint for a Telegram refusal (403 / 400), or None."""
+    return telegram.hint_from_text(str(exc))
+
+
+def print_failure_hint(exc: BaseException, out=None) -> str | None:
+    """Print the hint as a GitHub Actions error annotation (the message is already masked)."""
+    import sys
+
+    h = failure_hint(exc)
+    if h:
+        print(f"::error title=텔레그램 전송 실패::{h} ({exc})", file=out or sys.stdout)
+    return h
 
 
 def notify_failure(run_url_hint: str, env=None, post=telegram.http_post) -> dict:
