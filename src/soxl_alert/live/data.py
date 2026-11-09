@@ -12,6 +12,8 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -36,6 +38,7 @@ ET = ZoneInfo("America/New_York")
 SETTLE_MINUTES = 15  # a session's bar is final this long after the 16:00 close
 HISTORY_SESSIONS = 760  # >= 272 (longest T7 lookback) + 130 warm-up, plus label horizon slack
 OVERLAP_TOLERANCE = 0.005  # relative, on the as-traded close
+RETRIES = 3  # on HTTP 429 or 5xx only, exponential wait 2, 4, 8 s (decision record 24-5)
 
 
 class LiveDataError(RuntimeError):
@@ -46,6 +49,19 @@ def http_get(url: str, timeout: float = 30.0) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (fixed https host)
         return r.read()
+
+
+def get_with_retry(url: str, get=http_get, sleep=time.sleep) -> bytes:
+    """``get`` with up to RETRIES retries on HTTP 429 / 5xx (exponential wait). Same request,
+    same honest User-Agent each time; any other error is raised at once."""
+    for attempt in range(RETRIES + 1):
+        try:
+            return get(url)
+        except urllib.error.HTTPError as e:
+            if attempt == RETRIES or not (e.code == 429 or 500 <= e.code < 600):
+                raise
+            sleep(2 ** (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def chart_url(symbol: str, start: dt.date, end: dt.date) -> str:
@@ -89,7 +105,7 @@ def last_final_session(now_utc: dt.datetime) -> dt.date:
     return cal.last_session_on_or_before(day - dt.timedelta(days=1))
 
 
-def fetch(root: Path, now_utc: dt.datetime, get=http_get) -> dict:
+def fetch(root: Path, now_utc: dt.datetime, get=http_get, sleep=time.sleep) -> dict:
     """Fetch every symbol, keep bars up to the last final session, write CSV + manifest."""
     last = last_final_session(now_utc)
     start = cal.sessions(last - dt.timedelta(days=int(HISTORY_SESSIONS * 1.6)), last)[0].date()
@@ -97,7 +113,7 @@ def fetch(root: Path, now_utc: dt.datetime, get=http_get) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     entries = {}
     for key, sym in SYMBOLS.items():
-        df = parse_chart(get(chart_url(sym, start, last)))
+        df = parse_chart(get_with_retry(chart_url(sym, start, last), get, sleep))
         df = df.loc[df.index <= pd.Timestamp(last)]
         if df.empty:
             raise LiveDataError(f"{sym}: no bars")

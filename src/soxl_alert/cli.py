@@ -87,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     mode = br.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="print message and JSON, no send")
     mode.add_argument("--send", action="store_true", help="send to Telegram")
+    br.add_argument(
+        "--retry", action="store_true", help="second run: end silently if already briefed"
+    )
     br.add_argument("--no-fetch", action="store_true", help="use data/live as it is")
     br.add_argument("--no-llm", action="store_true", help="numbers only, no Gemini call")
     br.add_argument("--log", default=None, help="live log path (default live/log.jsonl)")
@@ -305,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
                 cfg,
                 now,
                 send=args.send,
+                retry=args.retry,
                 fetch=not args.no_fetch,
                 use_llm=not args.no_llm,
                 log_path=Path(args.log) if args.log else None,

@@ -1,9 +1,14 @@
-"""The daily briefing (decision record 23): live bars -> T7 frozen-card alert -> four-role
-commentary -> master-plan section 9 JSON + Korean Telegram text (<= 4000 chars) -> live log.
+"""The daily briefing (decision records 23-24): live bars -> T7 frozen-card alert -> next-session
+frequency by volatility quintile -> four-role commentary -> master-plan section 9 JSON + Korean
+Telegram text (<= 4000 chars) -> live log.
 
-Order of checks: data match their manifest; the as-traded close agrees with the development store
-on the overlapping reference dates (else stop with a warning); a NEW final bar exists (else log
-``no_data`` and send nothing). The final stage is always the T7 value from the alert.
+Checks in order: data match their manifest; the as-traded close agrees with the development store
+on the overlapping reference dates (else stop); a NEW final bar exists (else ``no_data`` and no
+send). The final stage is always the T7 value from the alert.
+
+Modes: ``send`` writes the live log and sends; ``dry-run`` fetches and calls Gemini for real but
+never writes the live log or sends: its JSON goes to ``<log dir>/dryrun/<date>.json``. ``retry``
+(the second, 00:30 UTC run) ends silently, writing nothing, when the session is already briefed.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ from soxl_alert.alerting import tiers as TI
 from soxl_alert.features.dataset import load_scenarios
 from soxl_alert.live import data as D
 from soxl_alert.live import debate as DB
-from soxl_alert.live import guard, livelog, quant, secrets, telegram
+from soxl_alert.live import guard, livelog, nextday, quant, secrets, telegram
 
 STAGE_KO = {
     "NORMAL": "정상",
@@ -28,11 +33,18 @@ STAGE_KO = {
     "HIGH ALERT": "높은 경고",
     "ABSTAIN": "판단 보류",
 }
-
-
+VOL_KO = {
+    "low_vol": "저변동",
+    "mid_vol": "중간 변동",
+    "high_vol": "고변동",
+    "unknown": "알 수 없음",
+}
+TREND_KO = {"uptrend": "상승 추세", "downtrend": "하락 추세", "unknown": "알 수 없음"}
+ROLE_KO = {"technical": "기술", "quant": "퀀트", "regime": "국면", "critic": "비판"}
 WHY_KO = {
-    "rejected": "LLM 출력의 단계나 수치가 입력과 달라 버렸다",
+    "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
     "unavailable": "LLM 호출 실패",
+    "disabled": "사용하지 않음",
 }
 
 
@@ -48,41 +60,54 @@ def code_commit(root: Path) -> str:
     return r.stdout.strip() or "unknown"
 
 
-def message(alert: dict, facts: dict, commentary: dict) -> str:
+def _f2(v) -> str:
+    return "?" if v is None else f"{float(v):.2f}"
+
+
+def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
     h = alert["horizons"]["3d"] or {}
     stage = h.get("status", "ABSTAIN")
-    o = [f"[SOXL 큰 변동 경보] {alert['as_of']}", ""]
+    o = [f"[SOXL 브리핑] {alert['as_of']} (미국 종가 기준)", ""]
     if stage == "ABSTAIN":
-        o.append(f"T7 경보 단계: ABSTAIN (판단 보류) — {h.get('reason', '')}")
+        o.append(f"3일 내 큰 변동 경보: 판단 보류 ({h.get('reason', '사유 없음')})")
     else:
-        o.append(f"T7 경보 단계: {stage} ({STAGE_KO.get(stage, stage)})")
+        o.append(f"3일 내 큰 변동 경보: {STAGE_KO.get(stage, stage)}")
+    if nd:
         o.append(
-            f"T7 원점수 {h['raw_score']:.4f} (관찰 ≥ {alert['thresholds']['watch']:.4f}, "
-            f"경고 ≥ {alert['thresholds']['warning']:.4f}, "
-            f"높은 경고 ≥ {alert['thresholds']['high_alert']:.4f})"
+            f"다음 거래일 ±5% 이상: 과거 같은 변동성 구간 {nd['event_rate_pct']}% "
+            f"(상승 {nd['up_rate_pct']}% / 하락 {nd['down_rate_pct']}%)"
         )
-        reg = alert.get("regime") or {}
-        o.append(f"국면: 변동성 {reg.get('volatility')}, 추세 {reg.get('trend')}")
-    t = facts.get("technical", {}) if facts else {}
+    else:
+        o.append("다음 거래일 ±5% 이상: 계산 불가 (변동성 순위 없음)")
+    reg = alert.get("regime") or {}
+    if reg:
+        o.append(
+            f"국면: {VOL_KO.get(reg.get('volatility'), reg.get('volatility'))} · "
+            f"{TREND_KO.get(reg.get('trend'), reg.get('trend'))}"
+        )
+    t = (facts or {}).get("technical") or {}
     if t:
         o.append(
-            f"종가 {t['close']} ({t['change_pct_1d']:+.2f}%), E밴드 {t['e_lower']}~{t['e_upper']}, "
-            f"RSI {t['rsi']} / Signal {t['rsi_signal']}, Sto %K {t['sto_k']} / %D {t['sto_d']}"
+            f"종가 {_f2(t['close'])} ({t['change_pct_1d']:+.2f}%) | "
+            f"E밴드 {_f2(t['e_lower'])}~{_f2(t['e_upper'])}"
         )
-    r = facts.get("regime", {}) if facts else {}
+        o.append(
+            f"RSI {_f2(t['rsi'])} / Signal {_f2(t['rsi_signal'])} | "
+            f"Sto %K {_f2(t['sto_k'])} / %D {_f2(t['sto_d'])}"
+        )
+    r = (facts or {}).get("regime") or {}
     if r.get("vix") is not None:
-        o.append(f"VIX {r['vix']} (252일 순위 {r.get('vix_rank_252')})")
-    o.append("")
+        rank = r.get("vix_rank_252")
+        pct = "?" if rank is None else f"{round(100 * rank)}%"
+        o.append(f"VIX {_f2(r['vix'])} (1년 순위 {pct})")
+    o += ["", "AI 토론"]
     if commentary and commentary.get("valid"):
-        o.append("4역할 해설 (LLM, 정량 결과를 바꾸지 않음)")
         for role, txt in commentary["opinions"].items():
-            o.append(f"- {DB.TITLES[role].split(' - ')[-1]}: {txt}")
-        o.append(f"- Critic 반박: {commentary['rebuttal']}")
+            o.append(f"- {ROLE_KO[role]}: {txt}")
+        o.append(f"- 비판 반박: {commentary['rebuttal']}")
         o.append(f"요약: {commentary['summary']}")
     else:
-        why = WHY_KO.get((commentary or {}).get("code"), "사용하지 않음")
-        o.append(f"4역할 해설 없음 (정량 결과만): {why}")
-    o += ["", "알아 둘 점:"] + [f"- {n}" for n in quant.FIXED_NOTES]
+        o.append(f"없음 ({WHY_KO.get((commentary or {}).get('code'), '사용하지 않음')})")
     text = "\n".join(o)
     return text if len(text) <= telegram.MAX_CHARS else text[: telegram.MAX_CHARS - 1] + "…"
 
@@ -93,67 +118,102 @@ def run(
     now_utc: dt.datetime,
     *,
     send: bool = False,
+    retry: bool = False,
     fetch: bool = True,
     use_llm: bool = True,
     log_path: Path | None = None,
     out_dir: Path | None = None,
     env=None,
     getter=D.http_get,
+    sleep=None,
     generate=None,
     post=telegram.http_post,
 ) -> dict:
     root = Path(root)
     log = Path(log_path) if log_path else root / livelog.REL
-    out_dir = Path(out_dir) if out_dir else log.parent / "briefs"
+    dry = not send
+    out_dir = log.parent / "dryrun" if dry else Path(out_dir) if out_dir else log.parent / "briefs"
+
+    def write(entry):
+        if not dry:
+            livelog.append(log, entry)
+
+    expected = D.last_final_session(now_utc)
+    if retry and str(expected) in livelog.briefed_dates(log):
+        return {"status": "ALREADY_BRIEFED", "date": str(expected), "sent": False}
     try:
         with guard.live_session():
             if fetch:
-                D.fetch(root, now_utc, get=getter)
+                kw = {"get": getter} | ({"sleep": sleep} if sleep else {})
+                D.fetch(root, now_utc, **kw)
             frames, manifest = D.load(root)
             ref = json.loads((root / D.REFERENCE).read_text(encoding="utf-8"))
             ov = D.overlap_check(frames["soxl"], ref)
             if not ov["ok"]:
                 raise OverlapMismatch(f"live close differs from the development store: {ov}")
             as_of = frames["soxl"].index.max().date()
-            expected = D.last_final_session(now_utc)
             scenarios, _ = load_scenarios(root / cfg["labels"]["scenarios_file"])
-            livelog.score_pending(log, frames["soxl"], scenarios)
+            if not dry:
+                livelog.score_pending(log, frames["soxl"], scenarios)
             dsha = D.data_sha256(manifest)
-            if as_of < expected or str(as_of) in livelog.briefed_dates(log):
+            briefed = livelog.briefed_dates(log)
+            if retry and str(as_of) in briefed:
+                return {"status": "ALREADY_BRIEFED", "date": str(as_of), "sent": False}
+            if as_of < expected or str(as_of) in briefed:
                 reason = (
                     f"no bar for {expected} yet (latest {as_of})"
                     if as_of < expected
                     else f"no new bar since {as_of} (holiday, weekend or delay)"
                 )
-                livelog.append(
-                    log,
+                write(
                     {
                         "kind": "no_data",
                         "date": str(expected),
                         "reason": reason,
                         "data_sha256": dsha,
-                    },
+                    }
                 )
                 return {"status": "NO_DATA", "reason": reason, "sent": False}
             alert = quant.alert(root, cfg, frames, as_of)
             h = alert["horizons"]["3d"]
+            table = nextday.load(root)
+            rank = quant.vol_rank(cfg, frames, as_of)
+            nd = nextday.today(table, rank) if rank is not None else None
             facts = quant.facts(cfg, frames, as_of, alert) if h.get("status") != "ABSTAIN" else {}
-        commentary = {"valid": False, "reason": "LLM disabled", "rounds": []}
+            if facts and nd:
+                facts["next_day"] = {
+                    k: nd[k]
+                    for k in (
+                        "vol_rank",
+                        "quintile",
+                        "event_rate_pct",
+                        "up_rate_pct",
+                        "down_rate_pct",
+                    )
+                }
+        commentary = {"valid": False, "code": "disabled", "reason": "LLM disabled", "rounds": []}
         if use_llm and facts:
             kw = {"env": env} | ({"generate": generate} if generate else {})
             commentary = DB.run(facts, **kw)
         stage = h.get("status")  # always the T7 value
         if commentary.get("valid") and any(
-            r.get("parsed", {}).get("stage") != stage for r in commentary["rounds"]
+            r.get("parsed", {}).get("stage") != stage
+            for r in commentary["rounds"]
+            if not r.get("errors")
         ):
             commentary = {
                 "valid": False,
+                "code": "rejected",
                 "reason": "stage mismatch",
                 "rounds": commentary["rounds"],
             }
-        text = message(alert, facts, commentary)
+        text = message(alert, facts, nd, commentary)
         out = {
             **alert,
+            "mode": "dry-run" if dry else "send",
+            "next_day": None
+            if nd is None
+            else {**nd, "table_sha256": nextday.TABLE_SHA256, "note": nextday.NOTE},
             "commentary": commentary,
             "facts": facts,
             "overlap_check": ov,
@@ -166,26 +226,27 @@ def run(
         jpath.write_text(
             json.dumps(out, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8"
         )
-        sent = None
-        if send:
-            sent = telegram.send(text, env=env, post=post)
-        livelog.append(
-            log,
+        sent = telegram.send(text, env=env, post=post) if send else None
+        write(
             {
                 "kind": "brief",
                 "date": str(as_of),
                 "data_sha256": dsha,
                 "t7_raw_score": h.get("raw_score"),
                 "stage": stage,
-                "alert": bool(h.get("alert", False)) and TI.WARNING <= _code(stage),
+                "alert": TI.WARNING <= _code(stage),
+                "vol_rank": None if nd is None else nd["vol_rank"],
+                "quintile": None if nd is None else nd["quintile"],
                 "code_commit": code_commit(root),
                 "message_sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "commentary_valid": bool(commentary.get("valid")),
+                "commentary_code": commentary.get("code"),
                 "sent": bool(sent and sent.get("ok")),
-            },
+            }
         )
         return {
             "status": "BRIEFED",
+            "mode": out["mode"],
             "as_of": str(as_of),
             "stage": stage,
             "json": str(jpath),
@@ -194,7 +255,7 @@ def run(
         }
     except Exception as e:  # noqa: BLE001 (logged masked, re-raised masked)
         err = secrets.safe(e, env)
-        livelog.append(log, {"kind": "error", "date": str(now_utc.date()), "error": str(err)[:500]})
+        write({"kind": "error", "date": str(now_utc.date()), "error": str(err)[:500]})
         raise err from None
 
 

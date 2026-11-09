@@ -6,6 +6,7 @@ name: live-brief
 on:
   schedule:
     - cron: "30 22 * * 1-5"   # 22:30 UTC on weekdays: after the US close in summer and winter
+    - cron: "30 0 * * 2-6"    # retry 00:30 UTC Tue-Sat: silent when the session is briefed
   workflow_dispatch:
     inputs:
       mode:
@@ -58,12 +59,15 @@ jobs:
           fi
 
       - name: Brief
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'send' }}
+          RETRY: ${{ github.event.schedule == '30 0 * * 2-6' && '--retry' || '' }}
         run: |
-          MODE="${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'send' }}"
-          soxl-alert brief --$MODE --log live-state/live/log.jsonl --out live-state/live/briefs
+          soxl-alert brief --$MODE $RETRY --log live-state/live/log.jsonl \
+            --out live-state/live/briefs
 
-      - name: Commit the live log (branch live-log, never main)
-        if: always()
+      - name: Commit the live log (branch live-log, never main; never for a dry run)
+        if: always() && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run')
         run: |
           cd live-state
           git add -f live/log.jsonl live/briefs 2>/dev/null || true

@@ -115,3 +115,12 @@ def facts(cfg: dict, frames: dict, as_of, alert_out: dict) -> dict:
     rv = soxl["close"].pipe(np.log).diff().iloc[-20:].std() * math.sqrt(252)
     regime["soxl_rv_20"] = _r(rv)
     return {"as_of": str(as_ts.date()), "technical": tech, "quant": quant, "regime": regime}
+
+
+def vol_rank(cfg: dict, frames: dict, as_of) -> float | None:
+    """Today's rv_20_rank_252 (the Phase 6 volatility rank) from the live bars."""
+    as_ts = pd.Timestamp(as_of)
+    f = features(frames, cfg)
+    if as_ts not in f.index or pd.isna(f.loc[as_ts, "rv_20_rank_252"]):
+        return None
+    return float(f.loc[as_ts, "rv_20_rank_252"])

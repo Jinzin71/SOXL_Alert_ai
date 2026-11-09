@@ -1,10 +1,12 @@
 """Append-only live log ``live/log.jsonl`` (decision record 23-5), kept on branch ``live-log``.
 
-Kinds: ``brief`` (date, data SHA-256, T7 score, stage, code commit, message SHA-256), ``no_data``
-(no new final bar), ``outcome`` (the 3-session result of a briefed date: label barrier_vol, 3, any;
-written once the bars exist), ``error``. Lines are hash-chained (``prev``); a written line is never
-changed. ``report`` gives cumulative alert days, precision and miss rate, and says
-"판정 불가, 서술용" until 50 events and 30 alert days.
+Kinds: ``brief`` (date, data SHA-256, T7 score, stage, volatility quintile, code commit, message
+SHA-256), ``no_data`` (no new final bar), ``outcome`` (the 3-session result of a briefed date: label
+barrier_vol, 3, any), ``outcome_t8`` (the next-session close-to-close return and the T8 result,
+close_fixed, 1, any), ``error``. Outcomes are written once, when the bars exist. Lines are
+hash-chained (``prev``); a written line is never changed. ``report`` gives cumulative alert days,
+precision, miss rate and the valid-commentary share, and says "판정 불가, 서술용" until 50 events
+and 30 alert days.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ GENESIS = "GENESIS"
 REL = Path("live/log.jsonl")
 MIN_EVENTS, MIN_ALERTS = 50, 30
 LABEL = ("barrier_vol", 3, "any")
+T8 = ("close_fixed", 1, "any")
 
 
 class LogBroken(RuntimeError):
@@ -75,7 +78,45 @@ def outcomes(soxl: pd.DataFrame, scenarios) -> pd.DataFrame:
 
 
 def score_pending(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
-    """Append an ``outcome`` line for every briefed date whose 3-session result is now known."""
+    """Append ``outcome`` (3 sessions) and ``outcome_t8`` (next session) lines for every briefed
+    date whose result is now known; each once."""
+    return _score_t7(log, soxl, scenarios) + _score_t8(log, soxl, scenarios)
+
+
+def _score_t8(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
+    done = {e["date"] for e in entries(log) if e["kind"] == "outcome_t8"}
+    briefs = [e for e in entries(log) if e["kind"] == "brief" and e["date"] not in done]
+    if not briefs:
+        return []
+    sc = [s for s in scenarios if s.name == T8[0]]
+    lab = all_labels(soxl[["open", "high", "low", "close"]], sc, [T8[1]])
+    base = f"{T8[0]}__h{T8[1]}"
+    ret = soxl["close"].shift(-1) / soxl["close"] - 1
+    added = []
+    for e in sorted(briefs, key=lambda x: x["date"]):
+        d = pd.Timestamp(e["date"])
+        if d not in lab.index or pd.isna(lab.loc[d, f"{base}__up"]):
+            continue
+        up, down = int(lab.loc[d, f"{base}__up"]), int(lab.loc[d, f"{base}__down"])
+        added.append(
+            append(
+                log,
+                {
+                    "kind": "outcome_t8",
+                    "date": e["date"],
+                    "label": "_".join(map(str, T8)),
+                    "next_return": round(float(ret.loc[d]), 6),
+                    "y": int(up or down),
+                    "up": up,
+                    "down": down,
+                    "quintile": e.get("quintile"),
+                },
+            )
+        )
+    return added
+
+
+def _score_t7(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
     done = scored_dates(log)
     briefs = [e for e in entries(log) if e["kind"] == "brief" and e["date"] not in done]
     if not briefs:
@@ -123,6 +164,34 @@ def report(log: Path) -> dict:
         "miss_rate": 1 - tp / ev if ev else None,
         "alert_rate": na / n if n else None,
         "stages": {s: sum(1 for e in briefs if e["stage"] == s) for s in TI.NAMES.values()},
+        "commentary_valid_share": (
+            sum(1 for e in briefs if e.get("commentary_valid")) / len(briefs) if briefs else None
+        ),
+        "commentary_codes": {
+            c: sum(1 for e in briefs if e.get("commentary_code") == c)
+            for c in sorted({str(e.get("commentary_code")) for e in briefs})
+        },
+        "next_day_t8": _t8_summary(es),
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
+    }
+
+
+def _t8_summary(es: list[dict]) -> dict:
+    """Descriptive: realized next-session large moves by the quintile shown that day."""
+    outs = [e for e in es if e["kind"] == "outcome_t8"]
+    by = {}
+    for q in range(1, 6):
+        sel = [e for e in outs if e.get("quintile") == q]
+        by[str(q)] = {
+            "days": len(sel),
+            "events": sum(e["y"] for e in sel),
+            "up": sum(e["up"] for e in sel),
+            "down": sum(e["down"] for e in sel),
+        }
+    return {
+        "scored_days": len(outs),
+        "events": sum(e["y"] for e in outs),
+        "by_quintile": by,
+        "note": "서술용 빈도. 예측 평가가 아님",
     }

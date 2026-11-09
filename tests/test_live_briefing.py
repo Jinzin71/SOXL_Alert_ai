@@ -5,6 +5,7 @@ every transport is replaced by a fake."""
 import copy
 import datetime as dt
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from soxl_alert.data import calendar as cal
 from soxl_alert.live import brief as LB
 from soxl_alert.live import data as D
 from soxl_alert.live import debate as DB
-from soxl_alert.live import gemini, guard, livelog, secrets, telegram
+from soxl_alert.live import gemini, guard, livelog, nextday, secrets, telegram
 from soxl_alert.live.params import CARD, PARAMS, FrozenT7
 
 ENV = {
@@ -92,7 +93,7 @@ def root(tmp_path):
     """A temporary project: the real card, parameters, config and label scenarios, and a
     reference file consistent with the mock market (the real one lists real closes)."""
     r = tmp_path / "proj"
-    for rel in (CARD, PARAMS, Path("config/label_scenarios.yaml")):
+    for rel in (CARD, PARAMS, nextday.TABLE, Path("config/label_scenarios.yaml")):
         (r / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, r / rel)
     m = mock_market()
@@ -266,57 +267,162 @@ def test_fetch_writes_a_manifest_and_load_checks_it(root):
 
 
 # ----------------------------------------------------------------------------- the briefing
-def test_dry_run_with_mocked_gemini_keeps_the_t7_stage(root, cfg):
-    res = LB.run(root, cfg, NOW, env=ENV, getter=getter_for(mock_market()), generate=echo_llm)
-    assert res["status"] == "BRIEFED"
+def ok_post(sent):
+    def post(url, body, headers, timeout):
+        sent.append(json.loads(body))
+        return json.dumps({"ok": True, "result": {"message_id": len(sent)}}).encode()
+
+    return post
+
+
+def run(root, cfg, now=NOW, market=None, **kw):
+    kw.setdefault("use_llm", False)
+    return LB.run(root, cfg, now, env=ENV, getter=getter_for(market or mock_market()), **kw)
+
+
+def kinds(root):
+    return [e["kind"] for e in livelog.entries(root / livelog.REL)]
+
+
+# ----------------------------------------------------------------------------- message format
+def test_dry_run_writes_no_live_log_and_uses_the_new_format(root, cfg):
+    res = run(root, cfg, use_llm=True, generate=echo_llm)
+    assert res["status"] == "BRIEFED" and res["mode"] == "dry-run" and not res["sent"]
+    assert not (root / livelog.REL).exists()  # nothing written to the live log
+    assert Path(res["json"]).parent == root / "live" / "dryrun"
     out = json.loads(Path(res["json"]).read_text())
-    stage = out["horizons"]["3d"]["status"]
-    assert out["final_stage"] == stage and out["commentary"]["valid"]
-    assert out["commentary"]["calls"] == 6
-    for n in ("확률은 보정되지 않았다", "방향(급등/급락) 정보 없음", "매매 지시 아님"):
-        assert n in res["message"]
-    assert len(res["message"]) <= 4000 and not res["sent"]
+    msg = res["message"]
+    assert msg.startswith("[SOXL 브리핑] 2026-11-06 (미국 종가 기준)")
+    assert "3일 내 큰 변동 경보: " in msg and "다음 거래일 ±5% 이상: 과거 같은 변동성 구간 " in msg
+    assert "AI 토론" in msg and "- 기술: " in msg and "요약: " in msg
+    for gone in (
+        "T7 원점수",
+        "알아 둘 점",
+        "관찰 ≥",
+        "high_vol",
+        "low_vol",
+        "mid_vol",
+        "uptrend",
+        "downtrend",
+        "확률은 보정되지 않았다",
+        "방향을 맞히는 근거",
+    ):
+        assert gone not in msg
+    assert re.search(r"VIX [\d.]+ \(1년 순위 \d+%\)", msg)
+    assert out["fixed_notes"] and out["next_day"]["note"] == nextday.NOTE
+    assert out["thresholds"]["warning"] > 0 and out["horizons"]["3d"]["raw_score"] is not None
+    assert out["final_stage"] == out["horizons"]["3d"]["status"] and out["commentary"]["valid"]
+    assert len(msg) <= 4000
 
 
-def test_llm_cannot_change_the_stage_or_invent_numbers(root, cfg):
-    getter = getter_for(mock_market())
-    LB.run(root, cfg, NOW, env=ENV, getter=getter, use_llm=False, log_path=root / "a.jsonl")
+def test_regime_and_stage_words_are_all_translated():
+    assert set(LB.VOL_KO) == {"low_vol", "mid_vol", "high_vol", "unknown"}
+    assert set(LB.TREND_KO) == {"uptrend", "downtrend", "unknown"}
+    from soxl_alert.alerting import tiers
+
+    assert set(LB.STAGE_KO) == set(tiers.NAMES.values())
+
+
+def test_abstain_and_missing_commentary_lines():
+    alert = {
+        "as_of": "2026-11-06",
+        "horizons": {"3d": {"status": "ABSTAIN", "reason": "x"}},
+        "regime": None,
+    }
+    msg = LB.message(alert, {}, None, {"valid": False, "code": "unavailable"})
+    assert "3일 내 큰 변동 경보: 판단 보류 (x)" in msg
+    assert msg.splitlines()[-2:] == ["AI 토론", "없음 (LLM 호출 실패)"]
+
+
+# ----------------------------------------------------------------------------- next-day table
+def test_next_day_table_is_pinned_and_from_2010_2023_only():
+    t = nextday.load(ROOT)
+    assert t["period"]["last"] < "2024-01-02" and len(t["edges"]) == 4 and len(t["table"]) == 5
+    assert sum(r["rows"] for r in t["table"]) == t["period"]["rows"]
+    assert "close_fixed, 1, any" in t["target"] and "rv_20_rank_252" in t["rank"]
+    assert [nextday.quintile(v, t["edges"]) for v in (0.0, t["edges"][0], 0.99)] == [1, 1, 5]
+
+
+def test_tampered_table_is_refused(root):
+    p = root / nextday.TABLE
+    p.write_text(p.read_text().replace('"rows"', '"rows" ', 1))
+    with pytest.raises(nextday.TableMismatch):
+        nextday.load(root)
+
+
+# ----------------------------------------------------------------------------- LLM lock
+def facts_of(root, cfg):
+    run(root, cfg)
     frames, _ = D.load(root)
     with guard.live_session():
         from soxl_alert.live import quant
 
         alert = quant.alert(root, cfg, frames, dt.date(2026, 11, 6))
         facts = quant.facts(cfg, frames, dt.date(2026, 11, 6), alert)
+        nd = nextday.today(nextday.load(root), quant.vol_rank(cfg, frames, dt.date(2026, 11, 6)))
+    facts["next_day"] = {
+        k: nd[k] for k in ("vol_rank", "quintile", "event_rate_pct", "up_rate_pct", "down_rate_pct")
+    }
+    return facts
+
+
+def reply(stage, text):
+    return json.dumps({"stage": stage, "opinion": text}, ensure_ascii=False), {}
+
+
+def test_llm_cannot_change_the_stage_numbers_or_claim_a_direction(root, cfg):
+    facts = facts_of(root, cfg)
     stage = facts["quant"]["stage"]
     other = "HIGH ALERT" if stage != "HIGH ALERT" else "NORMAL"
+    nd = facts["next_day"]
     assert DB.run(facts, env=ENV, generate=good_llm(stage))["valid"]
+    ok = f"과거 같은 구간의 큰 움직임 빈도는 {nd['event_rate_pct']}%였고 Sto 80 기준선과 비교한다."
+    assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: reply(stage, ok))["valid"]
+    bad = (
+        reply(other, "단계를 올려야 한다."),
+        reply(stage, f"사실상 {other} 수준이다."),
+        reply(stage, "확률은 87.3%로 보인다."),
+        reply(stage, f"다음 거래일 큰 움직임 빈도는 {nd['event_rate_pct'] + 9}%다."),
+        reply(stage, "내일은 상승할 가능성이 크다."),
+        reply(stage, "하락 전망이 우세하다."),
+    )
+    for b in bad:
+        r = DB.run(facts, env=ENV, generate=lambda p, n, env=None, b=b: b)
+        assert not r["valid"] and r["code"] == "rejected"
+        assert len(r["rounds"]) == 2 and [x["attempt"] for x in r["rounds"]] == [1, 2]
 
-    def wrong_stage(p, n, env=None):
-        return json.dumps({"stage": other, "opinion": "단계를 올려야 한다."}), {}
 
-    def names_other(p, n, env=None):
-        return json.dumps({"stage": stage, "opinion": f"사실상 {other} 수준이다."}), {}
+def test_a_violating_round_is_asked_once_more_and_may_recover(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    seen = []
 
-    def invents(p, n, env=None):
-        return json.dumps({"stage": stage, "opinion": "확률은 87.3%로 보인다."}), {}
+    def gen(p, n, env=None):
+        seen.append(p)
+        if len(seen) == 2:  # the second round's first answer breaks a rule
+            return reply(stage, "확률은 87.3%다.")
+        return reply(stage, "입력만 보고 해설한다.")
 
-    for bad in (wrong_stage, names_other, invents):
-        r = DB.run(facts, env=ENV, generate=bad)
-        assert not r["valid"] and r["summary"] is None
-    res = LB.run(
+    r = DB.run(facts, env=ENV, generate=gen)
+    assert r["valid"] and r["calls"] == 7 and DB.MAX_CALLS == 12
+    assert "직전 답이 규칙을 어겼다" in seen[2] and "87.3" in seen[2]
+
+
+def test_final_stage_is_t7_even_when_commentary_is_discarded(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    other = "HIGH ALERT" if stage != "HIGH ALERT" else "NORMAL"
+    res = run(
         root,
         cfg,
-        NOW,
-        env=ENV,
-        getter=getter,
         fetch=False,
-        generate=wrong_stage,
-        log_path=root / "b.jsonl",
-        out_dir=root / "o",
+        use_llm=True,
+        generate=lambda p, n, env=None: reply(other, "단계를 올려야 한다."),
     )
     out = json.loads(Path(res["json"]).read_text())
     assert out["final_stage"] == stage and not out["commentary"]["valid"]
-    assert "4역할 해설 없음" in res["message"] and other not in res["message"].split("알아 둘")[0]
+    assert out["commentary"]["reason"] and "AI 토론\n없음 (" in res["message"]
+    assert other not in res["message"]
 
 
 def test_gemini_failure_retries_once_then_numbers_only(root, cfg):
@@ -329,48 +435,78 @@ def test_gemini_failure_retries_once_then_numbers_only(root, cfg):
     with pytest.raises(gemini.GeminiUnavailable):
         gemini.generate("p", 10, env=ENV, post=flaky)
     assert len(calls) == 2
-
-    def gen(p, n, env=None):
-        return gemini.generate(p, n, env=env, post=flaky)
-
-    res = LB.run(root, cfg, NOW, env=ENV, getter=getter_for(mock_market()), generate=gen)
-    assert res["status"] == "BRIEFED" and "4역할 해설 없음" in res["message"]
-
-
-def test_send_uses_telegram_once_and_logs_the_message_hash(root, cfg):
-    sent = []
-
-    def post(url, body, headers, timeout):
-        sent.append(json.loads(body))
-        return json.dumps({"ok": True, "result": {"message_id": 5}}).encode()
-
-    res = LB.run(
+    res = run(
         root,
         cfg,
-        NOW,
-        send=True,
-        use_llm=False,
-        env=ENV,
-        getter=getter_for(mock_market()),
-        post=post,
+        use_llm=True,
+        generate=lambda p, n, env=None: gemini.generate(p, n, env=env, post=flaky),
     )
-    assert res["sent"] and len(sent) == 1 and sent[0]["chat_id"] == ENV["TELEGRAM_CHAT_ID"]
+    assert res["status"] == "BRIEFED" and "없음 (LLM 호출 실패)" in res["message"]
+
+
+# ----------------------------------------------------------------------------- send, retry, log
+def test_dry_run_then_send_on_the_same_day(root, cfg):
+    run(root, cfg)
+    sent = []
+    res = run(root, cfg, send=True, post=ok_post(sent))
+    assert res["status"] == "BRIEFED" and res["sent"] and len(sent) == 1
+    assert sent[0]["chat_id"] == ENV["TELEGRAM_CHAT_ID"]
     line = livelog.entries(root / livelog.REL)[-1]
     assert line["kind"] == "brief" and line["sent"] and len(line["message_sha256"]) == 64
-    assert line["stage"] == res["stage"]
+    assert line["quintile"] in range(1, 6) and line["stage"] == res["stage"]
+
+
+def test_retry_run_is_silent_after_a_brief_and_never_sends_twice(root, cfg):
+    sent = []
+    run(root, cfg, send=True, post=ok_post(sent))
+    before = (root / livelog.REL).read_text()
+    retry = dt.datetime(2026, 11, 7, 0, 30, tzinfo=dt.UTC)  # Saturday 00:30 UTC = Fri 20:30 ET
+    res = run(root, cfg, now=retry, send=True, retry=True, post=ok_post(sent))
+    assert res["status"] == "ALREADY_BRIEFED" and len(sent) == 1
+    assert (root / livelog.REL).read_text() == before  # nothing written
+
+
+def test_retry_run_briefs_after_a_delayed_first_run(root, cfg):
+    sent = []
+    late = mock_market(last=dt.date(2026, 11, 5))
+    assert run(root, cfg, send=True, market=late, post=ok_post(sent))["status"] == "NO_DATA"
+    retry = dt.datetime(2026, 11, 7, 0, 30, tzinfo=dt.UTC)
+    res = run(root, cfg, now=retry, send=True, retry=True, post=ok_post(sent))
+    assert res["status"] == "BRIEFED" and len(sent) == 1
+    assert kinds(root).count("brief") == 1 and kinds(root).count("no_data") == 1
 
 
 def test_no_new_bar_sends_nothing_and_logs_no_data(root, cfg):
-    getter = getter_for(mock_market())
-    LB.run(root, cfg, NOW, use_llm=False, env=ENV, getter=getter)
+    sent = []
+    run(root, cfg, send=True, post=ok_post(sent))
     sat = dt.datetime(2026, 11, 7, 22, 30, tzinfo=dt.UTC)  # Saturday: same latest bar
-    res = LB.run(root, cfg, sat, send=True, use_llm=False, env=ENV, getter=getter)
-    assert res["status"] == "NO_DATA" and not res["sent"]
-    late = getter_for(mock_market(last=dt.date(2026, 11, 5)))  # delay: Friday bar missing
-    res2 = LB.run(root, cfg, NOW, send=True, use_llm=False, env=ENV, getter=late)
-    assert res2["status"] == "NO_DATA"
-    kinds = [e["kind"] for e in livelog.entries(root / livelog.REL)]
-    assert kinds.count("no_data") == 2 and kinds.count("brief") == 1
+    assert run(root, cfg, now=sat, send=True, post=ok_post(sent))["status"] == "NO_DATA"
+    assert len(sent) == 1 and kinds(root).count("no_data") == 1
+
+
+def test_yahoo_retries_429_and_5xx_with_exponential_wait_only(root):
+    import urllib.error
+
+    waits, calls = [], []
+
+    def make(codes):
+        def get(url, timeout=30.0):
+            calls.append(url)
+            if codes:
+                code = codes.pop(0)
+                raise urllib.error.HTTPError(url, code, "x", {}, None)
+            return b"ok"
+
+        return get
+
+    assert D.get_with_retry("u", make([429, 503]), waits.append) == b"ok" and waits == [2, 4]
+    with pytest.raises(urllib.error.HTTPError):
+        D.get_with_retry("u", make([404]), waits.append)  # not retried
+    waits.clear()
+    with pytest.raises(urllib.error.HTTPError):
+        D.get_with_retry("u", make([500, 502, 503, 504]), waits.append)
+    assert waits == [2, 4, 8]  # three retries at most
+    assert D.USER_AGENT.startswith("soxl-alert/")
 
 
 def test_overlap_mismatch_stops_with_a_masked_error(root, cfg):
@@ -379,31 +515,35 @@ def test_overlap_mismatch_stops_with_a_masked_error(root, cfg):
     ref["close_raw"][k] *= 1.02
     (root / D.REFERENCE).write_text(json.dumps(ref))
     with pytest.raises(secrets.SafeError, match="differs from the development store"):
-        LB.run(root, cfg, NOW, use_llm=False, env=ENV, getter=getter_for(mock_market()))
+        run(root, cfg, send=True, post=ok_post([]))
     last = livelog.entries(root / livelog.REL)[-1]
     assert last["kind"] == "error" and all(v not in json.dumps(last) for v in ENV.values())
 
 
-# ----------------------------------------------------------------------------- live log
 def test_outcomes_are_scored_once_and_the_report_waits_for_the_sample(root, cfg):
-    m = mock_market()
     log = root / livelog.REL
-    LB.run(
+    d3 = dt.datetime(2026, 11, 3, 22, 30, tzinfo=dt.UTC)
+    run(
         root,
         cfg,
-        dt.datetime(2026, 11, 3, 22, 30, tzinfo=dt.UTC),
-        use_llm=False,
-        env=ENV,
-        getter=getter_for(mock_market(last=dt.date(2026, 11, 3))),
+        now=d3,
+        send=True,
+        market=mock_market(last=dt.date(2026, 11, 3)),
+        post=ok_post([]),
     )
-    LB.run(root, cfg, NOW, use_llm=False, env=ENV, getter=getter_for(m))
-    outs = [e for e in livelog.entries(log) if e["kind"] == "outcome"]
+    run(root, cfg, send=True, post=ok_post([]))
+    es = livelog.entries(log)
+    outs = [e for e in es if e["kind"] == "outcome"]
+    t8 = [e for e in es if e["kind"] == "outcome_t8"]
     assert [o["date"] for o in outs] == ["2026-11-03"] and outs[0]["t1"] == "2026-11-06"
-    LB.run(root, cfg, NOW, use_llm=False, env=ENV, getter=getter_for(m))  # same day: no re-score
-    assert len([e for e in livelog.entries(log) if e["kind"] == "outcome"]) == 1
+    assert [o["date"] for o in t8] == ["2026-11-03"] and t8[0]["quintile"] in range(1, 6)
+    assert t8[0]["y"] == int(abs(t8[0]["next_return"]) >= 0.05)
+    run(root, cfg, send=True, post=ok_post([]))  # same day again: no re-score
+    assert kinds(root).count("outcome") == 1 and kinds(root).count("outcome_t8") == 1
     assert livelog.verify(log) == len(livelog.entries(log))
     rep = livelog.report(log)
     assert rep["status"] == "판정 불가, 서술용" and rep["scored_days"] == 1
+    assert rep["commentary_valid_share"] == 0.0 and rep["next_day_t8"]["scored_days"] == 1
     text = log.read_text().splitlines()
     text[0] = text[0].replace('"brief"', '"brief", "x": 1')
     log.write_text("\n".join(text) + "\n")

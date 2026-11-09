@@ -23,11 +23,35 @@ from soxl_alert.agents.roles import ROLES
 from soxl_alert.live import gemini, secrets
 
 PROMPT_VERSION = "live-v1"
-MAX_CALLS = 6
+ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
+ROUNDS = 6  # four opinions, one rebuttal, one summary
+MAX_CALLS = ROUNDS * ROUND_ASKS  # 12 (each call has gemini.RETRIES = 1 transport retry)
 MAX_OUTPUT_TOKENS = 600
 MAX_INPUT_CHARS = 8000
 STAGES = ("ABSTAIN", "NORMAL", "WATCH", "WARNING", "HIGH ALERT")
-STRUCTURAL_INTEGERS = {1, 2, 3, 4, 5, 9, 10, 12, 14, 15, 20, 30, 50, 60, 70, 130, 200, 252}
+# 80 added 2026-11-09 (decision record 24-4): the stochastic overbought line (20, the oversold
+# line, was already present); no other value was added.
+STRUCTURAL_INTEGERS = {1, 2, 3, 4, 5, 9, 10, 12, 14, 15, 20, 30, 50, 60, 70, 80, 130, 200, 252}
+# Future-tense direction claims (decision record 24-2): the next-day frequencies are past
+# frequencies, never a forecast of the direction.
+DIRECTION_CLAIMS = (
+    "상승할",
+    "하락할",
+    "급등할",
+    "급락할",
+    "반등할",
+    "오를 ",
+    "오를것",
+    "오를 것",
+    "떨어질",
+    "내릴 ",
+    "상승 전망",
+    "하락 전망",
+    "상승이 예상",
+    "하락이 예상",
+    "상승 가능성이 높",
+    "하락 가능성이 높",
+)
 TITLES = {r.id: r.title for r in ROLES}
 MANDATES = {
     "technical": "E밴드(SMA20 ± 15%), RSI(14, Cutler), Signal(EMA9), Stochastic %K/%D(EMA5/EMA5), "
@@ -42,7 +66,8 @@ MANDATES = {
 RULES = """규칙:
 - 아래 입력 JSON의 숫자만 쓴다. 입력에 없는 숫자를 만들지 않는다. 뉴스·웹·도구를 쓰지 않는다.
 - 경보 단계는 입력의 quant.stage 그대로다. 단계를 바꾸거나 다른 단계 이름을 쓰지 않는다.
-- 방향(급등/급락)을 예측하지 않는다. 매매를 권하지 않는다.
+- 방향(급등/급락)을 예측하지 않는다. next_day의 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
+- 매매를 권하지 않는다.
 - 답은 JSON 하나만: {"stage": "<quant.stage 그대로>", "opinion": "<한국어 3문장 이내>"}"""
 
 
@@ -86,6 +111,9 @@ def check_reply(data: dict, facts: dict, allowed: set[float]) -> list[str]:
     for s in STAGES:
         if s != stage and re.search(rf"\b{re.escape(s)}\b", text):
             errs.append(f"names another stage {s!r}")
+    for claim in DIRECTION_CLAIMS:
+        if claim in text:
+            errs.append(f"direction claim {claim.strip()!r} (frequencies are not a forecast)")
     for m in re.findall(r"-?\d+(?:\.\d+)?", text):
         v = abs(float(m))
         if v not in allowed and round(v, 2) not in allowed:
@@ -109,7 +137,7 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
     allowed = allowed_numbers(facts)
     rounds, calls = [], 0
 
-    def ask(round_no: int, role: str, context: str = "") -> dict:
+    def call(round_no: int, role: str, context: str, attempt: int) -> tuple[dict | None, list]:
         nonlocal calls
         if calls >= MAX_CALLS:
             raise Violation("call limit reached")
@@ -120,6 +148,7 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
         rec = {
             "round": round_no,
             "role": role,
+            "attempt": attempt,
             "prompt_version": PROMPT_VERSION,
             "prompt_sha256": sha256_text(p),
             "reply": raw,
@@ -131,12 +160,23 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
         except (ValueError, json.JSONDecodeError) as e:
             rec["errors"] = [f"unparseable reply: {e}"]
             rounds.append(rec)
-            raise Violation(rec["errors"][0]) from None
+            return None, rec["errors"]
         rec["parsed"] = data
         rec["errors"] = check_reply(data, facts, allowed)
         rounds.append(rec)
-        if rec["errors"]:
-            raise Violation("; ".join(rec["errors"]))
+        return (None if rec["errors"] else data), rec["errors"]
+
+    def ask(round_no: int, role: str, context: str = "") -> dict:
+        data, errs = call(round_no, role, context, 1)
+        if data is None:  # one more time, with the violation stated
+            fix = (
+                "\n\n직전 답이 규칙을 어겼다: "
+                + "; ".join(errs)[:500]
+                + "\n규칙을 지켜 JSON 하나로 다시 답하라."
+            )
+            data, errs = call(round_no, role, context + fix, 2)
+        if data is None:
+            raise Violation("; ".join(errs))
         return data
 
     try:

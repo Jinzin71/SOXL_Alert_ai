@@ -1,0 +1,59 @@
+{
+ "target": "T8 = close_fixed, 1, any: |close(t+1)/close(t) - 1| >= 5% (Phase 5, unchanged)",
+ "rank": "rv_20_rank_252: share of the last 252 rv_20 values <= today's (Phase 6 volatility rank); rv_20 = std of 20 daily log returns x sqrt(252)",
+ "period": {
+  "first": "2011-04-06",
+  "last": "2023-12-14",
+  "rows": 3195
+ },
+ "quintile_rule": "Q1: rank <= e1, Q2: e1 < rank <= e2, ..., Q5: rank > e4",
+ "edges": [
+  0.15000000000000027,
+  0.38095238095238093,
+  0.5952380952380952,
+  0.8134920634920635
+ ],
+ "overall": {
+  "event_rate": 0.27730829420970265,
+  "up_rate": 0.14898278560250391,
+  "down_rate": 0.12832550860719874
+ },
+ "table": [
+  {
+   "quintile": 1,
+   "rows": 639,
+   "event_rate": 0.20187793427230047,
+   "up_rate": 0.11424100156494522,
+   "down_rate": 0.08763693270735524
+  },
+  {
+   "quintile": 2,
+   "rows": 651,
+   "event_rate": 0.2119815668202765,
+   "up_rate": 0.11213517665130568,
+   "down_rate": 0.09984639016897082
+  },
+  {
+   "quintile": 3,
+   "rows": 633,
+   "event_rate": 0.24960505529225907,
+   "up_rate": 0.1500789889415482,
+   "down_rate": 0.0995260663507109
+  },
+  {
+   "quintile": 4,
+   "rows": 644,
+   "event_rate": 0.3027950310559006,
+   "up_rate": 0.14130434782608695,
+   "down_rate": 0.16149068322981366
+  },
+  {
+   "quintile": 5,
+   "rows": 628,
+   "event_rate": 0.42356687898089174,
+   "up_rate": 0.22929936305732485,
+   "down_rate": 0.1942675159235669
+  }
+ ],
+ "note": "다음 날 방향을 맞히는 근거는 없다(Phase 5 T1 기각, 방향 AUC 0.505). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다."
+}
