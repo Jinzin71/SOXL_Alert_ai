@@ -61,10 +61,10 @@ def chart_payload(dates, close, volume, adj_factor=1.0, tz="America/New_York") -
     ).encode()
 
 
-def mock_market(last=dt.date(2026, 11, 6), n=800, seed=7):
-    """One fixed price path on 2023-01-03..2026-11-30, cut at ``last`` (so a later fetch sees
+def mock_market(last=dt.date(2026, 11, 6), n=1200, seed=7):
+    """One fixed price path on 2019-01-02..2026-11-30, cut at ``last`` (so a later fetch sees
     the same values on the same dates, as real data would)."""
-    all_dates = [d.date() for d in cal.sessions(dt.date(2023, 1, 3), dt.date(2026, 11, 30))]
+    all_dates = [d.date() for d in cal.sessions(dt.date(2019, 1, 2), dt.date(2026, 11, 30))]
     rng = np.random.default_rng(seed)
     keep = [i for i, d in enumerate(all_dates) if d <= last][-n:]
     out = {}
@@ -293,7 +293,7 @@ def test_dry_run_writes_no_live_log_and_uses_the_new_format(root, cfg):
     out = json.loads(Path(res["json"]).read_text())
     msg = res["message"]
     assert msg.startswith("[SOXL 브리핑] 2026-11-06 (미국 종가 기준)")
-    assert "3일 내 큰 변동 경보: " in msg and "다음 거래일 ±5% 이상: 과거 같은 변동성 구간 " in msg
+    assert "3일 내 큰 변동 경보: " in msg and "다음 거래일 ±5% 이상: 같은 변동성 구간 과거 " in msg
     assert "AI 토론" in msg and "- 기술: " in msg and "요약: " in msg
     for gone in (
         "T7 원점수",
@@ -359,11 +359,20 @@ def facts_of(root, cfg):
 
         alert = quant.alert(root, cfg, frames, dt.date(2026, 11, 6))
         facts = quant.facts(cfg, frames, dt.date(2026, 11, 6), alert)
-        nd = nextday.today(nextday.load(root), quant.vol_rank(cfg, frames, dt.date(2026, 11, 6)))
-    facts["next_day"] = {
-        k: nd[k] for k in ("vol_rank", "quintile", "event_rate_pct", "up_rate_pct", "down_rate_pct")
-    }
+        table = nextday.load(root)
+        ranks = quant.vol_ranks(cfg, frames, dt.date(2026, 11, 6))
+        nd = nextday.today(table, quant.vol_rank(cfg, frames, dt.date(2026, 11, 6), ranks))
+        nd["recent"] = nextday.recent(
+            frames["soxl"], ranks, scenarios(root, cfg), dt.date(2026, 11, 6), table["edges"], 130
+        )
+    facts["next_day"] = LB.next_day_facts(nd)
     return facts
+
+
+def scenarios(root, cfg):
+    from soxl_alert.features.dataset import load_scenarios
+
+    return load_scenarios(root / cfg["labels"]["scenarios_file"])[0]
 
 
 def reply(stage, text):
@@ -549,3 +558,207 @@ def test_outcomes_are_scored_once_and_the_report_waits_for_the_sample(root, cfg)
     log.write_text("\n".join(text) + "\n")
     with pytest.raises(livelog.LogBroken):
         livelog.verify(log)
+
+
+# ----------------------------------------------------------------------------- recent 3 years
+def live_inputs(root, cfg, market=None, as_of=dt.date(2026, 11, 6)):
+    D.fetch(root, NOW, get=getter_for(market or mock_market()))
+    frames, _ = D.load(root)
+    from soxl_alert.live import quant
+
+    with guard.live_session():
+        ranks = quant.vol_ranks(cfg, frames, as_of)
+    return frames, ranks
+
+
+def hand_recent(soxl, ranks, edges, as_of, warmup=130, window=756):
+    """An independent count: next close vs today's, the table edges, the last 756 known rows."""
+    c = soxl["close"]
+    ret = c.shift(-1) / c - 1
+    df = pd.DataFrame({"ret": ret, "rank": ranks.reindex(c.index)})
+    df["pos"] = np.arange(len(df))
+    ok = df[(df.pos >= warmup) & df.ret.notna() & df["rank"].notna()]
+    ok = ok[ok.index < pd.Timestamp(as_of)].iloc[-window:]
+    q = np.searchsorted(edges, ok["rank"].to_numpy(), side="left") + 1
+    qt = np.searchsorted(edges, ranks.loc[pd.Timestamp(as_of)], side="left") + 1
+    sel = ok[q == qt]
+    big = sel.ret.abs() >= 0.05
+    return len(ok), len(sel), big.mean(), (sel.ret >= 0.05).mean(), (sel.ret <= -0.05).mean()
+
+
+def test_recent_window_uses_the_fixed_edges_and_756_known_rows(root, cfg):
+    frames, ranks = live_inputs(root, cfg)
+    table = nextday.load(root)
+    before = (root / nextday.TABLE).read_bytes()
+    with guard.live_session():
+        rc = nextday.recent(
+            frames["soxl"], ranks, scenarios(root, cfg), NOW.date(), table["edges"], 130
+        )
+    assert (root / nextday.TABLE).read_bytes() == before  # the table is only read
+    assert rc["window_rows"] == 756 and rc["window_complete"]
+    assert rc["window_last"] == "2026-11-05"  # today has no next-day result yet
+    sess = [d.date() for d in cal.sessions(dt.date(2023, 1, 1), dt.date(2026, 11, 5))]
+    assert rc["window_first"] == str(sess[-756])
+    assert rc["quintile"] == nextday.today(table, ranks.iloc[-1])["quintile"]
+    n_win, n, ev, up, down = hand_recent(frames["soxl"], ranks, table["edges"], NOW.date())
+    assert n_win == 756 and rc["rows"] == n and rc["insufficient"] == (n < 30)
+    assert rc["event_rate_pct"] == round(100 * ev)
+    assert (rc["up_rate_pct"], rc["down_rate_pct"]) == (round(100 * up), round(100 * down))
+    # other edges give another answer: the fixed ones are the ones used
+    other = nextday.recent(
+        frames["soxl"], ranks, scenarios(root, cfg), NOW.date(), [0.2, 0.4, 0.6, 0.8], 130
+    )
+    assert other["rows"] != rc["rows"] or other["quintile"] != rc["quintile"]
+
+
+def test_recent_window_is_short_when_history_is_short(root, cfg):
+    frames, ranks = live_inputs(root, cfg, market=mock_market(n=700))
+    with guard.live_session():
+        rc = nextday.recent(
+            frames["soxl"],
+            ranks,
+            scenarios(root, cfg),
+            NOW.date(),
+            nextday.load(root)["edges"],
+            130,
+        )
+    # 700 bars: ranks from bar 272 on, today excluded -> 700 - 271 - 1 = 428 rows
+    assert rc["window_rows"] == 428 and not rc["window_complete"]
+
+
+def test_short_sample_is_marked_and_its_rates_stay_out_of_the_message_and_llm(root, cfg):
+    frames, ranks = live_inputs(root, cfg)
+    rare = ranks.copy()
+    rare.iloc[:] = 0.05  # everything in Q1 ...
+    rare.iloc[-12:] = 0.99  # ... except today and the eleven sessions before it (Q5)
+    with guard.live_session():
+        rc = nextday.recent(
+            frames["soxl"], rare, scenarios(root, cfg), NOW.date(), nextday.load(root)["edges"], 130
+        )
+    assert rc["quintile"] == 5 and rc["rows"] == 11 and rc["insufficient"]
+    nd = {
+        "vol_rank": 0.99,
+        "quintile": 5,
+        "event_rate_pct": 42,
+        "up_rate_pct": 23,
+        "down_rate_pct": 19,
+        "recent": rc,
+    }
+    alert = {"as_of": "2026-11-06", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
+    line = LB.message(alert, {}, nd, {"valid": False}).splitlines()[3]
+    assert line == "다음 거래일 ±5% 이상: 같은 변동성 구간 과거 42% · 최근 3년 표본 부족 (11행)"
+    f = LB.next_day_facts(nd)
+    assert f["recent_rows"] == 11 and f["recent_sample_short"]
+    assert not any(k.startswith("recent_") and k.endswith("_pct") for k in f)
+
+
+def test_next_day_line_format():
+    alert = {"as_of": "2026-11-06", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
+    base = {"vol_rank": 0.9, "quintile": 5, "event_rate_pct": 42, "up_rate_pct": 23}
+    base["down_rate_pct"] = 19
+    rc = {"rows": 87, "insufficient": False, "event_rate_pct": 56, "up_rate_pct": 34}
+    rc["down_rate_pct"] = 22
+    lines = LB.message(alert, {}, {**base, "recent": rc}, {"valid": False}).splitlines()
+    assert lines[3] == (
+        "다음 거래일 ±5% 이상: 같은 변동성 구간 과거 42% · 최근 3년 56% (최근 상승 34% / 하락 22%)"
+    )
+    none = LB.message(alert, {}, {**base, "recent": None}, {"valid": False}).splitlines()[3]
+    assert none == "다음 거래일 ±5% 이상: 같은 변동성 구간 과거 42% · 최근 3년 계산 불가"
+
+
+def test_guard_admits_only_the_listed_descriptive_statistic(root, cfg):
+    from soxl_alert.alerting import tiers
+    from soxl_alert.features.dataset import build_dataset
+    from soxl_alert.models.baselines import LogReg
+    from soxl_alert.optimize.calibration import Calibrator
+
+    frames, ranks = live_inputs(root, cfg)
+    soxl = frames["soxl"]
+    assert guard.is_live(soxl) and guard.DESCRIPTIVE == {"recent_next_day_frequency"}
+    X = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0]})
+    y = np.array([0, 1, 0, 1])
+    with guard.live_session():
+        guard.allow_descriptive("recent_next_day_frequency", soxl)
+        rc = nextday.recent(
+            soxl, ranks, scenarios(root, cfg), NOW.date(), nextday.load(root)["edges"], 130
+        )
+        assert rc["role"] == "descriptive"
+        for name in ("threshold choice", "model fit", "calibration fit", "recent_frequency"):
+            with pytest.raises(guard.LiveDataMisuse):
+                guard.allow_descriptive(name, soxl)
+        for call in (  # the training side is still closed in the same session
+            lambda: LogReg(columns=("a",)).fit(X, y),
+            lambda: Calibrator("platt").fit(np.array([0.1, 0.9]), np.array([0, 1])),
+            lambda: tiers.threshold([0.1, 0.2, 0.3], 0.15),
+            lambda: tiers.threshold(ranks.dropna().to_numpy(), 0.15),
+            lambda: build_dataset(cfg),
+        ):
+            with pytest.raises(guard.LiveDataMisuse):
+                call()
+    with pytest.raises(guard.LiveDataMisuse):  # and outside it, for live-marked data
+        tiers.threshold(guard.mark_live(pd.Series([0.1, 0.2, 0.3])), 0.15)
+
+
+def test_fetch_asks_for_1200_sessions_and_t7_score_ignores_the_length(root, cfg):
+    urls = []
+    get = getter_for(mock_market())
+
+    def spy(url, timeout=30.0):
+        urls.append(url)
+        return get(url, timeout)
+
+    D.fetch(root, NOW, get=spy)
+    start = dt.datetime.fromtimestamp(int(re.search(r"period1=(\d+)", urls[0]).group(1)), dt.UTC)
+    sess = cal.sessions(dt.date(2019, 1, 1), NOW.date())
+    assert start.date() == sess[-D.HISTORY_SESSIONS].date() and D.HISTORY_SESSIONS == 1200
+    assert D.HISTORY_SESSIONS >= 756 + 1 + 272 + 130
+    frames, _ = D.load(root)
+    assert len(frames["soxl"]) == 1200
+    from soxl_alert.live import quant
+
+    short = {k: guard.mark_live(v.iloc[-800:].copy()) for k, v in frames.items()}
+    with guard.live_session():
+        a = quant.alert(root, cfg, frames, NOW.date())["horizons"]["3d"]
+        b = quant.alert(root, cfg, short, NOW.date())["horizons"]["3d"]
+    assert a["raw_score"] == pytest.approx(b["raw_score"], abs=1e-12) and a["status"] == b["status"]
+
+
+def test_recent_values_never_move_the_stage_and_reach_json_and_live_log(root, cfg, monkeypatch):
+    res = run(root, cfg)  # dry-run
+    out = json.loads(Path(res["json"]).read_text())
+    rc = out["next_day"]["recent"]
+    assert out["next_day"]["recent_note"] == nextday.RECENT_NOTE and rc["window_rows"] == 756
+    assert "최근 3년" in res["message"]
+    fake = {**rc, "event_rate_pct": 99, "up_rate_pct": 99, "down_rate_pct": 0, "rows": 500}
+    fake["insufficient"] = False
+    with monkeypatch.context() as mp:
+        mp.setattr(nextday, "recent", lambda *a, **k: fake)
+        res2 = run(root, cfg)  # dry-run with absurd recent values
+    out2 = json.loads(Path(res2["json"]).read_text())
+    assert out2["final_stage"] == out["final_stage"]
+    assert out2["horizons"]["3d"]["raw_score"] == out["horizons"]["3d"]["raw_score"]
+    assert "최근 3년 99%" in res2["message"]
+    run(root, cfg, send=True, post=ok_post([]))
+    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
+    assert brief["recent_rows"] == rc["rows"] and brief["recent_window_rows"] == 756
+    assert brief["recent_event_rate_pct"] == rc["event_rate_pct"]
+    assert brief["recent_up_rate_pct"] == rc["up_rate_pct"]
+    assert brief["recent_down_rate_pct"] == rc["down_rate_pct"]
+    assert brief["recent_sample_short"] == rc["insufficient"]
+
+
+def test_llm_may_quote_recent_numbers_but_not_invent_or_forecast(root, cfg):
+    facts = facts_of(root, cfg)
+    stage = facts["quant"]["stage"]
+    nd = facts["next_day"]
+    assert nd["recent_window_sessions"] == 756 and "recent_rows" in nd
+    if not nd["recent_sample_short"]:
+        ok = f"최근 3년 같은 구간 빈도는 {nd['recent_event_rate_pct']}%였다."
+        assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: reply(stage, ok))["valid"]
+        made_up = nd["recent_event_rate_pct"] + 7
+        bad_num = reply(stage, f"최근 3년 빈도는 {made_up}%였다.")
+        r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad_num)
+        assert not r["valid"] and r["code"] == "rejected"
+    bad_dir = reply(stage, "최근 빈도로 보면 내일은 하락할 것 같다.")
+    r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad_dir)
+    assert not r["valid"] and "direction claim" in r["reason"]

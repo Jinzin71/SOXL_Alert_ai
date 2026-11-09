@@ -22,7 +22,7 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.agents.roles import ROLES
 from soxl_alert.live import gemini, secrets
 
-PROMPT_VERSION = "live-v1"
+PROMPT_VERSION = "live-v2"  # v2: next_day carries the recent 3-year frequencies (record 26)
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # four opinions, one rebuttal, one summary
 MAX_CALLS = ROUNDS * ROUND_ASKS  # 12 (each call has gemini.RETRIES = 1 transport retry)
@@ -67,6 +67,7 @@ RULES = """규칙:
 - 아래 입력 JSON의 숫자만 쓴다. 입력에 없는 숫자를 만들지 않는다. 뉴스·웹·도구를 쓰지 않는다.
 - 경보 단계는 입력의 quant.stage 그대로다. 단계를 바꾸거나 다른 단계 이름을 쓰지 않는다.
 - 방향(급등/급락)을 예측하지 않는다. next_day의 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
+  recent_로 시작하는 최근 3년 값도 마찬가지다.
 - 매매를 권하지 않는다.
 - 답은 JSON 하나만: {"stage": "<quant.stage 그대로>", "opinion": "<한국어 3문장 이내>"}"""
 

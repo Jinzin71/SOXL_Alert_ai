@@ -7,6 +7,10 @@ its volatility-rank baselines (``alerting/rates.VOL_RANK``). Quintile edges and 
 from the development period only (2010..2023, after the 130-session warm-up, label end before
 2024-01-02). ``compute`` runs once on the development store; the table is committed and its
 SHA-256 is pinned here; the briefing only loads and checks it.
+
+``recent`` (decision record 26) adds the same frequencies on the live bars of the last 756 sessions
+whose next-session result is known, with the table's fixed edges: a descriptive statistic on live
+data (``guard.allow_descriptive``), never used for a stage, threshold or model.
 """
 
 from __future__ import annotations
@@ -19,6 +23,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from soxl_alert.live import guard
+
 TABLE = Path("models/live/next_day_table.json")
 TABLE_SHA256 = "41ab832ec06d453217cca6e0af010bbaa6517dc9f3dfbd04e56242487bc9c979"
 VOL_RANK = "rv_20_rank_252"
@@ -26,6 +32,14 @@ T8 = ("close_fixed", 1, "any")
 NOTE = (
     "다음 날 방향을 맞히는 근거는 없다(Phase 5 T1 기각, 방향 AUC 0.505). "
     "상승·하락 비율은 과거 빈도일 뿐 예측이 아니다."
+)
+
+
+RECENT_SESSIONS = 756  # about three years
+MIN_RECENT_ROWS = 30  # fewer rows in today's quintile -> "표본 부족"
+RECENT_NOTE = (
+    "최근 3년 빈도는 운영 데이터의 최근 756거래일(다음 날 결과가 확정된 행) 가운데 오늘과 같은 "
+    "분위(고정 경계)의 서술 통계다. 경보 단계·임계값·모델에 쓰지 않는다."
 )
 
 
@@ -151,4 +165,57 @@ def today(table: dict, rank: float) -> dict:
         "down_rate_pct": round(100 * row["down_rate"]),
         "rows": row["rows"],
         "period": f"{table['period']['first']}..{table['period']['last']}",
+    }
+
+
+def recent(soxl: pd.DataFrame, ranks: pd.Series, scenarios, as_of, edges, warmup: int) -> dict:
+    """Recent next-session frequencies in today's quintile (descriptive, decision record 26).
+
+    Rows: the last ``RECENT_SESSIONS`` bars before ``as_of`` whose T8 label is known (the next
+    close exists), whose volatility rank exists and that lie after the first ``warmup`` bars of
+    the fetched history. Quintiles use the table's fixed ``edges``.
+    """
+    guard.allow_descriptive("recent_next_day_frequency", soxl)
+    from soxl_alert.labels.events import all_labels
+
+    as_ts = pd.Timestamp(as_of)
+    s = soxl.loc[soxl.index <= as_ts]
+    sc = [x for x in scenarios if x.name == T8[0]]
+    lab = all_labels(s[["open", "high", "low", "close"]], sc, [T8[1]])
+    base = f"{T8[0]}__h{T8[1]}"
+    up, down = lab[f"{base}__up"], lab[f"{base}__down"]
+    y = pd.concat([up, down], axis=1).max(axis=1, skipna=False)
+    r = ranks.reindex(s.index)
+    keep = (
+        (np.arange(len(s)) >= warmup)
+        & y.notna().to_numpy()
+        & r.notna().to_numpy()
+        & (s.index < as_ts)
+    )
+    idx = s.index[keep][-RECENT_SESSIONS:]
+    if as_ts not in r.index or pd.isna(r.loc[as_ts]):
+        raise ValueError("no volatility rank today")
+    q = quintile(float(r.loc[as_ts]), edges)
+    qs = np.array([quintile(v, edges) for v in r.loc[idx].to_numpy()])
+    m = qs == q
+    n = int(m.sum())
+
+    def pct(x):
+        return round(100 * float(x[m].mean())) if n else None
+
+    return {
+        "quintile": q,
+        "rows": n,
+        "insufficient": n < MIN_RECENT_ROWS,
+        "event_rate_pct": pct(y.loc[idx].to_numpy()),
+        "up_rate_pct": pct(up.loc[idx].to_numpy()),
+        "down_rate_pct": pct(down.loc[idx].to_numpy()),
+        "window_rows": len(idx),
+        "window_complete": len(idx) == RECENT_SESSIONS,
+        "window_first": str(idx[0].date()) if len(idx) else None,
+        "window_last": str(idx[-1].date()) if len(idx) else None,
+        "window_sessions": RECENT_SESSIONS,
+        "min_rows": MIN_RECENT_ROWS,
+        "edges": "next_day_table.json (fixed, 2010..2023)",
+        "role": "descriptive",
     }

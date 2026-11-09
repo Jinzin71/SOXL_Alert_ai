@@ -36,7 +36,14 @@ ADJUSTMENT = (
 USER_AGENT = "soxl-alert/0.1 (personal research briefing)"
 ET = ZoneInfo("America/New_York")
 SETTLE_MINUTES = 15  # a session's bar is final this long after the 16:00 close
-HISTORY_SESSIONS = 760  # >= 272 (longest T7 lookback) + 130 warm-up, plus label horizon slack
+# Sessions fetched (decision record 26): 756 recent rows + 1 (today) + 272 (rv_20_rank_252: 21
+# bars for rv_20, 252 for the rank) + 130 warm-up = 1,159, plus 41 spare. T7's ten features are
+# fixed-length windows, so the longer history does not change the T7 score.
+RECENT_ROWS = 756
+RANK_BARS = 272
+WARMUP_BARS = 130
+HISTORY_SESSIONS = 1200
+assert HISTORY_SESSIONS >= RECENT_ROWS + 1 + RANK_BARS + WARMUP_BARS
 OVERLAP_TOLERANCE = 0.005  # relative, on the as-traded close
 RETRIES = 3  # on HTTP 429 or 5xx only, exponential wait 2, 4, 8 s (decision record 24-5)
 
@@ -108,7 +115,8 @@ def last_final_session(now_utc: dt.datetime) -> dt.date:
 def fetch(root: Path, now_utc: dt.datetime, get=http_get, sleep=time.sleep) -> dict:
     """Fetch every symbol, keep bars up to the last final session, write CSV + manifest."""
     last = last_final_session(now_utc)
-    start = cal.sessions(last - dt.timedelta(days=int(HISTORY_SESSIONS * 1.6)), last)[0].date()
+    window = cal.sessions(last - dt.timedelta(days=int(HISTORY_SESSIONS * 1.6)), last)
+    start = window[-HISTORY_SESSIONS].date()  # exactly HISTORY_SESSIONS sessions up to ``last``
     d = Path(root) / LIVE_DIR
     d.mkdir(parents=True, exist_ok=True)
     entries = {}

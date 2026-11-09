@@ -117,10 +117,16 @@ def facts(cfg: dict, frames: dict, as_of, alert_out: dict) -> dict:
     return {"as_of": str(as_ts.date()), "technical": tech, "quant": quant, "regime": regime}
 
 
-def vol_rank(cfg: dict, frames: dict, as_of) -> float | None:
-    """Today's rv_20_rank_252 (the Phase 6 volatility rank) from the live bars."""
-    as_ts = pd.Timestamp(as_of)
+def vol_ranks(cfg: dict, frames: dict, as_of) -> pd.Series:
+    """rv_20_rank_252 (the Phase 6 volatility rank) of every live bar up to ``as_of``."""
     f = features(frames, cfg)
-    if as_ts not in f.index or pd.isna(f.loc[as_ts, "rv_20_rank_252"]):
+    return f.loc[f.index <= pd.Timestamp(as_of), "rv_20_rank_252"]
+
+
+def vol_rank(cfg: dict, frames: dict, as_of, ranks: pd.Series | None = None) -> float | None:
+    """Today's rv_20_rank_252 from the live bars."""
+    as_ts = pd.Timestamp(as_of)
+    r = vol_ranks(cfg, frames, as_of) if ranks is None else ranks
+    if as_ts not in r.index or pd.isna(r.loc[as_ts]):
         return None
-    return float(f.loc[as_ts, "rv_20_rank_252"])
+    return float(r.loc[as_ts])

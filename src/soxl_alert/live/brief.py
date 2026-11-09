@@ -64,6 +64,36 @@ def _f2(v) -> str:
     return "?" if v is None else f"{float(v):.2f}"
 
 
+def _recent(nd: dict) -> str:
+    """The recent 3-year part of the next-day line (decision record 26)."""
+    rc = nd.get("recent")
+    if not rc:
+        return " · 최근 3년 계산 불가"
+    if rc["insufficient"]:
+        return f" · 최근 3년 표본 부족 ({rc['rows']}행)"
+    return (
+        f" · 최근 3년 {rc['event_rate_pct']}% "
+        f"(최근 상승 {rc['up_rate_pct']}% / 하락 {rc['down_rate_pct']}%)"
+    )
+
+
+def next_day_facts(nd: dict) -> dict:
+    """The LLM input ``next_day``: the fixed table's numbers, and the recent ones unless the
+    sample is short (then only its size)."""
+    out = {
+        k: nd[k] for k in ("vol_rank", "quintile", "event_rate_pct", "up_rate_pct", "down_rate_pct")
+    }
+    rc = nd.get("recent")
+    if rc:
+        out["recent_window_sessions"] = rc["window_sessions"]
+        out["recent_rows"] = rc["rows"]
+        out["recent_sample_short"] = rc["insufficient"]
+        if not rc["insufficient"]:
+            for k in ("event_rate_pct", "up_rate_pct", "down_rate_pct"):
+                out[f"recent_{k}"] = rc[k]
+    return out
+
+
 def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
     h = alert["horizons"]["3d"] or {}
     stage = h.get("status", "ABSTAIN")
@@ -74,8 +104,7 @@ def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
         o.append(f"3일 내 큰 변동 경보: {STAGE_KO.get(stage, stage)}")
     if nd:
         o.append(
-            f"다음 거래일 ±5% 이상: 과거 같은 변동성 구간 {nd['event_rate_pct']}% "
-            f"(상승 {nd['up_rate_pct']}% / 하락 {nd['down_rate_pct']}%)"
+            f"다음 거래일 ±5% 이상: 같은 변동성 구간 과거 {nd['event_rate_pct']}%" + _recent(nd)
         )
     else:
         o.append("다음 거래일 ±5% 이상: 계산 불가 (변동성 순위 없음)")
@@ -177,20 +206,14 @@ def run(
             alert = quant.alert(root, cfg, frames, as_of)
             h = alert["horizons"]["3d"]
             table = nextday.load(root)
-            rank = quant.vol_rank(cfg, frames, as_of)
+            ranks = quant.vol_ranks(cfg, frames, as_of)
+            rank = quant.vol_rank(cfg, frames, as_of, ranks)
             nd = nextday.today(table, rank) if rank is not None else None
+            if nd is not None:
+                nd["recent"] = _recent_or_none(cfg, frames, ranks, scenarios, as_of, table)
             facts = quant.facts(cfg, frames, as_of, alert) if h.get("status") != "ABSTAIN" else {}
             if facts and nd:
-                facts["next_day"] = {
-                    k: nd[k]
-                    for k in (
-                        "vol_rank",
-                        "quintile",
-                        "event_rate_pct",
-                        "up_rate_pct",
-                        "down_rate_pct",
-                    )
-                }
+                facts["next_day"] = next_day_facts(nd)
         commentary = {"valid": False, "code": "disabled", "reason": "LLM disabled", "rounds": []}
         if use_llm and facts:
             kw = {"env": env} | ({"generate": generate} if generate else {})
@@ -213,7 +236,12 @@ def run(
             "mode": "dry-run" if dry else "send",
             "next_day": None
             if nd is None
-            else {**nd, "table_sha256": nextday.TABLE_SHA256, "note": nextday.NOTE},
+            else {
+                **nd,
+                "table_sha256": nextday.TABLE_SHA256,
+                "note": nextday.NOTE,
+                "recent_note": nextday.RECENT_NOTE,
+            },
             "commentary": commentary,
             "facts": facts,
             "overlap_check": ov,
@@ -237,6 +265,7 @@ def run(
                 "alert": TI.WARNING <= _code(stage),
                 "vol_rank": None if nd is None else nd["vol_rank"],
                 "quintile": None if nd is None else nd["quintile"],
+                **_recent_log(nd),
                 "code_commit": code_commit(root),
                 "message_sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "commentary_valid": bool(commentary.get("valid")),
@@ -257,6 +286,38 @@ def run(
         err = secrets.safe(e, env)
         write({"kind": "error", "date": str(now_utc.date()), "error": str(err)[:500]})
         raise err from None
+
+
+def _recent_or_none(cfg, frames, ranks, scenarios, as_of, table) -> dict | None:
+    """Descriptive only: a failure here leaves the line "계산 불가" and never stops the T7 brief;
+    a guard refusal is not a failure and is raised."""
+    try:
+        return nextday.recent(
+            frames["soxl"],
+            ranks,
+            scenarios,
+            as_of,
+            table["edges"],
+            int(cfg["indicators"]["warmup_sessions"]),
+        )
+    except guard.LiveDataMisuse:
+        raise
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _recent_log(nd: dict | None) -> dict:
+    rc = (nd or {}).get("recent")
+    if not rc:
+        return {"recent_rows": None, "recent_window_rows": None}
+    return {
+        "recent_event_rate_pct": rc["event_rate_pct"],
+        "recent_up_rate_pct": rc["up_rate_pct"],
+        "recent_down_rate_pct": rc["down_rate_pct"],
+        "recent_rows": rc["rows"],
+        "recent_window_rows": rc["window_rows"],
+        "recent_sample_short": rc["insufficient"],
+    }
 
 
 def _code(stage: str | None) -> int:
