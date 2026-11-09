@@ -20,6 +20,7 @@ import pandas as pd
 
 from soxl_alert.alerting import tiers as TI
 from soxl_alert.features.dataset import Dataset, frame_sha256
+from soxl_alert.live.guard import refuse_training
 from soxl_alert.models.baselines import VolRule
 from soxl_alert.optimize import calibration as C
 from soxl_alert.optimize import nested as N
@@ -165,6 +166,7 @@ def freeze(root: Path, cfg: dict, ds: Dataset, out_dir: Path, log=print) -> dict
 
 def rebuild(card: dict, ds: Dataset, cfg: dict):
     """Retrain the frozen model on the same development rows; returns (model, ok, sha)."""
+    refuse_training("frozen-model rebuild")
     _, rows, _ = rows_and_fold(ds, cfg)
     X = N.aligned(ds.features, rows)
     spec = N.ModelSpec(card["spec"]["kind"], card["spec"]["config"], tuple(X.columns))

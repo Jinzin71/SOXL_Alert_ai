@@ -154,8 +154,24 @@ def run_alert(
         raise ValueError(f"{as_of} is not an NYSE session")
     card_path = card_path or latest_card(root)
     card = json.loads(card_path.read_text(encoding="utf-8"))
+    out = new_output(card, cfg, as_of)
+    model, ok, sha = rebuild(card, ds, cfg)
+    if not ok:
+        out["horizons"]["3d"] = {
+            "status": "ABSTAIN",
+            "reason": "model fingerprint mismatch "
+            f"({sha[:12]} != {card['fingerprint']['sha256'][:12]})",
+        }
+        return out
+    override = read_input_csv(input_csv) if input_csv else None
+    feats = build_inference_features(cfg, root, as_ts, override)
+    return score_features(out, card, model, feats, as_ts, cfg)
+
+
+def new_output(card: dict, cfg: dict, as_of) -> dict:
+    """The output skeleton (master plan section 9) before scoring."""
     p6 = cfg["phase6"]
-    out = {
+    return {
         "as_of": str(as_of),
         "symbol": cfg.get("symbol", "SOXL"),
         "model_id": card["model_id"],
@@ -188,16 +204,13 @@ def run_alert(
         "warnings": [],
         "disclaimer": DISCLAIMER,
     }
-    model, ok, sha = rebuild(card, ds, cfg)
-    if not ok:
-        out["horizons"]["3d"] = {
-            "status": "ABSTAIN",
-            "reason": "model fingerprint mismatch "
-            f"({sha[:12]} != {card['fingerprint']['sha256'][:12]})",
-        }
-        return out
-    override = read_input_csv(input_csv) if input_csv else None
-    feats = build_inference_features(cfg, root, as_ts, override)
+
+
+def score_features(out: dict, card: dict, model, feats: pd.DataFrame, as_ts, cfg: dict) -> dict:
+    """Score the as-of row of ``feats`` with ``model`` (the frozen card's model): abstain rules,
+    tier, baselines, regime, contributions. Shared by ``run_alert`` and the live briefing."""
+    p6 = cfg["phase6"]
+    as_of = as_ts.date()
     if as_ts not in feats.index:
         out["horizons"]["3d"] = {
             "status": "ABSTAIN",
@@ -258,7 +271,9 @@ def run_alert(
     if outside:
         out["warnings"].append(f"{len(outside)} feature(s) outside the training support: {outside}")
     out["regime"] = regime_of(x.iloc[0])
-    out["top_features"] = contributions(model, x)
+    out["top_features"] = (
+        model.contributions(x) if hasattr(model, "contributions") else contributions(model, x)
+    )
     out["model_disagreement"] = {
         "t7_alert": tier >= TI.WARNING,
         "agrees_with_volrank_high": (tier >= TI.WARNING) == (hi_tier >= TI.WARNING),

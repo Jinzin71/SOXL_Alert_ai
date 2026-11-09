@@ -6,6 +6,7 @@ import numpy as np
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
+from soxl_alert.live.guard import refuse_training
 from soxl_alert.validation import metrics as M
 
 EPS = 1e-6
@@ -25,6 +26,7 @@ class Calibrator:
         self.model_ = None
 
     def fit(self, p, y):
+        refuse_training("calibration fit")
         y = np.asarray(y, dtype=int)
         if self.method == "platt" and 0 < y.sum() < len(y):
             self.model_ = LogisticRegression(C=1e6, max_iter=1000).fit(_logit(p), y)

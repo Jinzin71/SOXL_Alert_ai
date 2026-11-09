@@ -83,6 +83,19 @@ def main(argv: list[str] | None = None) -> int:
         help="required to overwrite the frozen development store (changes the model fingerprint)",
     )
     sub.add_parser("oos-report", help="final-OOS report from committed records (no re-run)")
+    br = sub.add_parser("brief", help="daily T7 briefing (decision record 23)")
+    mode = br.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true", help="print message and JSON, no send")
+    mode.add_argument("--send", action="store_true", help="send to Telegram")
+    br.add_argument("--no-fetch", action="store_true", help="use data/live as it is")
+    br.add_argument("--no-llm", action="store_true", help="numbers only, no Gemini call")
+    br.add_argument("--log", default=None, help="live log path (default live/log.jsonl)")
+    br.add_argument("--out", dest="brief_out", default=None, help="directory for the JSON")
+    br.add_argument("--now", default=None, help="UTC time (ISO) to use instead of the clock")
+    lr = sub.add_parser("live-report", help="cumulative live-log scores")
+    lr.add_argument("--log", default=None)
+    nf = sub.add_parser("live-notify-failure", help="short Telegram failure notice (no secrets)")
+    nf.add_argument("--hint", default="")
     ia = sub.add_parser(
         "oos-issue-approval", help="HUMAN STEP: issue the one-time approval phrase (shown once)"
     )
@@ -276,6 +289,47 @@ def main(argv: list[str] | None = None) -> int:
                 print("refused: --confirm must equal the active registration id")
                 return 2
             print(issue_approval(PROJECT_ROOT, cfg))
+            return 0
+        if args.command == "brief":
+            import json as _json
+
+            from soxl_alert.live import brief as LB
+
+            now = (
+                dt.datetime.fromisoformat(args.now).astimezone(dt.UTC)
+                if args.now
+                else dt.datetime.now(dt.UTC)
+            )
+            res = LB.run(
+                PROJECT_ROOT,
+                cfg,
+                now,
+                send=args.send,
+                fetch=not args.no_fetch,
+                use_llm=not args.no_llm,
+                log_path=Path(args.log) if args.log else None,
+                out_dir=Path(args.brief_out) if args.brief_out else None,
+            )
+            if res["status"] == "BRIEFED":
+                print(res["message"])
+                print()
+                print(f"JSON: {res['json']}")
+            else:
+                print(_json.dumps(res, ensure_ascii=False))
+            return 0
+        if args.command == "live-report":
+            import json as _json
+
+            from soxl_alert.live import livelog
+
+            log = Path(args.log) if args.log else PROJECT_ROOT / livelog.REL
+            print(_json.dumps(livelog.report(log), ensure_ascii=False, indent=1))
+            return 0
+        if args.command == "live-notify-failure":
+            from soxl_alert.live import brief as LB
+
+            LB.notify_failure(args.hint)
+            print("failure notice sent")
             return 0
         if args.command == "sync-store":
             from soxl_alert.data.store import sync_eval_store, sync_store

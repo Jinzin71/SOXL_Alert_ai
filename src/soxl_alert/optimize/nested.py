@@ -18,6 +18,7 @@ import optuna
 import pandas as pd
 
 from soxl_alert.agents.adjudicate import candidate_model
+from soxl_alert.live.guard import refuse_training
 from soxl_alert.optimize import calibration as C
 from soxl_alert.optimize import space
 from soxl_alert.optimize.targets import TargetRows
@@ -96,6 +97,7 @@ class ModelSpec:
 
 
 def inner_eval(spec: ModelSpec, X: pd.DataFrame, y: np.ndarray, of: OuterFold, tree_params=None):
+    refuse_training("inner evaluation", X)
     if len(X) != len(y):
         raise ValueError("features are not aligned with the target rows")
     Xtr, ytr = X.iloc[of.train], y[of.train]
@@ -160,6 +162,7 @@ def search(
 ):
     """Optuna TPE inside the inner folds of one outer fold. Every trial (complete, failed) is
     logged. Returns the best (spec, inner evaluation, study info)."""
+    refuse_training("model search", X)
     oc = pcfg["optuna"]
     all_cols = tuple(s.name for s in specs)
     kept: dict[int, tuple[ModelSpec, dict]] = {}

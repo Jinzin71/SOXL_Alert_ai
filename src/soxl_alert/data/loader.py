@@ -23,6 +23,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from soxl_alert.live.guard import refuse_live_path
+
 COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
     "date": ("date", "timestamp", "datetime", "time", "날짜", "일자"),
     "open": ("open", "시가"),
@@ -291,6 +293,7 @@ def _load_source(manifest_path, source_id, root, before, since=None, role="dev")
                 Path(root), entry["symbol"], source_id, before, since, role
             )
         return store.load_store_macro(Path(root), entry["macro"], source_id, before, since, role)
+    refuse_live_path(entry.get("path", ""))
     columns = tuple(c for c in entry.get("columns", ["date", "close"]) if c != "adj_close")
     data = load_ohlcv(
         Path(root) / entry["path"], source_id=source_id, required=columns, manifest_entry=entry

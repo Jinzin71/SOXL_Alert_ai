@@ -24,6 +24,7 @@ from soxl_alert.features.build import (
     build_features,
 )
 from soxl_alert.labels.events import LabelScenario, all_labels
+from soxl_alert.live.guard import refuse_training
 from soxl_alert.research.periods import ResearchPeriods, development_mask
 
 FLOAT_FORMAT = "%.10g"
@@ -62,6 +63,7 @@ def build_dataset(
     withholds every row dated after it (follow-up studies, through ``StudyContext``)."""
     from soxl_alert.research.periods import seal_cutoff
 
+    refuse_training("dataset build")
     manifest = root / cfg["data"]["manifest"]
     fcfg = cfg["features"]
     sealed_before = seal_cutoff(cfg, oos_access)

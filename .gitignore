@@ -18,3 +18,7 @@ __pycache__/
 build/
 dist/
 output/
+
+# live briefing (decision record 23): operational data and the local live log
+data/live/
+/live/

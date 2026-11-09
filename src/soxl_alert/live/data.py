@@ -1,0 +1,175 @@
+"""Live daily bars (role ``live``, ``data/live/``, Git-excluded; decision record 23-1).
+
+Source: Yahoo Finance's public daily chart endpoint, the vendor of the development store, with the
+same adjustment basis: OHLC scaled by adjclose/close (split- and dividend-adjusted as of the
+retrieval), ``close_raw`` = the as-traded close. No API key. Every file written gets a manifest
+entry in ``data/live/manifest.json`` (source, retrieval UTC, time zone, adjustment, SHA-256).
+These frames are marked live (``guard.mark_live``) and serve inference and live-log scoring only.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from soxl_alert.data import calendar as cal
+from soxl_alert.live import guard
+
+LIVE_DIR = guard.LIVE_DIR
+MANIFEST = LIVE_DIR / "manifest.json"
+REFERENCE = Path("models/live/reference_closes.json")
+SYMBOLS = {"soxl": "SOXL", "soxx": "SOXX", "qqq": "QQQ", "spy": "SPY", "vix": "^VIX"}
+SOURCE = "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d"
+ADJUSTMENT = (
+    "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; "
+    "close_raw is the as-traded close (same basis as data/store_manifest.json)"
+)
+USER_AGENT = "soxl-alert/0.1 (personal research briefing)"
+ET = ZoneInfo("America/New_York")
+SETTLE_MINUTES = 15  # a session's bar is final this long after the 16:00 close
+HISTORY_SESSIONS = 760  # >= 272 (longest T7 lookback) + 130 warm-up, plus label horizon slack
+OVERLAP_TOLERANCE = 0.005  # relative, on the as-traded close
+
+
+class LiveDataError(RuntimeError):
+    pass
+
+
+def http_get(url: str, timeout: float = 30.0) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (fixed https host)
+        return r.read()
+
+
+def chart_url(symbol: str, start: dt.date, end: dt.date) -> str:
+    p1 = int(dt.datetime.combine(start, dt.time(), dt.UTC).timestamp())
+    p2 = int(dt.datetime.combine(end + dt.timedelta(days=1), dt.time(), dt.UTC).timestamp())
+    q = urllib.parse.urlencode(
+        {"period1": p1, "period2": p2, "interval": "1d", "includeAdjustedClose": "true"}
+    )
+    return f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{q}"
+
+
+def parse_chart(payload: bytes) -> pd.DataFrame:
+    doc = json.loads(payload)
+    err = doc.get("chart", {}).get("error")
+    if err:
+        raise LiveDataError(f"chart error: {err}")
+    res = doc["chart"]["result"][0]
+    tz = ZoneInfo(res["meta"].get("exchangeTimezoneName", "America/New_York"))
+    ts = res.get("timestamp") or []
+    q = res["indicators"]["quote"][0]
+    adj = (res["indicators"].get("adjclose") or [{}])[0].get("adjclose")
+    dates = [dt.datetime.fromtimestamp(t, dt.UTC).astimezone(tz).date() for t in ts]
+    df = pd.DataFrame(
+        {k: q.get(k) for k in ("open", "high", "low", "close", "volume")},
+        index=pd.DatetimeIndex(pd.to_datetime(dates), name="date"),
+    ).astype(float)
+    df["close_raw"] = df["close"]
+    factor = (pd.Series(adj, index=df.index, dtype=float) / df["close"]) if adj else 1.0
+    for c in ("open", "high", "low", "close"):
+        df[c] = df[c] * factor
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+    return df.dropna(subset=["open", "high", "low", "close"])
+
+
+def last_final_session(now_utc: dt.datetime) -> dt.date:
+    """The latest NYSE session whose bar is final at ``now_utc`` (16:00 ET close + 15 min)."""
+    now = now_utc.astimezone(ET)
+    day = now.date()
+    if cal.is_session(day) and now.time() >= dt.time(16, SETTLE_MINUTES):
+        return day
+    return cal.last_session_on_or_before(day - dt.timedelta(days=1))
+
+
+def fetch(root: Path, now_utc: dt.datetime, get=http_get) -> dict:
+    """Fetch every symbol, keep bars up to the last final session, write CSV + manifest."""
+    last = last_final_session(now_utc)
+    start = cal.sessions(last - dt.timedelta(days=int(HISTORY_SESSIONS * 1.6)), last)[0].date()
+    d = Path(root) / LIVE_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    for key, sym in SYMBOLS.items():
+        df = parse_chart(get(chart_url(sym, start, last)))
+        df = df.loc[df.index <= pd.Timestamp(last)]
+        if df.empty:
+            raise LiveDataError(f"{sym}: no bars")
+        path = d / f"{key}.csv"
+        data = df.to_csv(float_format="%.6f", date_format="%Y-%m-%d").encode()
+        path.write_bytes(data)
+        entries[f"{key}.csv"] = {
+            "symbol": sym,
+            "source": SOURCE,
+            "retrieved_utc": now_utc.astimezone(dt.UTC).isoformat(timespec="seconds"),
+            "timezone": "America/New_York (dates)",
+            "adjustment": ADJUSTMENT,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "rows": len(df),
+            "first": str(df.index[0].date()),
+            "last": str(df.index[-1].date()),
+        }
+    manifest = {"role": "live", "last_final_session": str(last), "files": entries}
+    (Path(root) / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
+    return manifest
+
+
+def load(root: Path) -> tuple[dict[str, pd.DataFrame], dict]:
+    """Live frames (marked live) after checking every file against the manifest."""
+    m = json.loads((Path(root) / MANIFEST).read_text(encoding="utf-8"))
+    out = {}
+    for name, e in m["files"].items():
+        raw = (Path(root) / LIVE_DIR / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != e["sha256"]:
+            raise LiveDataError(f"{name} does not match data/live/manifest.json")
+        df = pd.read_csv(Path(root) / LIVE_DIR / name, index_col=0, parse_dates=True)
+        df.index.name = "date"
+        out[name.removesuffix(".csv")] = guard.mark_live(df)
+    return out, m
+
+
+def data_sha256(manifest: dict) -> str:
+    files = {k: v["sha256"] for k, v in sorted(manifest["files"].items())}
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def overlap_check(soxl: pd.DataFrame, reference: dict) -> dict:
+    """Compare the live as-traded close with the development store's on the reference dates."""
+    ref = pd.Series(reference["close_raw"], dtype=float)
+    ref.index = pd.to_datetime(ref.index)
+    common = ref.index.intersection(soxl.index)
+    if len(common) == 0:
+        return {"ok": True, "compared": 0, "note": "no overlapping dates"}
+    rel = (soxl.loc[common, "close_raw"] / ref.loc[common] - 1).abs()
+    bad = rel[rel > OVERLAP_TOLERANCE]
+    return {
+        "ok": bad.empty,
+        "compared": int(len(common)),
+        "max_rel_diff": float(rel.max()),
+        "tolerance": OVERLAP_TOLERANCE,
+        "outside": {str(k.date()): float(v) for k, v in bad.items()},
+    }
+
+
+def export_reference(root: Path, sessions_back: int = 60) -> Path:
+    """One-time: the development store's as-traded SOXL closes of its last sessions (to
+    2026-11-03), for the overlap check where the store itself is absent (GitHub Actions)."""
+    from soxl_alert.data import store
+
+    d = store.load_store_market(Path(root), "SOXL", since=pd.Timestamp("2026-01-01"))
+    tail = d.frame["close_raw"].iloc[-sessions_back:]
+    out = {
+        "source": "data/raw/soxl_alert_store (development store), manifest sha256 " + d.meta.sha256,
+        "column": "close_raw (as-traded)",
+        "close_raw": {str(k.date()): float(v) for k, v in tail.items()},
+    }
+    path = Path(root) / REFERENCE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    return path

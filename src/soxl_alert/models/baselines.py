@@ -29,6 +29,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from soxl_alert.live.guard import refuse_training
+
 CHART_GROUPS = ("rsi", "stochastic", "bands")
 
 
@@ -50,6 +52,7 @@ class NaivePrevalence(Baseline):
     rate_: float = field(default=np.nan, init=False)
 
     def fit(self, X, y):
+        refuse_training("model fit", X)
         self.rate_ = float(np.mean(y))
         return self
 
@@ -77,6 +80,7 @@ class StateRateModel(Baseline):
         raise NotImplementedError
 
     def fit(self, X, y):
+        refuse_training("model fit", X)
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
         s = self.states(X, fitting=True)
         self.base_ = float(y.mean())
@@ -122,6 +126,7 @@ class LogReg(Baseline):
     used_: tuple[str, ...] = field(default=(), init=False)
 
     def fit(self, X, y):
+        refuse_training("model fit", X)
         cols = [c for c in (self.columns or X.columns) if X[c].notna().any()]
         self.used_ = tuple(cols)
         self.model_ = make_pipeline(
@@ -169,6 +174,7 @@ class TreeModel(Baseline):
         raise ValueError(f"unknown tree model {kind}")
 
     def fit(self, X, y):
+        refuse_training("model fit", X)
         cols = self.columns or tuple(X.columns)
         self.columns_ = tuple(c for c in cols if X[c].notna().any())
         self.model_ = self._build()

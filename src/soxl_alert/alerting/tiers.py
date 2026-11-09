@@ -12,6 +12,8 @@ import math
 
 import numpy as np
 
+from soxl_alert.live.guard import refuse_training
+
 ABSTAIN, NORMAL, WATCH, WARNING, HIGH_ALERT = -1, 0, 1, 2, 3
 NAMES = {
     ABSTAIN: "ABSTAIN",
@@ -23,6 +25,7 @@ NAMES = {
 
 
 def threshold(reference, q: float) -> float:
+    refuse_training("threshold choice", reference)
     ref = np.asarray(reference, dtype=float)
     ref = ref[~np.isnan(ref)]
     n = len(ref)
