@@ -436,3 +436,12 @@
 - [x] 가드 허용 목록 `recent_next_day_frequency`, 학습·보정·임계값·데이터셋 경로는 계속 차단
 - [x] 메시지 줄, LLM `next_day`(수치 잠금·방향 금지 유지, 프롬프트 live-v2), 실시간 기록 brief 필드
 - [x] 모의 데이터 dry-run 1회, 시험 295 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 9절
+
+## 첫 실제 실행 뒤 수정 (결정 기록 27절, 2026-11-09)
+- [x] 첫 실행 run 42593463475: 09:27 텔레그램 403(error 줄), 09:59 재실행 전송 성공(brief `sent: true`). 해설은 두 번 모두 MAX_TOKENS 잘림으로 버림
+- [x] Gemini: thought part 제외, thinkingLevel 최저(기본 모델 MINIMAL, 모르는 모델은 미전송), responseMimeType JSON, 출력 2,048, MAX_TOKENS면 2배로 1회 재요청(총 호출 24), 생각 토큰 기록
+- [x] 수치 잠금: "T7" 같은 이름의 숫자는 세지 않음(dry-run에서 발견)
+- [x] 텔레그램: HTTP 오류 description 기록, 403·400 원인 힌트를 `::error::`로
+- [x] 경보 줄 기준 폭(barrier_vol, 3, any 장벽, 라벨 코드 그대로): 메시지·JSON·LLM·실시간 기록. 단계 계산에는 쓰지 않음
+- [x] Actions: checkout v7.0.1, setup-python v7.1.0(node24), runs-on ubuntu-24.04
+- [x] 모의 dry-run(실패 원문 / 고친 형식), 시험 310 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 10절

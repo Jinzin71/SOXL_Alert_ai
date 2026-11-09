@@ -446,3 +446,178 @@ AI 토론
 - 최근 756행은 매일 한 칸씩 움직이므로 숫자가 날마다 조금씩 바뀐다. 같은 분위 행은 보통 100~200개 안팎이라 한두 번의 큰 움직임으로 몇 %포인트씩 달라질 수 있다.
 - Yahoo 수정주가는 가져올 때마다 다시 계산된다. 배당이 들어오면 과거 종가 비율이 아주 조금 바뀌지만, ±5% 판정에는 거의 영향이 없다.
 - 최근 3년(2023-11 무렵부터)은 2024~2026과 대부분 겹친다. 이 값은 그 구간의 서술일 뿐, 새 평가나 증거가 아니다.
+
+## 10. 첫 실제 실행과 수정 (결정 기록 27절, 2026-11-09)
+
+### 10-1. 첫 실제 실행 (run 42593463475, send)
+
+| 시각(UTC) | 데이터·대조·T7 | 텔레그램 | 해설 | 실시간 기록 |
+|---|---|---|---|---|
+| 09:27 | 정상(60일 대조 일치, 2026-11-06 정상, 원점수 0.023881) | **403 Forbidden** | 버림(잘림) | `error` 줄 1개 |
+| 09:59 (같은 run 재실행) | 정상 | **성공** | 버림(잘림) | `brief` 줄 1개, `sent: true` |
+
+- 09:27의 403 뒤에 brief 줄이 남지 않았기 때문에, 재실행이 같은 날을 정상으로 보낼 수 있었다(설계대로).
+- 09:59 재실행이 성공했으므로, 403 원인(사용자 쪽 설정)은 그 사이에 해결된 것으로 보인다.
+- 실제 2026-11-06 값으로 본 새 경보 줄: JSON의 `soxl_rv_20` 2.3917(반올림된 값)로 계산하면 기준 폭은 약 ±52%다. 메시지라면 `3일 내 큰 변동 경보: 정상 (기준 ±52%)`가 된다.
+
+**Gemini 원문** (`live-log` 브랜치 `live/briefs/2026-11-06.json`의 두 판; 시험 자료 `tests/fixtures/live/gemini_first_run_2026-11-09.json`에 그대로 옮김)
+
+| 시도 | 질문 | 답 원문 | prompt / output / total | 종료 사유 |
+|---|---|---|---|---|
+| 09:27 | technical 1차 | `` `: 5, `vol_rank`: 0.9722\n\n4.  `` | 863 / 20 / 1,459 | MAX_TOKENS |
+| 09:27 | technical 재질문 | `: RSI는 30.44, Signal은 29.98이며` | 903 / 19 / 1,499 | MAX_TOKENS |
+| 09:59 | technical 1차 | `, MA5는 58.96, MA20은 90.29이며 E` | 863 / 23 / 1,459 | MAX_TOKENS |
+| 09:59 | technical 재질문 | `{"stage": "NORMAL", "opinion": "종가는 45.97로 MA5(58` | 903 / 24 / 1,499 | MAX_TOKENS |
+
+- **원인:** total − prompt − output ≈ 575로, 응답 상한 600에서 출력 20여 개를 뺀 값과 같다. 상한이 생각 토큰을 포함하므로(아래 문서) 생각에 상한을 거의 다 쓰고 답이 잘린 것으로 본다.
+  - `thoughtsTokenCount`를 기록하지 않았으므로 추정이다. API의 원래 응답 문서는 저장하지 않아, 원문은 추출된 텍스트와 사용량뿐이다.
+  - 사용자가 말한 `` `: 5, `vol_rank`: 0.9722 … `` 원문은 09:27 판(커밋 `81aae42`)이다. 09:59 재실행이 같은 파일을 덮어써, 지금 파일에는 09:59 판(`29370c9`)이 있다. 시험 자료에는 두 판 4개를 모두 넣었다.
+
+### 10-2. Gemini 응답 처리
+
+**근거 문서 (열람일 2026-11-09)**
+- API 참조: `https://ai.google.dev/api/generate-content` (→ `aistudio.google.com/api-reference/generate-content`)
+- 생각 안내: `https://ai.google.dev/gemini-api/docs/thinking` (→ `aistudio.google.com/docs/thinking`)
+- 모델 페이지: `https://aistudio.google.com/docs/models/gemini-3.6-flash`
+
+| 수정 | 문서 근거 (인용) |
+|---|---|
+| `thought: true`인 part를 답에서 뺀다 | Part `thought`: "Indicates if the part is thought from the model." |
+| `thinkingConfig.thinkingLevel`을 모델의 최저 수준으로 | thinkingLevel: "Recommended for Gemini 3 or later models. Use with earlier models results in an error." 값: `MINIMAL`("Little to no thinking"), `LOW`, `MEDIUM`, `HIGH`. 생각 안내 표: gemini-3.6-flash 기본 medium, 지원 minimal/low/medium/high |
+| `maxOutputTokens` 600 → 2,048 | 생각 안내: "sets the maximum number of tokens a response can generate, including thought tokens" (Interactions API 설명). 모델 출력 한도 65,536 |
+| `responseMimeType: "application/json"` | "`application/json`: JSON response in the response candidates." |
+| `finishReason` `MAX_TOKENS`면 잘림 | "`MAX_TOKENS`: The maximum number of tokens as specified in the request was reached." |
+| 생각 토큰 기록 | UsageMetadata `thoughtsTokenCount`: "Number of tokens of thoughts for thinking models." |
+
+**모델별 생각 설정** (생각 안내의 "Levels Supported" 표)
+- `MINIMAL`: gemini-3.6-flash(기본 모델), gemini-3.5-flash-lite, gemini-3-flash-preview, gemini-3.1-flash-lite-image
+- `LOW`(minimal이 없는 모델): gemini-3.8-flash, gemini-4-argon, gemini-3.1-pro-preview, gemini-3-pro-preview
+- 보내지 않음: 그 밖의 모델(2.5 계열 포함, 모르는 모델). thinkingLevel은 이전 모델에 보내면 오류이고, 2.5 계열의 thinkingBudget 값은 읽은 문서에서 확인하지 못했다.
+- 주의: 생각 안내 본문은 Interactions API(`thinking_level`) 기준으로 쓰여 있다. generateContent의 `thinkingConfig.thinkingLevel` 필드와 값 이름은 API 참조에서 확인했다.
+
+**2,048의 근거**
+- 상한에 생각 토큰이 들어간다. 첫 실행에서는 생각에 약 575토큰이 쓰였다.
+- 답은 한국어 3문장 이하 JSON이라 수백 토큰이면 된다. 생각을 최소로 둔 상태에서 2,048이면 둘 다 들어갈 여유가 있다.
+- 모델 출력 한도(65,536)보다 훨씬 작아, 한 번의 잘못된 응답이 비용을 크게 늘리지 않는다.
+
+**잘림 재요청**
+- `MAX_TOKENS`면 그 답을 `truncated: true`로 기록하고, 한도를 2배(4,096)로 올려 1회만 다시 묻는다. 규칙 위반 재질문(24-4)과는 따로 센다.
+- 상한:
+  - 규칙 질문: 6라운드 × 2 = 12회
+  - 잘림 재요청: 질문마다 1회, 최대 12회
+  - **총 24회**. 통신 재시도까지 포함하면 HTTP 최대 48회다.
+- 마지막 답이 잘림이면 해설을 버리고, 메시지에 "없음 (LLM 응답이 길이 한도에서 잘려 버렸다)"라고 쓴다(`code: truncated`).
+- 기록 필드: `truncation_retry`, `max_output_tokens`, `truncated`, `usage.thinking_tokens`, `usage.thought_parts_dropped`, `usage.finish_reason`, `truncated_calls`. 프롬프트 판은 `live-v3`다.
+
+**보충: 수치 잠금의 이름 숫자 (dry-run에서 발견)**
+- "T7"의 7을 입력에 없는 숫자로 읽어, T7을 언급한 해설이 모두 버려지고 있었다. 퀀트 역할의 임무 문구가 "T7 점수"를 쓰라고 하니 실제로 일어날 수 있다.
+- 영문자·밑줄 바로 뒤의 숫자(T7, MA20, rv_20)는 숫자로 세지 않게 고쳤다. 따로 쓴 숫자("7%")는 여전히 거부된다(시험).
+
+### 10-3. 텔레그램 오류 안내
+
+- HTTP 오류이면 응답 본문의 `description`을 읽어 `Telegram HTTP 403: Forbidden: bot can't initiate conversation with a user`처럼 남긴다. 토큰과 chat id는 가린다.
+- 아래 경우에는 CLI가 Actions 로그에 `::error title=텔레그램 전송 실패::<힌트> (<오류>)`를 찍는다.
+
+| 상태 | Telegram description | 힌트 |
+|---|---|---|
+| 403 | bot can't initiate conversation with a user | 봇 대화창에서 Start(시작)를 누르지 않았다 |
+| 403 | bots can't send messages to bots | chat id에 봇 자신의 id가 들어 있다 |
+| 403 | bot was blocked by the user | 사용자가 봇을 차단했다 |
+| 400 | chat not found | chat id가 틀렸다 |
+
+- 전송이 실패한 날은 brief 줄이 남지 않으므로, 재실행(수동 또는 00:30 재시도 일정)이 같은 날을 다시 보낸다. 지금 동작 그대로이고, 시험으로 확인했다.
+
+### 10-4. 경보 줄의 오늘 기준 폭
+
+- **정의:** T7 라벨 `barrier_vol, 3, any`의 장벽. 라벨 함수와 같은 `labels.events.threshold_series`로 계산한다.
+  - 폭 = k × σ20 × √h, k = 2, h = 3
+  - σ20 = 오늘까지 20개 일간 로그수익률의 표본표준편차
+  - 상단 장벽 = 종가 × (1 + 폭), 하단 장벽 = 종가 × (1 − 폭). 다음 3거래일 안에 고가가 상단에, 또는 저가가 하단에 닿으면 사건이다.
+- **메시지:** `3일 내 큰 변동 경보: 정상 (기준 ±31%)`. 이 라벨은 상·하가 대칭이라 보통 ±로 쓴다. 다르면 `(기준 +31% / −24%)`로 쓴다. 판단 보류(ABSTAIN)일 때는 붙이지 않는다.
+- **JSON:** `t7_barrier`(up_pct, down_pct, up_level, down_level, k, vol_window, horizon, `role: descriptive`)
+- **LLM 입력:** `quant.barrier_up_pct`, `quant.barrier_down_pct`. 수치 잠금이 적용되어, 바꾼 폭은 거부된다(시험).
+- **실시간 기록 brief 줄:** `barrier_up_pct`, `barrier_down_pct`
+- **쓰임의 제한:**
+  - 경보 단계 계산에는 쓰지 않는다. 폭을 다른 값으로 바꿔 넣어도 원점수와 단계가 같다(시험).
+  - 운영 데이터 가드의 서술 통계 허용 목록에 `t7_barrier_width`를 더했다.
+
+### 10-5. Actions 경고
+
+| 항목 | 이전 | 이후 | 근거 |
+|---|---|---|---|
+| actions/checkout | v4 | **v7.0.1** | action.yml `runs: using: node24`(v5.0.0부터). v7.0.1이 최신(2026-07-20). v7.0.0 노트에 runner 요구사항 없음 |
+| actions/setup-python | v5 | **v7.1.0** | action.yml `using: 'node24'`(v6.0.0 "Upgrade to node 24"). v7.1.0이 최신(2026-10-22). v7.0.0에서 `pip-install` 입력이 빠졌는데, 이 워크플로는 쓰지 않는다 |
+| runs-on | ubuntu-latest | **ubuntu-24.04** | runner-images 공지 #14748: ubuntu-latest가 26.04로 바뀐다. 2026-10-19에 시작해 2026-11-19 완료 예정이고, 되돌리려면 `ubuntu-24.04`를 지정하라고 안내한다 |
+
+- Python 3.13은 `actions/python-versions` 목록에 3.13.18이 24.04용과 26.04용 모두 있다. 어느 쪽이든 설치되지만, 실행 환경이 갑자기 바뀌지 않도록 24.04로 고정했다.
+- Node 20 지원 종료 일정을 알리는 GitHub 공지 원문은 찾지 못했다. 근거는 각 action의 action.yml과 릴리스 노트다.
+- 워크플로 YAML 구문 검사를 통과했다. 실제 Actions 실행은 다음 정기 실행이나 수동 실행에서 확인된다.
+
+### 10-6. 모의 데이터 dry-run
+
+- 모의 시장 데이터(난수 가격)와 모의 Gemini 응답이다. 시장 수치에는 의미가 없다.
+- 두 경우 모두 `live/log.jsonl`이 생기지 않았다. 요청은 매번 `maxOutputTokens` 2,048(재요청 4,096), `thinkingLevel` MINIMAL, `responseMimeType` application/json이었다.
+
+**(가) 실제 실패 원문을 모의 응답으로 넣은 경우**
+- 결과: 해설 버림, `code: truncated`
+- 호출 4회: technical 1차 2,048 → 잘림 재요청 4,096 → 규칙 재질문 2,048 → 잘림 재요청 4,096. 모두 MAX_TOKENS였다.
+- 메시지 287자:
+
+```
+[SOXL 브리핑] 2026-11-06 (미국 종가 기준)
+
+3일 내 큰 변동 경보: 높은 경고 (기준 ±16%)
+다음 거래일 ±5% 이상: 같은 변동성 구간 과거 30% · 최근 3년 26% (최근 상승 13% / 하락 13%)
+국면: 중간 변동 · 상승 추세
+종가 2.12 (-2.99%) | E밴드 2.11~2.85
+RSI 29.86 / Signal 41.29 | Sto %K 13.37 / %D 19.64
+VIX 21.08 (1년 순위 61%)
+
+AI 토론
+없음 (LLM 응답이 길이 한도에서 잘려 버렸다)
+```
+
+**(나) 고친 형식의 응답(생각 part 1개 + JSON 답, STOP)**
+- 결과: 해설 통과. 호출 6회, 잘림 0회.
+- 생각 part는 버려졌고(`thought_parts_dropped: 1`), 생각 토큰 180이 기록되었다.
+- 메시지 509자:
+
+```
+[SOXL 브리핑] 2026-11-06 (미국 종가 기준)
+
+3일 내 큰 변동 경보: 높은 경고 (기준 ±16%)
+다음 거래일 ±5% 이상: 같은 변동성 구간 과거 30% · 최근 3년 26% (최근 상승 13% / 하락 13%)
+국면: 중간 변동 · 상승 추세
+종가 2.12 (-2.99%) | E밴드 2.11~2.85
+RSI 29.86 / Signal 41.29 | Sto %K 13.37 / %D 19.64
+VIX 21.08 (1년 순위 61%)
+
+AI 토론
+- 기술: 종가가 E밴드 하단 아래이고 RSI가 Signal 근처다.
+- 퀀트: T7 단계는 입력 그대로이고, 오늘 3일 기준 폭은 ±16%다.
+- 국면: 실현변동성과 VIX 순위로 본 국면을 설명한다.
+- 비판: 확률은 보정되지 않았고 과거 빈도는 예측이 아니다.
+- 비판 반박: 기준 폭은 변동성에서 나온 정의일 뿐 방향을 알려 주지 않는다.
+요약: 경보 단계는 그대로이며, 기준 폭과 과거·최근 빈도 모두 예측이 아니라는 데 의견이 모였다.
+```
+
+### 10-7. 시험 결과
+
+| 확인 | 결과 |
+|---|---|
+| 전체 `pytest` | **310 통과**, 7 건너뜀(MTS 진단, OOS 봉인) |
+| 운영 브리핑 시험 | 50개 (새로 15개) |
+| `ruff check src tests`, `ruff format --check src tests` | 통과 |
+
+- 전체 실행 중 한 번, 기존 우연 의존 시험(`test_study_firewall.py::test_sample_gate_answers_one_bit_once_per_approved_checkpoint`)이 실패했다. 단독 실행과 재실행에서는 통과했다. 이전 세션에서도 기록된 우연 실패와 같은 종류이며, 이번 변경과 관계없다.
+
+새 시험:
+- 요청 설정: 기본 모델 MINIMAL, 다른 모델별 수준, 모르는 모델이면 생각 설정 없음, 2,048, JSON MIME, 호출 상한 24
+- 실제 실패 원문 4개: 잘림으로 기록, 2배 한도로 재요청, `code: truncated`
+- 잘림 뒤 회복, 생각 part가 섞인 정상 응답, ```json 코드 블록 응답
+- 텔레그램: 403·400 네 경우의 description과 힌트, `::error::` 출력, 가림
+- 전송 실패한 날 재실행
+- 기준 폭: 따로 계산한 값과 일치, 메시지·JSON·LLM·기록 반영, 단계 불변, 비대칭 표기, LLM 인용 허용과 변조 거부
+- 이름 숫자(T7)는 허용, 따로 쓴 숫자는 거부
+
+**바꾸지 않은 것:** T7 판정·결과·LOCK·카드·프로토콜, 고정 파라미터, `next_day_table.json`, `sync-store`, 경보 단계 계산.
