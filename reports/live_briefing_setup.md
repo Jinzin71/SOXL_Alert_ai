@@ -621,3 +621,64 @@ AI 토론
 - 이름 숫자(T7)는 허용, 따로 쓴 숫자는 거부
 
 **바꾸지 않은 것:** T7 판정·결과·LOCK·카드·프로토콜, 고정 파라미터, `next_day_table.json`, `sync-store`, 경보 단계 계산.
+
+### 10-8. 외부 스케줄러(cron-job.org) 전환 (27절 추가, 사용자 결정 2026-11-09)
+
+**바뀐 점**
+- **이유:** GitHub의 `schedule` 실행은 지연되거나 빠지는 일이 잦다. 이제 cron-job.org가 정한 시각에 GitHub REST API로 `workflow_dispatch`를 호출한다.
+- **실행 모드:** `workflow_dispatch` 입력 `mode`는 send, dry-run, retry 세 가지다.
+
+| 실행 | 명령 | 실시간 기록 커밋 |
+|---|---|---|
+| dispatch `send` | `soxl-alert brief --send` | 함 |
+| dispatch `retry` | `soxl-alert brief --send --retry` | 함(바뀐 것이 있을 때만) |
+| dispatch `dry-run` | `soxl-alert brief --dry-run` | 안 함 |
+| schedule (예비) | `soxl-alert brief --send --retry` | 함(바뀐 것이 있을 때만) |
+
+- **retry 모드:** 그 거래일을 이미 보냈으면 ALREADY_BRIEFED로 조용히 끝나고 기록도 바꾸지 않는다. 아직 안 보냈으면 send와 똑같이 보낸다.
+- **schedule:** 예비 한 줄만 남겼다. `0 1 * * 2-6`, 즉 01:00 UTC 화~토(한국 10:00)이고 retry 모드로 돈다. 이전의 22:30·00:30 UTC 두 줄은 지웠다.
+
+**겹친 실행**
+- `concurrency: live-brief`, `cancel-in-progress: false`는 그대로다.
+- GitHub 문서(`docs.github.com`, 워크플로 동시성, 2026-11-09 열람): 같은 그룹은 한 번에 하나만 실행되고, 나중 실행은 대기한다. "By default, any existing pending job or workflow in the same concurrency group will be canceled and the new queued job or workflow will take its place."
+- 즉 실행 중인 것이 하나 있고 둘이 더 들어오면, 먼저 대기하던 것은 취소된다.
+- 그래도 전송은 빠지지 않는다. 대신 들어선 실행이 retry나 send면, 그날을 아직 안 보냈을 때 보내기 때문이다(시험). 취소될 수 있는 대기 dry-run은 전송·기록이 없다.
+
+**외부 호출 형식** (GitHub REST API "Create a workflow dispatch event", 2026-11-09 열람)
+
+```
+POST https://api.github.com/repos/Jinzin71/SOXL_Alert_ai/actions/workflows/live-brief.yml/dispatches
+
+헤더
+  Accept: application/vnd.github+json
+  Authorization: Bearer <토큰>
+  X-GitHub-Api-Version: 2026-03-10
+  Content-Type: application/json
+
+본문 (send)
+  {"ref":"ccr-05dd63a9-lbkkfr","inputs":{"mode":"send"}}
+본문 (retry)
+  {"ref":"ccr-05dd63a9-lbkkfr","inputs":{"mode":"retry"}}
+```
+
+- **응답:** 성공하면 204(본문 없음)다. 본문에 `"return_run_details": true`를 넣으면 실행 id가 담긴 200이 온다.
+- **토큰:** fine-grained personal access token. 저장소는 `Jinzin71/SOXL_Alert_ai` 하나만 고르고, 권한은 문서가 요구하는 "Actions" repository permissions (write)만 준다.
+  - 이 토큰은 cron-job.org에 저장된다. 같은 권한으로 워크플로 실행 취소·재실행 등도 할 수 있으므로, 만료일을 두고 이 저장소에만 쓴다.
+  - 저장소 secrets(Gemini·텔레그램)와는 별개이고, 코드나 기록에 넣지 않는다.
+- **API 버전 헤더:** 현재 문서 예시의 값(2026-03-10)을 적었다.
+- **ref:** 워크플로 파일이 있는 브랜치여야 한다. 지금은 작업 브랜치 `ccr-05dd63a9-lbkkfr`이고, 기본 브랜치를 바꾸면 함께 바꾼다.
+
+**시각 제안** (참고, 결정은 사용자)
+- 막대가 확정되는 시각은 미국 장 마감 16:00 ET + 15분이다.
+  - 겨울(EST, 지금): 21:15 UTC = 한국 06:15
+  - 여름(EDT): 20:15 UTC = 한국 05:15
+- 예: 한국 07:00 화~토에 send, 08:30 화~토에 retry. 예비 schedule은 10:00이다.
+- 너무 이르면 "데이터 없음"이 기록되고, 뒤의 retry가 보낸다.
+- 미국 휴장일 다음 날 아침의 실행은 "데이터 없음"으로 끝나고 보내지 않는다(지금 동작).
+
+**시험 (새로 3개)**
+- 워크플로 구조: 선택지 3개, schedule 한 줄, concurrency 설정. 모드별 명령 인자와 커밋 여부를 워크플로 식 그대로 평가해 확인한다.
+- 같은 날 send → retry → 예비 schedule(retry)이면 전송은 1회이고, 첫 전송 뒤 실시간 기록 파일이 바이트 단위로 같다.
+- 대기 중이던 send가 취소되고 retry가 대신 실행되면 retry가 1회 보내고, 그 뒤의 send는 보내지 않는다.
+
+**확인:** 전체 `pytest` **313 통과**, 7 건너뜀. `ruff check`, `ruff format --check` 통과. 워크플로 YAML 구문 확인.

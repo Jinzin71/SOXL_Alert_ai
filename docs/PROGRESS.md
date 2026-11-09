@@ -445,3 +445,5 @@
 - [x] 경보 줄 기준 폭(barrier_vol, 3, any 장벽, 라벨 코드 그대로): 메시지·JSON·LLM·실시간 기록. 단계 계산에는 쓰지 않음
 - [x] Actions: checkout v7.0.1, setup-python v7.1.0(node24), runs-on ubuntu-24.04
 - [x] 모의 dry-run(실패 원문 / 고친 형식), 시험 310 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 10절
+- [x] 외부 스케줄러 전환(27절 추가): dispatch 모드 retry 추가, schedule은 예비 1줄(01:00 UTC 화~토, retry), 호출 형식은 보고서 10-8. 시험 313 통과
+- [ ] 사용자 할 일: cron-job.org에 send·retry 호출 등록(fine-grained 토큰, Actions write, 이 저장소만)
