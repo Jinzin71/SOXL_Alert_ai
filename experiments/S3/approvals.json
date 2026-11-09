@@ -1,0 +1,20 @@
+{
+ "study_id": "S3",
+ "source": "user decision 2026-11-09, reports/phase8c_decision_record.md section 25",
+ "approvals": [
+  {
+   "item": "B",
+   "decision": "approved",
+   "decided": "2026-11-09",
+   "record": "reports/phase8c_decision_record.md section 25",
+   "scope": "2016-2023 selection; 2024-01-02..2026-11-03 quasi-independent test once per target after the committed candidate fix"
+  },
+  {
+   "item": "F",
+   "decision": "approved",
+   "decided": "2026-11-09",
+   "record": "reports/phase8c_decision_record.md section 25",
+   "scope": "S3 development: walk-forward with new indicator groups, budget 6 attempts per target"
+  }
+ ]
+}

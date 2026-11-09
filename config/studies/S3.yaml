@@ -1,0 +1,137 @@
+# Study S3 (decision record section 25). Fixed before any data were read.
+study_id: S3
+created: '2026-11-09'
+question: Do indicator groups absent from the seven existing feature groups (squeeze, OHLC volatility
+  estimators, trend strength, money flow) improve alert precision at r* = 15% over the T7-domain baseline
+  configuration, in the S2 walk-forward? If not, T7 stays (decision record section 25).
+t7_reference:
+  registration_id: REG-4bb43ef43d6d4636
+  result_path: experiments/oos/result.json
+  result_fields:
+    final_verdict: FAIL
+    operational_recommendation: withhold adoption
+    operational_approval: NOT_GRANTED
+    registration_id: REG-4bb43ef43d6d4636
+  files:
+    experiments/oos/result.json: 92f3a176e6e34bc627ab518effd8bfda58ec21959d42daddce81effea962a2c8
+    experiments/oos/LOCK: a9ba434b96d8c3aa2a622281dde7fd12db89023e1d1f2e1376291b5ca4a3164f
+    experiments/oos/registration.json: 8cc86eb4990859345ee7bac98b8822d9d2bf60deda44ae5da1e3b20b3b9a01ba
+    models/registry/T7-F6-20261104T235208Z/card.json: 66066cbb7d48650a2b129d2e0bc580f86abd881198da1e571653435f0cafacc8
+periods:
+  old_oos_first_row: '2024-01-02'
+  old_oos_last_outcome_bar: '2026-11-03'
+  new_data_first_bar: '2026-11-04'
+  development:
+    approved_unblock:
+      decision: D1-B
+      decided: '2026-11-09'
+      record: reports/phase8c_decision_record.md section 25
+      label_outcome_max: '2026-11-03'
+      scope: 'selection on outer years 2016-2023 only; 2024-01-02..2026-11-03 scored once per target as
+        a quasi-independent test after the committed candidate fix (third use of that period: T7 evaluation,
+        S2 quasi-independent test); T7 result and verdict unchanged'
+  evaluation:
+    start_rule: registration_commit_plus_embargo
+    embargo_sessions: 5
+sample_rule: null
+registered_files:
+- pyproject.toml
+- requirements-lock.txt
+- config/default.yaml
+- data/manifest.yaml
+- data/store_manifest.json
+- data/store_manifest_oos.json
+development_plan:
+  decided: '2026-11-09'
+  record: reports/phase8c_decision_record.md section 25
+  r_star: 0.15
+  inner_years: 3
+  targets:
+    A:
+      label:
+      - barrier_vol
+      - 3
+      - any
+      comparators_quasi:
+      - t7_frozen_card
+      selection_reference: t7_reference (S2 method)
+    B:
+      label:
+      - close_fixed
+      - 1
+      - any
+      comparators_quasi:
+      - baseline_refit
+      - rule_vol
+      selection_reference: rule_vol and t7_config_refit
+  roles:
+    selection:
+      outer_years:
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      - 2020
+      - 2021
+      - 2022
+      - 2023
+      label_outcome_max: '2023-12-29'
+      data_last_bar: '2023-12-29'
+    quasi_independent:
+      outer_years:
+      - 2024
+      - 2025
+      - 2026
+      label_outcome_max: '2026-11-03'
+      use: once per target, only with a committed candidate
+    never_read_after: '2026-11-03'
+  baseline_config:
+    label: per target
+    families:
+    - logreg
+    - random_forest
+    - lightgbm
+    - xgboost
+    groups:
+    - volatility
+    - volume
+    objective: p5_lift
+    stability_penalty: 0.5
+    trials: 40
+    startup_trials: 10
+    calibration_methods:
+    - none
+    - platt
+    - isotonic
+    r_star: 0.15
+    seed: 20261109
+    note: S2 attempt 3; not counted in the budget; seed + outer year
+  new_groups:
+  - squeeze
+  - ohlc_vol
+  - trend_strength
+  - money_flow
+  event_group: 'not built: BLS CPI schedule returned HTTP 403 to an automated client (federalreserve.gov
+    FOMC page 200); not filled from memory, not circumvented'
+  attempt_definition: baseline config + one new group (allowed groups volatility, volume, new group; same
+    search space, objective, seeds); one combined attempt (baseline + all improved groups) only if >=
+    2 groups improved
+  budget:
+    max_attempts_per_target: 6
+    increase_needs: user approval
+  attempts_log: experiments/S3/attempts.jsonl
+  improvement:
+    delta_min: 0.03
+    positive_years_min: 5
+    of_years: 8
+    bootstrap:
+      kind: non-circular moving block, paired
+      block: 20
+      reps: 2000
+      seed: 20261109
+      interval: 0.9
+  candidate_rule: 'per target, among improved attempts the highest selection precision; ties: fewer mean
+    features, then logreg < random_forest < lightgbm < xgboost; none improved -> no candidate, no quasi-independent
+    test'
+  adoption_recommendation: candidate precision above every comparator and false alarms per year equal
+    or lower; personal reference only; the user decides
