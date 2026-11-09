@@ -296,7 +296,13 @@ def main(argv: list[str] | None = None) -> int:
                     "use --allow-dev-resync only with the user's explicit decision"
                 )
                 return 2
-            m = sync_store(Path(args.source), PROJECT_ROOT, market=args.symbols, role=args.role)
+            from soxl_alert.data.store import OOSStoreFrozen
+
+            try:
+                m = sync_store(Path(args.source), PROJECT_ROOT, market=args.symbols, role=args.role)
+            except OOSStoreFrozen as exc:
+                print(f"refused: {exc}")
+                return 2
             print(f"synced {len(m['files'])} files from {m['source_commit']} -> {m['store_dir']}")
             return 0
         if args.command == "indicator-report":

@@ -89,14 +89,48 @@ def sync_store(
 ) -> dict:
     """Copy market/macro CSVs from a SOXL_Alert checkout and write the store manifest.
     ``role`` "dev" = the frozen development store, "oos" = the final-OOS store. Evaluation stores
-    of follow-up studies are written only by ``sync_eval_store``."""
+    of follow-up studies are written only by ``sync_eval_store``.
+
+    The "oos" role is frozen at its last complete bar (``OOS_FREEZE_LAST_BAR``, decision D11(b),
+    2026-11-09): a source holding any row dated after it is refused before anything is copied,
+    removed or written (``OOSStoreFrozen``)."""
     if role not in ROLES:
         raise DataSchemaError(f"sync_store writes only {sorted(ROLES)}; use sync_eval_store")
     store_dir, manifest_rel = ROLES[role]
-    return _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro)
+    check = _refuse_rows_after_oos_freeze if role == "oos" else None
+    return _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro, check)
 
 
-def _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro) -> dict:
+# E (decision D11(b), 2026-11-09): the final-OOS store keeps the bars of the one T7 evaluation
+# (last complete bar 2026-11-03). Newer bars belong to a follow-up study's evaluation store.
+OOS_FREEZE_LAST_BAR = dt.date(2026, 11, 3)
+
+
+class OOSStoreFrozen(DataSchemaError):
+    """sync-store --role oos refused: the source holds rows after the frozen last bar."""
+
+
+def _refuse_rows_after_oos_freeze(src: Path, files: dict[str, dict]) -> None:
+    """Read only the date column of every source file (no values) and refuse any row dated
+    after ``OOS_FREEZE_LAST_BAR``, partial bars included."""
+    last = OOS_FREEZE_LAST_BAR.isoformat()
+    after: list[tuple[str, str, int]] = []
+    for rel in files:
+        dates = pd.read_csv(src / rel, usecols=["as_of_date"], dtype=str)["as_of_date"]
+        late = sorted(d for d in dates.dropna() if d > last)
+        if late:
+            after.append((rel, late[0], len(late)))
+    if after:
+        n = sum(c for _, _, c in after)
+        first = min(after, key=lambda x: x[1])
+        raise OOSStoreFrozen(
+            f"the final-OOS store is frozen at {last} (decision D11(b), 2026-11-09): the source "
+            f"has {n} row(s) dated after it in {len(after)} file(s), first {first[1]} in "
+            f"{first[0]}; nothing was copied, removed or written"
+        )
+
+
+def _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro, check=None) -> dict:
     src = Path(source_repo) / "data" / "store"
     if not (src / "market").is_dir():
         raise DataSchemaError(
@@ -118,6 +152,8 @@ def _sync_into(source_repo, root, store_dir, manifest_rel, role, market, macro) 
         if not (src / rel).exists():
             raise DataSchemaError(f"macro series {name} not in the store")
         files[str(rel)] = {}
+    if check is not None:
+        check(src, files)  # before the destination is touched
     if dest.exists():
         shutil.rmtree(dest)
     for rel in files:

@@ -385,3 +385,5 @@
 
 ## Phase 8C 마감과 F 선행 조건 (사용자 결정 2026-11-09)
 - [x] SIM 계열 종료 기록(결정 기록 20절), 마감 보고 `reports/phase8c_closing_report.md`. 실데이터 ΔB는 서술 지표로만
+- [x] 결정 기록 21절(E 승인, F 조건부 승인, 성공 기준 방향) 원문 기록
+- [x] E: `sync-store --role oos`가 2026-11-03 뒤 행을 거부(저장소 무변경, 이유 출력). 변경 전 30 passed/1 skipped, 변경 후 39 passed/1 skipped, 격리 사본 전체 223 passed/19 skipped. `reports/phase8c_e_freeze_report.md`
