@@ -1,20 +1,21 @@
 # Daily SOXL briefing (decision record 23): T7 frozen-card alert + four-role commentary -> Telegram,
 # and the append-only live log on branch live-log. Secrets: GEMINI_API_KEY, TELEGRAM_BOT_TOKEN,
 # TELEGRAM_CHAT_ID (repository secrets only). Scheduled workflows run from the default branch.
+# Timing (decision record 27, addition): an external scheduler (cron-job.org) calls the REST API's
+# workflow_dispatch with mode send / retry; the one schedule left is a backup in retry mode.
 name: live-brief
 
 on:
   schedule:
-    - cron: "30 22 * * 1-5"   # 22:30 UTC on weekdays: after the US close in summer and winter
-    - cron: "30 0 * * 2-6"    # retry 00:30 UTC Tue-Sat: silent when the session is briefed
+    - cron: "0 1 * * 2-6"     # backup only: 01:00 UTC Tue-Sat (10:00 KST), retry mode
   workflow_dispatch:
     inputs:
       mode:
-        description: "send or dry-run"
+        description: "send, dry-run or retry (send that ends silently if the day is briefed)"
         required: true
         default: "send"
         type: choice
-        options: [send, dry-run]
+        options: [send, dry-run, retry]
 
 permissions:
   contents: write
@@ -76,8 +77,8 @@ jobs:
       - name: Brief
         if: steps.pre.outputs.ready == 'true'
         env:
-          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'send' }}
-          RETRY: ${{ github.event.schedule == '30 0 * * 2-6' && '--retry' || '' }}
+          MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run') && 'dry-run' || 'send' }}
+          RETRY: ${{ (github.event_name == 'schedule' || inputs.mode == 'retry') && '--retry' || '' }}
         run: |
           soxl-alert brief --$MODE $RETRY --log live-state/live/log.jsonl \
             --out live-state/live/briefs

@@ -1016,3 +1016,63 @@ def test_names_with_digits_are_not_numbers_but_bare_numbers_still_are(root, cfg)
     bad = reply(stage, "T7 기준으로 7% 움직일 수 있다.")
     r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad)
     assert not r["valid"] and "number 7" in r["reason"]
+
+
+# ----------------------------------------------------------------------------- external scheduler
+def gh_expr(expr: str, event: str, mode: str):
+    """Evaluate the workflow's ${{ }} expression for an event and input (GitHub's && / || return
+    an operand, as Python's and / or do; '' is falsy in both)."""
+    body = expr.strip().removeprefix("${{").removesuffix("}}")
+    body = body.replace("&&", " and ").replace("||", " or ").replace("!(", " not (")
+    body = body.replace("github.event_name", "EVENT").replace("inputs.mode", "MODE")
+    body = body.replace("steps.pre.outputs.ready", "'true'").replace("always()", "True")
+    return eval(body, {"EVENT": event, "MODE": mode})  # noqa: S307 (fixed test expressions)
+
+
+def test_workflow_modes_and_the_single_backup_schedule():
+    import yaml
+
+    wf = yaml.safe_load((ROOT / ".github/workflows/live-brief.yml").read_text())
+    on = wf[True]
+    assert on["schedule"] == [{"cron": "0 1 * * 2-6"}]  # 01:00 UTC Tue-Sat = 10:00 KST
+    assert on["workflow_dispatch"]["inputs"]["mode"]["options"] == ["send", "dry-run", "retry"]
+    assert wf["concurrency"] == {"group": "live-brief", "cancel-in-progress": False}
+    steps = {s.get("name", s.get("uses")): s for s in wf["jobs"]["brief"]["steps"]}
+    env = steps["Brief"]["env"]
+    commit = next(v for k, v in steps.items() if k and k.startswith("Commit the live log"))["if"]
+    cases = {  # (event, input) -> (MODE, RETRY, live log committed)
+        ("workflow_dispatch", "send"): ("send", "", True),
+        ("workflow_dispatch", "retry"): ("send", "--retry", True),
+        ("workflow_dispatch", "dry-run"): ("dry-run", "", False),
+        ("schedule", ""): ("send", "--retry", True),
+    }
+    for (event, mode), want in cases.items():
+        got = (
+            gh_expr(env["MODE"], event, mode),
+            gh_expr(env["RETRY"], event, mode),
+            bool(gh_expr("${{ " + commit + " }}", event, mode)),
+        )
+        assert got == want, (event, mode, got)
+    assert "soxl-alert brief --$MODE $RETRY" in steps["Brief"]["run"]
+
+
+def test_send_then_retry_then_backup_sends_once(root, cfg):
+    sent = []
+    res = run(root, cfg, send=True, post=ok_post(sent))
+    assert res["status"] == "BRIEFED" and len(sent) == 1
+    log = (root / livelog.REL).read_bytes()
+    for now in (NOW + dt.timedelta(hours=1), NOW + dt.timedelta(hours=2, minutes=30)):
+        r = run(root, cfg, now=now, send=True, retry=True, post=ok_post(sent))  # retry, backup
+        assert r == {"status": "ALREADY_BRIEFED", "date": "2026-11-06", "sent": False}
+    assert len(sent) == 1 and (root / livelog.REL).read_bytes() == log
+
+
+def test_a_retry_that_replaced_a_cancelled_pending_send_still_sends_once(root, cfg):
+    """Concurrency cancels a pending run when a newer one queues; the retry that takes the place
+    of a cancelled send sends the day itself, and a later send does not send it again."""
+    sent = []
+    r = run(root, cfg, send=True, retry=True, post=ok_post(sent))
+    assert r["status"] == "BRIEFED" and len(sent) == 1
+    r2 = run(root, cfg, now=NOW + dt.timedelta(hours=1), send=True, post=ok_post(sent))
+    assert r2["status"] == "NO_DATA" and len(sent) == 1
+    assert kinds(root).count("brief") == 1
