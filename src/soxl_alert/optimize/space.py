@@ -25,10 +25,15 @@ class NoFeatures(ValueError):
     """The trial switched every feature group off."""
 
 
-def suggest(trial, families: list[str], specs) -> dict:
-    """One configuration: family, feature groups and the family's parameters."""
+def suggest(trial, families: list[str], specs, extra_groups: tuple[str, ...] = ()) -> dict:
+    """One configuration: family, feature groups and the family's parameters. ``extra_groups``
+    (study S3) are offered after the seven standard groups; without them nothing changes."""
     family = trial.suggest_categorical("family", list(families))
-    groups = [g for g in FEATURE_GROUPS if trial.suggest_categorical(f"use_{g}", [True, False])]
+    groups = [
+        g
+        for g in (*FEATURE_GROUPS, *extra_groups)
+        if trial.suggest_categorical(f"use_{g}", [True, False])
+    ]
     if not groups:
         raise NoFeatures("no feature group selected")
     if family == "logreg":

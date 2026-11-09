@@ -96,7 +96,10 @@ def search(X, y, of, specs, cfg: dict, seed: int, log_path: Path | None = None):
 
     def obj(trial):
         try:
-            cfgm = space.suggest(_Restricted(trial, cfg["groups"]), cfg["families"], specs)
+            extra = tuple(cfg.get("extra_groups", ()))
+            cfgm = space.suggest(
+                _Restricted(trial, [*cfg["groups"], *extra]), cfg["families"], specs, extra
+            )
             spec = N.ModelSpec("space", cfgm, all_cols)
             ev = N.inner_eval(spec, X, y, of)
             if cfg["objective"] == "p5_lift":

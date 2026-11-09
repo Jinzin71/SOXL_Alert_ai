@@ -28,39 +28,39 @@ def sha(obj) -> str:
     return hashlib.sha256(canonical(obj)).hexdigest()
 
 
-def path(root: Path) -> Path:
-    return Path(root) / REL
+def path(root: Path, rel: str = REL) -> Path:
+    return Path(root) / rel
 
 
-def lines(root: Path) -> list[str]:
-    p = path(root)
+def lines(root: Path, rel: str = REL) -> list[str]:
+    p = path(root, rel)
     return p.read_text(encoding="utf-8").splitlines() if p.exists() else []
 
 
-def entries(root: Path) -> list[dict]:
-    return [json.loads(x) for x in lines(root)]
+def entries(root: Path, rel: str = REL) -> list[dict]:
+    return [json.loads(x) for x in lines(root, rel)]
 
 
-def append(root: Path, entry: dict) -> dict:
-    ls = lines(root)
+def append(root: Path, entry: dict, rel: str = REL) -> dict:
+    ls = lines(root, rel)
     prev = hashlib.sha256(ls[-1].encode()).hexdigest() if ls else GENESIS
     full = {"utc": datetime.now(UTC).isoformat(timespec="seconds"), **entry, "prev": prev}
-    with path(root).open("a", encoding="utf-8") as fh:
+    with path(root, rel).open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(full, sort_keys=True, ensure_ascii=False) + "\n")
     return full
 
 
-def verify(root: Path, use_git: bool = True) -> int:
+def verify(root: Path, use_git: bool = True, rel: str = REL) -> int:
     prev = GENESIS
-    ls = lines(root)
+    ls = lines(root, rel)
     for i, line in enumerate(ls):
         if json.loads(line).get("prev") != prev:
             raise StudyRefused(f"attempt log broken at line {i + 1}")
         prev = hashlib.sha256(line.encode()).hexdigest()
     if use_git:
-        current = path(root).read_text(encoding="utf-8") if path(root).exists() else ""
-        for commit in gitutil.history(root, REL):
-            old = gitutil.show(root, commit, REL) or ""
+        current = path(root, rel).read_text(encoding="utf-8") if path(root, rel).exists() else ""
+        for commit in gitutil.history(root, rel):
+            old = gitutil.show(root, commit, rel) or ""
             if not current.startswith(old):
                 raise StudyRefused(f"attempt log rewritten after commit {commit[:8]}")
     return len(ls)
