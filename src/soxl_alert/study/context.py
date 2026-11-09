@@ -59,3 +59,28 @@ class StudyContext:
         self.refuse_new_rows(data.frame.index)
         access_log.append(self.root, self.study_id, "development_load", source=source_id)
         return data
+
+    def development_dataset(self, cfg: dict, last_bar: dt.date):
+        """The feature/label dataset of the study's development data, read only to ``last_bar``
+        (rows after it are skipped before their values are parsed). Needs approval F; the bar may
+        not pass the allowed outcome bar; every call is logged (G5)."""
+        approvals.require(self.root, self.study_id, "F", self.use_git)
+        top = self.development_outcome_max()
+        if last_bar > top:
+            raise StudyRefused(f"development data end at {top}; {last_bar} is past it")
+        from soxl_alert.features.dataset import build_dataset
+
+        ds = build_dataset(cfg, self.root, last_bar=last_bar)
+        self.refuse_new_rows(ds.features.index)
+        if len(ds.features.index) and ds.features.index.max() > pd.Timestamp(last_bar):
+            raise AssertionError("rows after last_bar reached the dataset")
+        access_log.append(
+            self.root,
+            self.study_id,
+            "development_dataset",
+            last_bar=last_bar.isoformat(),
+            first=str(ds.features.index.min().date()),
+            last=str(ds.features.index.max().date()),
+            sources={k: v.get("sha256") for k, v in ds.sources.items()},
+        )
+        return ds

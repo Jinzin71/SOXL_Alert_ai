@@ -7,6 +7,7 @@ outcomes). Outputs are deterministic and their sha256 is recorded in the Phase 2
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,15 +51,21 @@ def load_scenarios(path: Path) -> tuple[list[LabelScenario], list[int]]:
     return scs, [int(h) for h in doc["horizons"]]
 
 
-def build_dataset(cfg: dict, root: Path = PROJECT_ROOT, oos_access: str | None = None) -> Dataset:
+def build_dataset(
+    cfg: dict,
+    root: Path = PROJECT_ROOT,
+    oos_access: str | None = None,
+    last_bar: dt.date | None = None,
+) -> Dataset:
     """Sealed by default: only rows before the final-OOS start are loaded (the sealed rows are not
-    read into memory). ``oos_access`` is for the one-time final evaluation only."""
+    read into memory). ``oos_access`` is for the one-time final evaluation only. ``last_bar``
+    withholds every row dated after it (follow-up studies, through ``StudyContext``)."""
     from soxl_alert.research.periods import seal_cutoff
 
     manifest = root / cfg["data"]["manifest"]
     fcfg = cfg["features"]
     sealed_before = seal_cutoff(cfg, oos_access)
-    kw = {"cfg": cfg, "oos_access": oos_access}
+    kw = {"cfg": cfg, "oos_access": oos_access, "last_bar": last_bar}
     soxl = load_source(manifest, fcfg["primary"], root, **kw)
     aux = {
         k: load_source(manifest, sid, root, **kw) for k, sid in fcfg.get("auxiliary", {}).items()

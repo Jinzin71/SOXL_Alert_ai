@@ -208,24 +208,33 @@ def load_source(
     *,
     cfg: dict | None = None,
     oos_access: str | None = None,
+    last_bar: dt.date | None = None,
 ) -> OhlcvData:
     """Load a manifest source; required columns follow the manifest's ``columns`` list.
 
     Sealed by default: rows on or after the final-OOS start are withheld (see
-    ``research.periods.seal_cutoff``). Only the one-time final evaluation passes ``oos_access``."""
+    ``research.periods.seal_cutoff``). Only the one-time final evaluation passes ``oos_access``.
+    ``last_bar`` additionally withholds every row dated after it (store rows are skipped before
+    their values are parsed); used by follow-up studies through ``StudyContext``."""
     from soxl_alert.config import load_config
     from soxl_alert.research.periods import seal_cutoff
 
     cfg = cfg if cfg is not None else load_config()
     before = seal_cutoff(cfg, oos_access)
+    limit = None if last_bar is None else pd.Timestamp(last_bar) + pd.Timedelta(days=1)
     if before is None and _is_store(manifest_path, source_id):
         # unsealed (final evaluation, or after it): development rows from the frozen development
         # store, final-OOS rows from the separate OOS store; corrections in the OOS store to
         # earlier dates are never used.
         start = pd.Timestamp(str(cfg["research"]["final_oos_start"]))
-        dev = _load_source(manifest_path, source_id, root, start, None, "dev")
-        oos = _load_source(manifest_path, source_id, root, None, start, "oos")
+        dev_before = start if limit is None else min(start, limit)
+        dev = _load_source(manifest_path, source_id, root, dev_before, None, "dev")
+        if limit is not None and limit <= start:
+            return dev
+        oos = _load_source(manifest_path, source_id, root, limit, start, "oos")
         return combine_dev_oos(dev, oos, start)
+    if limit is not None:
+        before = limit if before is None else min(before, limit)
     data = _load_source(manifest_path, source_id, root, before)
     if before is not None and len(data.frame) and data.frame.index.max() >= before:
         raise AssertionError(f"{source_id}: sealed rows leaked through the loader")

@@ -425,8 +425,13 @@ def test_s2_configuration_approvals_and_t7_records():
         ("C", "approved"),
         ("D", "approved"),
         ("E", "deferred"),
+        # user decisions 2026-11-09 (decision record sections 21-22)
+        ("E", "approved"),
+        ("F", "approved"),
     }
-    for item in "EFGHIJKL":
+    for item in "EF":
+        approvals.require(ROOT, "S2", item, use_git=False)
+    for item in "GHIJKL":
         with pytest.raises(StudyRefused):
             approvals.require(ROOT, "S2", item, use_git=False)
     assert not (ROOT / "experiments/S2/registration.json").exists()
