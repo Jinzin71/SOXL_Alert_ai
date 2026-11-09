@@ -261,3 +261,10 @@ def test_fixed_criteria_file_hash_is_recorded():
     assert hashlib.sha256((ROOT / sc["file"]).read_bytes()).hexdigest() == sc["sha256"]
     assert "FIXED" in (ROOT / sc["file"]).read_text(encoding="utf-8").splitlines()[2]
     assert Path(ROOT / "experiments/S2/attempts.jsonl").exists()
+
+
+def test_driver_uses_the_role_names_of_the_plan():
+    p = R.plan(ROOT)
+    assert {"selection", "quasi_independent"} <= set(p["roles"])
+    src = (DEVELOP / "run.py").read_text(encoding="utf-8")
+    assert 'load(root, p, "selection")' in src and 'load(root, p, "quasi_independent")' in src

@@ -72,7 +72,7 @@ def code_tree(root=ROOT) -> str:
 
 
 def load(root, p: dict, period: str):
-    """(dataset, rows, X, folds) of 'selection' or 'quasi' (quasi = outer years 2024-2026)."""
+    """(dataset, rows, X, folds) of 'selection' or 'quasi_independent' (outer years 2024-2026)."""
     role = p["roles"][period]
     cap = dt.date.fromisoformat(str(role["label_outcome_max"]))
     cfg = load_config()
@@ -341,7 +341,7 @@ def cmd_quasi(root=ROOT) -> Path:
         raise StudyRefused("commit everything before the quasi-independent test")
     cand = json.loads((root / cand_rel).read_text())
     r = float(p["r_star"])
-    ds, rows, X, folds = load(root, p, "quasi")
+    ds, rows, X, folds = load(root, p, "quasi_independent")
     t7, rv = baseline_folds(root, rows, X, folds, r)
     out = {
         "period": "quasi-independent (outer years 2024-2026, label outcome <= 2026-11-03)",
