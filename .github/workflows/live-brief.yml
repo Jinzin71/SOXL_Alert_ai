@@ -1,0 +1,78 @@
+# Daily SOXL briefing (decision record 23): T7 frozen-card alert + four-role commentary -> Telegram,
+# and the append-only live log on branch live-log. Secrets: GEMINI_API_KEY, TELEGRAM_BOT_TOKEN,
+# TELEGRAM_CHAT_ID (repository secrets only). Scheduled workflows run from the default branch.
+name: live-brief
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # 22:30 UTC on weekdays: after the US close in summer and winter
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "send or dry-run"
+        required: true
+        default: "send"
+        type: choice
+        options: [send, dry-run]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install (pinned versions, without the local editable line)
+        run: |
+          grep -v '^-e ' requirements-lock.txt > /tmp/requirements.txt
+          python -m pip install -q -r /tmp/requirements.txt
+          python -m pip install -q --no-deps -e .
+
+      - name: Open the live-log branch in a separate worktree
+        run: |
+          git config user.name "live-brief bot"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin live-log >/dev/null; then
+            git fetch -q origin live-log:live-log
+            git worktree add -q live-state live-log
+          else
+            git worktree add -q --orphan -b live-log live-state
+          fi
+
+      - name: Brief
+        run: |
+          MODE="${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'send' }}"
+          soxl-alert brief --$MODE --log live-state/live/log.jsonl --out live-state/live/briefs
+
+      - name: Commit the live log (branch live-log, never main)
+        if: always()
+        run: |
+          cd live-state
+          git add -f live/log.jsonl live/briefs 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "live log: ${{ github.run_id }}"
+            git push -q origin live-log
+          fi
+
+      - name: Failure notice (no secrets, no traceback)
+        if: failure()
+        run: |
+          soxl-alert live-notify-failure --hint "run ${{ github.run_id }}" || true
