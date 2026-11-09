@@ -375,3 +375,10 @@
 - [x] C: NOT_DECIDABLE_AT_THIS_SCALE(셀 계산 없음). 길이 기록 `bd5f59b`, SHA-256 `0705fa4e…`. V 해당 없음
 - [x] 재현 REPRODUCED(S 110셀, 같은 환경), 최종 상태 NOT_DECIDABLE_AT_THIS_SCALE, CPU 1.85시간
 - [ ] 대기: 사용자의 외부 기준점 대조, 다음 판단(더 긴 평가 또는 보류; 기준 변경은 사후 조정이라 새 판·새 승인 필요)
+
+## Phase 8C SIM-v2.4 결과 사후 진단 (위임, 판정 불변, 2026-11-09)
+- [x] 프로토콜 사전 고정(`ae95c9f`), 보고 전용 진단 코드 `experiments/phase8c/post_diag/`
+- [x] 버그 여부: NO_MEAN_BIAS_DETECTED(40셀, 최대 |z| 2.83 < 3.66)
+- [x] 원인: 손실 차이의 왜도로 거짓 경보가 한쪽 꼬리에서만 늘어남. 크기 정의가 세는 쪽으로 늘어난 쌍은 F2-F3뿐(S 상한 초과의 94%)
+- [x] 보고서 `reports/phase8c_sim_v2_4_post_result_diagnostic.md`, 결정 기록 19절
+- [ ] 대기: 사용자의 다음 판단(새 판 설계 여부). 기준 완화·셀 제외는 사후 조정으로 새 판·새 승인 필요
