@@ -31,6 +31,7 @@ BACKTEST_2024_2026 = {
     "recall": 0.2708,
     "base_rate": 0.1352,
 }
+BACKTEST_PERIOD = {"start_year": 2024, "end_year": 2026}
 
 
 def card(root: Path) -> dict:
@@ -89,15 +90,14 @@ def facts(cfg: dict, frames: dict, as_of, alert_out: dict) -> dict:
         "ma_20": _r(row["ma_20"], 2),
     }
     h = alert_out["horizons"]["3d"]
+    # The LLM sees the stage, never the raw score or the thresholds (decision record 28): those
+    # stay in the alert JSON and the live log. Periods are values, not parts of key names.
     quant = {
         "stage": h.get("status"),
-        "raw_score": h.get("raw_score"),
-        "threshold_watch": _r(alert_out["thresholds"]["watch"]),
-        "threshold_warning": _r(alert_out["thresholds"]["warning"]),
-        "threshold_high_alert": _r(alert_out["thresholds"]["high_alert"]),
-        "backtest_2024_2026_precision": BACKTEST_2024_2026["precision"],
-        "backtest_2024_2026_alert_rate": BACKTEST_2024_2026["alert_rate"],
-        "backtest_2024_2026_recall": BACKTEST_2024_2026["recall"],
+        "backtest_period": dict(BACKTEST_PERIOD),
+        "backtest_precision": BACKTEST_2024_2026["precision"],
+        "backtest_alert_rate": BACKTEST_2024_2026["alert_rate"],
+        "backtest_recall": BACKTEST_2024_2026["recall"],
     }
     if isinstance(alert_out.get("top_features"), list):
         quant["top_features"] = alert_out["top_features"]

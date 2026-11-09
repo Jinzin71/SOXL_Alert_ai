@@ -35,6 +35,7 @@ NOTE = (
 )
 
 
+HISTORY_PERIOD = {"start_year": 2010, "end_year": 2023}  # the fixed table's development period
 RECENT_SESSIONS = 756  # about three years
 MIN_RECENT_ROWS = 30  # fewer rows in today's quintile -> "표본 부족"
 RECENT_NOTE = (

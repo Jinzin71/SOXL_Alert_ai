@@ -41,6 +41,7 @@ VOL_KO = {
 }
 TREND_KO = {"uptrend": "상승 추세", "downtrend": "하락 추세", "unknown": "알 수 없음"}
 ROLE_KO = {"technical": "기술", "quant": "퀀트", "regime": "국면", "critic": "비판"}
+EXCLUDED_KO = {"rejected": "제외 (규칙 위반)", "truncated": "제외 (응답 잘림)"}
 WHY_KO = {
     "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
     "truncated": "LLM 응답이 길이 한도에서 잘려 버렸다",
@@ -93,6 +94,7 @@ def next_day_facts(nd: dict) -> dict:
     out = {
         k: nd[k] for k in ("vol_rank", "quintile", "event_rate_pct", "up_rate_pct", "down_rate_pct")
     }
+    out["history_period"] = dict(nextday.HISTORY_PERIOD)
     rc = nd.get("recent")
     if rc:
         out["recent_window_sessions"] = rc["window_sessions"]
@@ -141,9 +143,16 @@ def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
         o.append(f"VIX {_f2(r['vix'])} (1년 순위 {pct})")
     o += ["", "AI 토론"]
     if commentary and commentary.get("valid"):
-        for role, txt in commentary["opinions"].items():
-            o.append(f"- {ROLE_KO[role]}: {txt}")
-        o.append(f"- 비판 반박: {commentary['rebuttal']}")
+        excluded = commentary.get("excluded") or {}
+        for role in ROLE_KO:
+            if role in commentary["opinions"]:
+                o.append(f"- {ROLE_KO[role]}: {commentary['opinions'][role]}")
+            elif role in excluded:
+                o.append(f"- {ROLE_KO[role]}: {EXCLUDED_KO[excluded[role]['code']]}")
+        if commentary.get("rebuttal") is not None:
+            o.append(f"- 비판 반박: {commentary['rebuttal']}")
+        elif "rebuttal" in excluded:
+            o.append(f"- 비판 반박: {EXCLUDED_KO[excluded['rebuttal']['code']]}")
         o.append(f"요약: {commentary['summary']}")
     else:
         o.append(f"없음 ({WHY_KO.get((commentary or {}).get('code'), '사용하지 않음')})")
@@ -178,7 +187,9 @@ def run(
             livelog.append(log, entry)
 
     expected = D.last_final_session(now_utc)
-    if retry and str(expected) in livelog.briefed_dates(log):
+    # send / retry on a day already briefed: silent, nothing written (decision record 28).
+    # A dry run goes on to the end with that day's bar and writes only its own JSON.
+    if not dry and str(expected) in livelog.briefed_dates(log):
         return {"status": "ALREADY_BRIEFED", "date": str(expected), "sent": False}
     try:
         with guard.live_session():
@@ -196,14 +207,10 @@ def run(
                 livelog.score_pending(log, frames["soxl"], scenarios)
             dsha = D.data_sha256(manifest)
             briefed = livelog.briefed_dates(log)
-            if retry and str(as_of) in briefed:
+            if not dry and str(as_of) in briefed:
                 return {"status": "ALREADY_BRIEFED", "date": str(as_of), "sent": False}
-            if as_of < expected or str(as_of) in briefed:
-                reason = (
-                    f"no bar for {expected} yet (latest {as_of})"
-                    if as_of < expected
-                    else f"no new bar since {as_of} (holiday, weekend or delay)"
-                )
+            if as_of < expected:  # the expected session's bar is really not there yet
+                reason = f"no bar for {expected} yet (latest {as_of}; holiday or delay)"
                 write(
                     {
                         "kind": "no_data",
@@ -246,6 +253,9 @@ def run(
                 "code": "rejected",
                 "reason": "stage mismatch",
                 "rounds": commentary["rounds"],
+                "role_valid": {k: False for k in commentary.get("role_valid", {})},
+                "calls": commentary.get("calls"),
+                "truncated_calls": commentary.get("truncated_calls", 0),
             }
         text = message(alert, facts, nd, commentary)
         out = {
@@ -289,11 +299,13 @@ def run(
                 "message_sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "commentary_valid": bool(commentary.get("valid")),
                 "commentary_code": commentary.get("code"),
+                "commentary_roles": commentary.get("role_valid"),
                 "sent": bool(sent and sent.get("ok")),
             }
         )
         return {
             "status": "BRIEFED",
+            "commentary_summary": commentary_summary(commentary),
             "mode": out["mode"],
             "as_of": str(as_of),
             "stage": stage,
@@ -342,6 +354,28 @@ def _recent_log(nd: dict | None) -> dict:
 def _code(stage: str | None) -> int:
     inv = {v: k for k, v in TI.NAMES.items()}
     return inv.get(stage, TI.ABSTAIN)
+
+
+def commentary_summary(c: dict) -> str:
+    """One stdout block: validity, per-role results, calls, truncations, reason (record 28)."""
+    roles = c.get("role_valid") or {}
+    names = {**ROLE_KO, "rebuttal": "비판 반박", "summary": "요약"}
+    excl = c.get("excluded") or {}
+    parts = []
+    for k, ok in roles.items():
+        parts.append(f"{names.get(k, k)} {'통과' if ok else '제외'}")
+        if not ok and k in excl:
+            parts[-1] += f"({excl[k]['reason'][:120]})"
+    state = "유효" + (" (일부 제외)" if c.get("partial") else "") if c.get("valid") else "버림"
+    calls = c.get("calls", len(c.get("rounds", [])))
+    lines = [
+        f"해설 검증: {state} · 코드 {c.get('code') or '-'} · 호출 {calls}회"
+        f" · 잘림 {c.get('truncated_calls', 0)}회",
+        "역할: " + (" / ".join(parts) if parts else "없음"),
+    ]
+    if c.get("reason"):
+        lines.append(f"사유: {c['reason']}")
+    return "\n".join(lines)
 
 
 def failure_hint(exc: BaseException) -> str | None:

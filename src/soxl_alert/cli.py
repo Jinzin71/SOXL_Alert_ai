@@ -321,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
             if res["status"] == "BRIEFED":
                 print(res["message"])
                 print()
+                print(res["commentary_summary"])
                 print(f"JSON: {res['json']}")
             else:
                 print(_json.dumps(res, ensure_ascii=False))

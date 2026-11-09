@@ -1,0 +1,142 @@
+{
+ "source": "branch live-log, live/briefs/2026-11-09.json (commit 3bee900), run 42712480753, 2026-11-09 22:30 UTC; replies, usage and errors copied verbatim (decision record 28).",
+ "prompt_version": "live-v3",
+ "reason": "Violation: names another stage 'WATCH'",
+ "replies": [
+  {
+   "round": 1,
+   "role": "technical",
+   "attempt": 1,
+   "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"종가는 56.2로 MA5(56.57)와 MA20(86.68) 밑에 위치하며, E밴드 하단인 73.68보다 낮은 수준입니다. Cutler RSI(14)는 35.62로 Signal 31.11을 상회하고, Stochastic %K(EMA5)와 %D(EMA5)는 각각 14.21과 14.81을 기록하고 있습니다. 본 분석은 현재 지표 상태의 해설이며 향후 방향성을 예측하거나 매매를 권유하지 않습니다.\"}",
+   "usage": {
+    "prompt_tokens": 972,
+    "output_tokens": 146,
+    "thinking_tokens": null,
+    "total_tokens": 1118,
+    "finish_reason": "STOP",
+    "thought_parts_dropped": 0,
+    "model": "gemini-3.6-flash",
+    "max_output_tokens": 2048
+   },
+   "errors": []
+  },
+  {
+   "round": 1,
+   "role": "quant",
+   "attempt": 1,
+   "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"2026-11-09 기준 T7 raw_score는 0.002576으로 경보 임계값 0.1005 미만이어서 경보 단계는 NORMAL 상태입니다. 2024~2026년 백테스트 성적은 경보율 0.0845, 적중률 0.4333, 재현율 0.2708을 기록했습니다. 과거 756 거래일 중 213개 구간 분석 결과 상승 비율 34%, 하락 비율 22% 등의 빈도가 관측되었으나 이는 매매 권유나 미래 방향 예측을 의미하지 않습니다.\"}",
+   "usage": {
+    "prompt_tokens": 963,
+    "output_tokens": 164,
+    "thinking_tokens": null,
+    "total_tokens": 1127,
+    "finish_reason": "STOP",
+    "thought_parts_dropped": 0,
+    "model": "gemini-3.6-flash",
+    "max_output_tokens": 2048
+   },
+   "errors": [
+    "number 2024 is not in the input"
+   ]
+  },
+  {
+   "round": 1,
+   "role": "quant",
+   "attempt": 2,
+   "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"2026년 11월 9일 기준 T7 점수는 0.002576으로 WATCH 임계값인 0.1005에 미달하여 경보 단계는 NORMAL로 유지됩니다. 해당 경보 시스템의 백테스트 성적은 경보율 0.0845, 적중률 0.4333, 재현율 0.2708로 집계되었습니다. 과거 756회 거래일 중 최근 213개 표본에서의 다음 날 이벤트 비율 56% 등은 단순 과거 빈도일 뿐 미래 방향성을 예측하거나 매매를 권유하는 것이 아닙니다.\"}",
+   "usage": {
+    "prompt_tokens": 1004,
+    "output_tokens": 160,
+    "thinking_tokens": null,
+    "total_tokens": 1164,
+    "finish_reason": "STOP",
+    "thought_parts_dropped": 0,
+    "model": "gemini-3.6-flash",
+    "max_output_tokens": 2048
+   },
+   "errors": [
+    "names another stage 'WATCH'"
+   ]
+  }
+ ],
+ "facts_live_v3": {
+  "as_of": "2026-11-09",
+  "technical": {
+   "close": 56.2,
+   "change_pct_1d": 22.25,
+   "e_upper": 99.68,
+   "e_center": 86.68,
+   "e_lower": 73.68,
+   "rsi": 35.62,
+   "rsi_signal": 31.11,
+   "rsi_prev": 30.44,
+   "sto_k": 14.21,
+   "sto_d": 14.81,
+   "ma_5": 56.57,
+   "ma_20": 86.68
+  },
+  "quant": {
+   "stage": "NORMAL",
+   "raw_score": 0.002576,
+   "threshold_watch": 0.1005,
+   "threshold_warning": 0.1525,
+   "threshold_high_alert": 0.1879,
+   "backtest_2024_2026_precision": 0.4333,
+   "backtest_2024_2026_alert_rate": 0.0845,
+   "backtest_2024_2026_recall": 0.2708,
+   "top_features": [
+    {
+     "feature": "rv_20",
+     "contribution": -6.6909,
+     "value": 2.5549
+    },
+    {
+     "feature": "atr14_pct",
+     "contribution": 5.0659,
+     "value": 0.2416
+    },
+    {
+     "feature": "rv_ratio",
+     "contribution": -1.1296,
+     "value": 1.4794
+    },
+    {
+     "feature": "rv_60",
+     "contribution": -0.9239,
+     "value": 1.727
+    },
+    {
+     "feature": "signed_vol_20",
+     "contribution": -0.1772,
+     "value": 1.6084
+    }
+   ],
+   "barrier_up_pct": 55.8,
+   "barrier_down_pct": -55.8
+  },
+  "regime": {
+   "volatility": "high_vol",
+   "trend": "downtrend",
+   "vix": 19.92,
+   "vix_rank_252": 0.8016,
+   "spy_vs_ma200_pct": 3.39,
+   "qqq_vs_ma200_pct": -0.11,
+   "soxx_vs_ma200_pct": -8.04,
+   "soxl_rv_20": 2.5549
+  },
+  "next_day": {
+   "vol_rank": 0.9921,
+   "quintile": 5,
+   "event_rate_pct": 42,
+   "up_rate_pct": 23,
+   "down_rate_pct": 19,
+   "recent_window_sessions": 756,
+   "recent_rows": 213,
+   "recent_sample_short": false,
+   "recent_event_rate_pct": 56,
+   "recent_up_rate_pct": 34,
+   "recent_down_rate_pct": 22
+  }
+ },
+ "note": "facts_live_v3 = the LLM input of that run (prompt live-v3), copied verbatim; the tests derive the live-v4 input from it with brief.llm_facts semantics."
+}

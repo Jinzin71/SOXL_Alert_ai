@@ -399,10 +399,14 @@ def test_llm_cannot_change_the_stage_numbers_or_claim_a_direction(root, cfg):
         reply(stage, "내일은 상승할 가능성이 크다."),
         reply(stage, "하락 전망이 우세하다."),
     )
-    for b in bad:
+    for b in bad:  # every opinion round fails after its re-ask -> no opinions -> discarded
         r = DB.run(facts, env=ENV, generate=lambda p, n, env=None, b=b: b)
-        assert not r["valid"] and r["code"] == "rejected"
-        assert len(r["rounds"]) == 2 and [x["attempt"] for x in r["rounds"]] == [1, 2]
+        assert (
+            not r["valid"]
+            and r["code"] == "rejected"
+            and r["excluded"].keys() == set(DB.OPINION_ROLES)
+        )
+        assert len(r["rounds"]) == 8 and [x["attempt"] for x in r["rounds"]] == [1, 2] * 4
 
 
 def test_a_violating_round_is_asked_once_more_and_may_recover(root, cfg):
@@ -489,12 +493,23 @@ def test_retry_run_briefs_after_a_delayed_first_run(root, cfg):
     assert kinds(root).count("brief") == 1 and kinds(root).count("no_data") == 1
 
 
-def test_no_new_bar_sends_nothing_and_logs_no_data(root, cfg):
+def test_a_briefed_day_ends_already_briefed_and_writes_no_no_data_line(root, cfg):
     sent = []
     run(root, cfg, send=True, post=ok_post(sent))
+    before = (root / livelog.REL).read_bytes()
     sat = dt.datetime(2026, 11, 7, 22, 30, tzinfo=dt.UTC)  # Saturday: same latest bar
-    assert run(root, cfg, now=sat, send=True, post=ok_post(sent))["status"] == "NO_DATA"
-    assert len(sent) == 1 and kinds(root).count("no_data") == 1
+    for now in (NOW + dt.timedelta(hours=1), sat):  # manual send again, weekend send
+        r = run(root, cfg, now=now, send=True, post=ok_post(sent))
+        assert r == {"status": "ALREADY_BRIEFED", "date": "2026-11-06", "sent": False}
+    assert len(sent) == 1 and (root / livelog.REL).read_bytes() == before
+    assert kinds(root).count("no_data") == 0
+
+
+def test_a_real_delay_is_no_data(root, cfg):
+    late = mock_market(last=dt.date(2026, 11, 5))  # Friday's bar not there yet
+    r = run(root, cfg, send=True, market=late, post=ok_post([]))
+    assert r["status"] == "NO_DATA" and "2026-11-06" in r["reason"]
+    assert kinds(root) == ["no_data"]
 
 
 def test_yahoo_retries_429_and_5xx_with_exponential_wait_only(root):
@@ -845,7 +860,8 @@ def test_first_run_replies_are_truncations_retried_with_a_doubled_limit(root, cf
     bodies = []
     docs = [first_run_doc(i) for i in range(4)]  # the four real replies, then the last repeats
     r = DB.run(facts, env=ENV, generate=scripted_gemini(docs, bodies))
-    assert not r["valid"] and r["code"] == "truncated" and r["truncated_calls"] == 4
+    # every role is cut twice per ask (4 calls each): all four left out -> discarded as truncated
+    assert not r["valid"] and r["code"] == "truncated" and r["truncated_calls"] == 16
     tech = [x for x in r["rounds"] if x["role"] == "technical"]
     assert [(x["attempt"], x["truncation_retry"], x["max_output_tokens"]) for x in tech] == [
         (1, 0, 2048),
@@ -855,7 +871,12 @@ def test_first_run_replies_are_truncations_retried_with_a_doubled_limit(root, cf
     ]
     assert [x["reply"] for x in tech] == [f["reply"] for f in FIRST_RUN["replies"]]
     assert all(x["truncated"] and "MAX_TOKENS" in x["errors"][0] for x in tech)
-    assert [b["generationConfig"]["maxOutputTokens"] for b in bodies] == [2048, 4096, 2048, 4096]
+    assert [b["generationConfig"]["maxOutputTokens"] for b in bodies[:4]] == [
+        2048,
+        4096,
+        2048,
+        4096,
+    ]
     assert all(
         b["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "MINIMAL" for b in bodies
     )
@@ -1074,5 +1095,178 @@ def test_a_retry_that_replaced_a_cancelled_pending_send_still_sends_once(root, c
     r = run(root, cfg, send=True, retry=True, post=ok_post(sent))
     assert r["status"] == "BRIEFED" and len(sent) == 1
     r2 = run(root, cfg, now=NOW + dt.timedelta(hours=1), send=True, post=ok_post(sent))
-    assert r2["status"] == "NO_DATA" and len(sent) == 1
+    assert r2["status"] == "ALREADY_BRIEFED" and len(sent) == 1
     assert kinds(root).count("brief") == 1
+
+
+# ----------------------------------------------------------------------------- record 28
+REJECTED_1109 = json.loads(
+    (ROOT / "tests/fixtures/live/gemini_2026-11-09_quant_rejected.json").read_text()
+)
+
+
+def facts_v4_of_1109():
+    """The 2026-11-09 LLM input converted to live-v4: no raw score or thresholds, periods as
+    values, no year in key names (decision record 28)."""
+    f = copy.deepcopy(REJECTED_1109["facts_live_v3"])
+    q = f["quant"]
+    for k in ("raw_score", "threshold_watch", "threshold_warning", "threshold_high_alert"):
+        q.pop(k)
+    for k in ("precision", "alert_rate", "recall"):
+        q[f"backtest_{k}"] = q.pop(f"backtest_2024_2026_{k}")
+    q["backtest_period"] = {"start_year": 2024, "end_year": 2026}
+    f["next_day"]["history_period"] = {"start_year": 2010, "end_year": 2023}
+    return f
+
+
+def role_llm(answers):
+    """Fake model answering by round: answers[key] is a list of opinions (the last repeats);
+    keys technical / quant / regime / critic / rebuttal / summary."""
+    import re as _re
+
+    count = {}
+
+    def gen(p, n, env=None):
+        stage = _re.search(r'"stage": "([A-Z ]+)"', p).group(1)
+        if "요약하라" in p:
+            key = "summary"
+        elif "반론하라" in p:
+            key = "rebuttal"
+        else:
+            key = next(
+                k
+                for k, m in (
+                    ("technical", "임무: E밴드"),
+                    ("quant", "임무: 경보 단계"),
+                    ("regime", "임무: SOXL 실현"),
+                    ("critic", "임무: 다른 해석"),
+                )
+                if m in p
+            )
+        i = count.get(key, 0)
+        count[key] = i + 1
+        ans = answers.get(key, ["입력 숫자만 본다."])
+        text = ans[min(i, len(ans) - 1)]
+        if text.startswith("{"):
+            return text, {"finish_reason": "STOP"}
+        return json.dumps({"stage": stage, "opinion": text}, ensure_ascii=False), {}
+
+    return gen
+
+
+def originals(role):
+    return [r["reply"] for r in REJECTED_1109["replies"] if r["role"] == role]
+
+
+def test_llm_input_has_no_score_or_thresholds_and_periods_are_values(root, cfg):
+    facts = facts_of(root, cfg)
+    flat = json.dumps(facts)
+    for gone in ("raw_score", "threshold_watch", "threshold_warning", "threshold_high_alert"):
+        assert gone not in flat
+    assert not re.search(r"_20\d\d", " ".join(facts["quant"]))  # no year inside a key name
+    assert facts["quant"]["backtest_period"] == {"start_year": 2024, "end_year": 2026}
+    assert {"backtest_precision", "backtest_alert_rate", "backtest_recall"} <= set(facts["quant"])
+    assert facts["next_day"]["history_period"] == {"start_year": 2010, "end_year": 2023}
+    assert facts["next_day"]["recent_window_sessions"] == 756
+    assert DB.PROMPT_VERSION == "live-v4"
+    assert (
+        "오늘 단계 외의 단계 이름(WATCH, WARNING, HIGH ALERT, ABSTAIN 등)은 쓰지 않는다."
+        in DB.RULES
+    )
+    res = run(root, cfg, send=True, post=ok_post([]))  # ... but the JSON and the log keep them
+    out = json.loads(Path(res["json"]).read_text())
+    assert out["horizons"]["3d"]["raw_score"] is not None and out["thresholds"]["watch"] > 0
+    assert "raw_score" not in out["facts"].get("quant", {})
+    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
+    assert brief["t7_raw_score"] == out["horizons"]["3d"]["raw_score"]
+
+
+def test_the_1109_quant_replies_drop_only_quant_and_the_rest_is_shown():
+    facts = facts_v4_of_1109()
+    stage = facts["quant"]["stage"]
+    tech = originals("technical")[0]
+    q1, q2 = originals("quant")
+    assert DB.check_reply(json.loads(tech), facts, DB.allowed_numbers(facts)) == []
+    # the first reply's only error was the year; with the period as a value it passes (its 0.002576
+    # and 0.1005 pass only by the existing two-decimal tolerance: 0.00 and 0.10 are input values)
+    assert DB.check_reply(json.loads(q1), facts, DB.allowed_numbers(facts)) == []
+    assert "names another stage 'WATCH'" in DB.check_reply(
+        json.loads(q2), facts, DB.allowed_numbers(facts)
+    )
+    gen = role_llm({"technical": [tech], "quant": [q2, q2]})  # WATCH twice -> quant left out
+    c = DB.run(facts, env=ENV, generate=gen)
+    assert c["valid"] and c["partial"] and set(c["excluded"]) == {"quant"}
+    assert c["role_valid"] == {
+        "technical": True,
+        "quant": False,
+        "regime": True,
+        "critic": True,
+        "rebuttal": True,
+        "summary": True,
+    }
+    assert c["opinions"]["technical"] == json.loads(tech)["opinion"]
+    alert = {"as_of": "2026-11-09", "horizons": {"3d": {"status": stage}}, "regime": None}
+    lines = LB.message(alert, {}, None, c).splitlines()
+    i = lines.index("AI 토론")
+    assert lines[i + 1].startswith("- 기술: 종가는 56.2로")
+    assert lines[i + 2] == "- 퀀트: 제외 (규칙 위반)"
+    assert lines[i + 3].startswith("- 국면: ") and lines[i + 4].startswith("- 비판: ")
+    assert lines[i + 5].startswith("- 비판 반박: ") and lines[i + 6].startswith("요약: ")
+    for bad in ("WATCH", "0.002576", "0.1005"):  # nothing of a failed reply is shown
+        assert bad not in "\n".join(lines)
+    s = LB.commentary_summary(c)
+    assert "유효 (일부 제외)" in s and "퀀트 제외(" in s and "기술 통과" in s
+
+
+def test_fewer_than_two_passed_opinions_discards_everything():
+    facts = facts_v4_of_1109()
+    q2 = originals("quant")[1]  # names WATCH: fails for every role
+    tech = originals("technical")
+    gen = role_llm({"technical": tech, "quant": [q2], "regime": [q2]})
+    gen2 = role_llm({"technical": tech, "quant": [q2], "regime": [q2], "critic": [q2]})
+    two = DB.run(facts, env=ENV, generate=gen)
+    assert two["valid"] and set(two["excluded"]) == {"quant", "regime"}  # 2 left: still shown
+    one = DB.run(facts, env=ENV, generate=gen2)
+    assert not one["valid"] and one["code"] == "rejected" and "fewer than 2" in one["reason"]
+    assert one["opinions"] == {} and not any(one["role_valid"].values())
+    alert = {"as_of": "2026-11-09", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
+    assert LB.message(alert, {}, None, one).splitlines()[-1] == (
+        "없음 (LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다)"
+    )
+
+
+def test_a_failed_summary_discards_everything_and_a_failed_rebuttal_only_itself():
+    facts = facts_v4_of_1109()
+    q2 = originals("quant")[1]
+    no_sum = DB.run(facts, env=ENV, generate=role_llm({"summary": [q2]}))
+    assert not no_sum["valid"] and no_sum["code"] == "rejected" and no_sum["summary"] is None
+    no_reb = DB.run(facts, env=ENV, generate=role_llm({"rebuttal": [q2]}))
+    assert no_reb["valid"] and no_reb["partial"] and set(no_reb["excluded"]) == {"rebuttal"}
+    assert no_reb["role_valid"]["rebuttal"] is False and no_reb["rebuttal"] is None
+    alert = {"as_of": "2026-11-09", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
+    assert "- 비판 반박: 제외 (규칙 위반)" in LB.message(alert, {}, None, no_reb)
+
+
+def test_role_validity_reaches_the_live_log_and_the_report(root, cfg):
+    stage_gen = role_llm({"quant": ["확률은 87.3%다."]})  # quant fails twice -> left out
+    run(root, cfg, send=True, post=ok_post([]), use_llm=True, generate=stage_gen)
+    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
+    assert brief["commentary_valid"] and brief["commentary_roles"]["quant"] is False
+    rep = livelog.report(root / livelog.REL)
+    assert rep["commentary_role_valid_share"]["quant"] == 0.0
+    assert rep["commentary_role_valid_share"]["technical"] == 1.0
+
+
+def test_dry_run_on_a_briefed_day_runs_to_the_end_and_writes_nothing_to_the_log(root, cfg):
+    sent = []
+    run(root, cfg, send=True, post=ok_post(sent))
+    before = (root / livelog.REL).read_bytes()
+    later = NOW + dt.timedelta(hours=3)
+    res = run(root, cfg, now=later, use_llm=True, generate=echo_llm)  # dry-run
+    assert res["status"] == "BRIEFED" and res["mode"] == "dry-run" and not res["sent"]
+    assert Path(res["json"]).parent == root / "live" / "dryrun"
+    out = json.loads(Path(res["json"]).read_text())
+    assert out["as_of"] == "2026-11-06" and out["commentary"]["valid"]
+    assert "AI 토론" in res["message"] and "- 기술: " in res["message"]
+    assert "해설 검증: 유효" in res["commentary_summary"]
+    assert (root / livelog.REL).read_bytes() == before and len(sent) == 1

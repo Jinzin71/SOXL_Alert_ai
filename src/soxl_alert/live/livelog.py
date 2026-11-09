@@ -167,6 +167,7 @@ def report(log: Path) -> dict:
         "commentary_valid_share": (
             sum(1 for e in briefs if e.get("commentary_valid")) / len(briefs) if briefs else None
         ),
+        "commentary_role_valid_share": _role_shares(briefs),
         "commentary_codes": {
             c: sum(1 for e in briefs if e.get("commentary_code") == c)
             for c in sorted({str(e.get("commentary_code")) for e in briefs})
@@ -175,6 +176,15 @@ def report(log: Path) -> dict:
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
     }
+
+
+def _role_shares(briefs: list[dict]) -> dict:
+    """Per-role share of valid commentary over briefs that recorded roles (decision record 28)."""
+    with_roles = [e["commentary_roles"] for e in briefs if e.get("commentary_roles")]
+    if not with_roles:
+        return {}
+    keys = sorted({k for r in with_roles for k in r})
+    return {k: sum(1 for r in with_roles if r.get(k)) / len(with_roles) for k in keys}
 
 
 def _t8_summary(es: list[dict]) -> dict:
