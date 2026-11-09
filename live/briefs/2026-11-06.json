@@ -1,0 +1,299 @@
+{
+ "as_of": "2026-11-06",
+ "symbol": "SOXL",
+ "model_id": "T7-F6-20261104T235208Z",
+ "prediction_time": "18:00 America/New_York on session t, using bars dated t or earlier",
+ "horizons": {
+  "1d": {
+   "status": "NOT_PROVIDED",
+   "reason": "T8 (1-session move) excluded from the final evaluation (Phase 6-4)"
+  },
+  "3d": {
+   "move_probability": 0.0239,
+   "raw_score": 0.023881,
+   "status": "NORMAL",
+   "alert": false,
+   "event": "barrier_vol h3 any: within 3 sessions after the close of t, the high or low touches close_t * (1 +/- 2*sigma20*sqrt(3)); no direction",
+   "baselines": {
+    "naive_probability": 0.1205,
+    "rule_vol_probability": 0.0545,
+    "volrank_high": {
+     "status": "HIGH ALERT",
+     "alert": true,
+     "registration": "pre-registered"
+    },
+    "volrank_low": {
+     "status": "NORMAL",
+     "alert": false,
+     "registration": "post-hoc sensitivity"
+    }
+   }
+  },
+  "5d": {
+   "status": "NOT_PROVIDED",
+   "reason": "not validated"
+  }
+ },
+ "direction": {
+  "up_probability": null,
+  "down_probability": null,
+  "normal_probability": null,
+  "status": "NOT_PREDICTED",
+  "reason": "direction models showed no direction information (Phase 5); goal changed to non-directional alert (master plan appendix)"
+ },
+ "regime": {
+  "volatility": "high_vol",
+  "trend": "downtrend"
+ },
+ "top_features": [
+  {
+   "feature": "atr14_pct",
+   "contribution": 6.6065,
+   "value": 0.2949
+  },
+  {
+   "feature": "rv_20",
+   "contribution": -6.0776,
+   "value": 2.3917
+  },
+  {
+   "feature": "rv_ratio",
+   "contribution": -1.0285,
+   "value": 1.4345
+  },
+  {
+   "feature": "rv_60",
+   "contribution": -0.8648,
+   "value": 1.6673
+  },
+  {
+   "feature": "signed_vol_20",
+   "contribution": -0.2166,
+   "value": 1.9559
+  }
+ ],
+ "model_disagreement": {
+  "t7_alert": false,
+  "agrees_with_volrank_high": false,
+  "agrees_with_volrank_low": true
+ },
+ "validation_snapshot": {
+  "source": "reports/phase8c_f_walkforward_report.md section 6 (T7 frozen card, 2024-01-02..2026-10-29; reproduction of T7's registered evaluation period, not new evidence)",
+  "alert_rate": 0.0845,
+  "precision": 0.4333,
+  "recall": 0.2708,
+  "base_rate": 0.1352
+ },
+ "warnings": [
+  "1 feature(s) outside the training support: ['atr14_pct']"
+ ],
+ "disclaimer": "확률적 추정이며 매매 지시가 아니다. 방향(급등/급락)은 예측하지 않는다. 검증 수치는 개발 구간 결과이며 독립 증거가 아니다.",
+ "fixed_notes": [
+  "확률은 보정되지 않았다. 경보 단계로만 본다",
+  "방향(급등/급락) 정보 없음",
+  "경보 시 큰 움직임은 대략 열에 3~4번, 큰 움직임의 약 70%는 경보 없이 온다(2024~2026 백테스트)",
+  "매매 지시 아님"
+ ],
+ "thresholds": {
+  "high_alert": 0.18790469118327371,
+  "warning": 0.1524685485743365,
+  "watch": 0.10046448947955211
+ },
+ "mode": "send",
+ "next_day": {
+  "vol_rank": 0.9722,
+  "quintile": 5,
+  "event_rate_pct": 42,
+  "up_rate_pct": 23,
+  "down_rate_pct": 19,
+  "rows": 628,
+  "period": "2011-04-06..2023-12-14",
+  "table_sha256": "41ab832ec06d453217cca6e0af010bbaa6517dc9f3dfbd04e56242487bc9c979",
+  "note": "다음 날 방향을 맞히는 근거는 없다(Phase 5 T1 기각, 방향 AUC 0.505). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다."
+ },
+ "commentary": {
+  "valid": false,
+  "code": "rejected",
+  "rounds": [
+   {
+    "round": 1,
+    "role": "technical",
+    "attempt": 1,
+    "prompt_version": "live-v1",
+    "prompt_sha256": "97e6d87e2201a06367c95a31bc7132dd243fed4913014bbbce8969367c870ee7",
+    "reply": "`: 5, `vol_rank`: 0.9722\n\n4.  ",
+    "usage": {
+     "prompt_tokens": 863,
+     "output_tokens": 20,
+     "total_tokens": 1459,
+     "finish_reason": "MAX_TOKENS"
+    },
+    "seconds": 3.39,
+    "errors": [
+     "unparseable reply: no JSON object in reply"
+    ]
+   },
+   {
+    "round": 1,
+    "role": "technical",
+    "attempt": 2,
+    "prompt_version": "live-v1",
+    "prompt_sha256": "62c6f31a56210face61797ed221efeef9ac55eb5131105a6bcbc521e72cc37e2",
+    "reply": ": RSI는 30.44, Signal은 29.98이며",
+    "usage": {
+     "prompt_tokens": 903,
+     "output_tokens": 19,
+     "total_tokens": 1499,
+     "finish_reason": "MAX_TOKENS"
+    },
+    "seconds": 3.67,
+    "errors": [
+     "unparseable reply: no JSON object in reply"
+    ]
+   }
+  ],
+  "summary": null,
+  "reason": "Violation: unparseable reply: no JSON object in reply"
+ },
+ "facts": {
+  "as_of": "2026-11-06",
+  "technical": {
+   "close": 45.97,
+   "change_pct_1d": 12.48,
+   "e_upper": 103.83,
+   "e_center": 90.29,
+   "e_lower": 76.75,
+   "rsi": 30.44,
+   "rsi_signal": 29.98,
+   "rsi_prev": 30.37,
+   "sto_k": 9.84,
+   "sto_d": 15.11,
+   "ma_5": 58.96,
+   "ma_20": 90.29
+  },
+  "quant": {
+   "stage": "NORMAL",
+   "raw_score": 0.023881,
+   "threshold_watch": 0.1005,
+   "threshold_warning": 0.1525,
+   "threshold_high_alert": 0.1879,
+   "backtest_2024_2026_precision": 0.4333,
+   "backtest_2024_2026_alert_rate": 0.0845,
+   "backtest_2024_2026_recall": 0.2708,
+   "top_features": [
+    {
+     "feature": "atr14_pct",
+     "contribution": 6.6065,
+     "value": 0.2949
+    },
+    {
+     "feature": "rv_20",
+     "contribution": -6.0776,
+     "value": 2.3917
+    },
+    {
+     "feature": "rv_ratio",
+     "contribution": -1.0285,
+     "value": 1.4345
+    },
+    {
+     "feature": "rv_60",
+     "contribution": -0.8648,
+     "value": 1.6673
+    },
+    {
+     "feature": "signed_vol_20",
+     "contribution": -0.2166,
+     "value": 1.9559
+    }
+   ]
+  },
+  "regime": {
+   "volatility": "high_vol",
+   "trend": "downtrend",
+   "vix": 25.64,
+   "vix_rank_252": 0.9524,
+   "spy_vs_ma200_pct": 1.05,
+   "qqq_vs_ma200_pct": -3.49,
+   "soxx_vs_ma200_pct": -14.36,
+   "soxl_rv_20": 2.3917
+  },
+  "next_day": {
+   "vol_rank": 0.9722,
+   "quintile": 5,
+   "event_rate_pct": 42,
+   "up_rate_pct": 23,
+   "down_rate_pct": 19
+  }
+ },
+ "overlap_check": {
+  "ok": true,
+  "compared": 60,
+  "max_rel_diff": 0.0,
+  "tolerance": 0.005,
+  "outside": {}
+ },
+ "data_manifest": {
+  "role": "live",
+  "last_final_session": "2026-11-06",
+  "files": {
+   "soxl.csv": {
+    "symbol": "SOXL",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T09:27:19+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "596540b16e9c949c74b3ee0f4954989770177893306251dd8cf0d4b611948b5f",
+    "rows": 838,
+    "first": "2023-07-10",
+    "last": "2026-11-06"
+   },
+   "soxx.csv": {
+    "symbol": "SOXX",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T09:27:19+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "86c48d745041a2f30bc1a677a872b6e248c27395baed4c1148b376359b843547",
+    "rows": 838,
+    "first": "2023-07-10",
+    "last": "2026-11-06"
+   },
+   "qqq.csv": {
+    "symbol": "QQQ",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T09:27:19+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "c0b42e4999f9113d02614f5161553a9ff9138e81147708596e6b906147540d30",
+    "rows": 838,
+    "first": "2023-07-10",
+    "last": "2026-11-06"
+   },
+   "spy.csv": {
+    "symbol": "SPY",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T09:27:19+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "4e86f660eca72404efc27c7b2ea015295bdbba15751fc6a5b97497c3f903a431",
+    "rows": 838,
+    "first": "2023-07-10",
+    "last": "2026-11-06"
+   },
+   "vix.csv": {
+    "symbol": "^VIX",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T09:27:19+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "400e05d1ed7cdcc1f0e48ccb8c56cf1e5afb1e148e48917dcc330c8c7d41458e",
+    "rows": 840,
+    "first": "2023-07-10",
+    "last": "2026-11-06"
+   }
+  }
+ },
+ "final_stage": "NORMAL",
+ "message": "[SOXL 브리핑] 2026-11-06 (미국 종가 기준)\n\n3일 내 큰 변동 경보: 정상\n다음 거래일 ±5% 이상: 과거 같은 변동성 구간 42% (상승 23% / 하락 19%)\n국면: 고변동 · 하락 추세\n종가 45.97 (+12.48%) | E밴드 76.75~103.83\nRSI 30.44 / Signal 29.98 | Sto %K 9.84 / %D 15.11\nVIX 25.64 (1년 순위 95%)\n\nAI 토론\n없음 (LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다)"
+}
