@@ -1,0 +1,80 @@
+{
+ "file": "experiments/phase8c/post_diag/protocol.json",
+ "title": "SIM-v2.4 post-result diagnostic protocol (fixed before any diagnostic computation)",
+ "status": "사후 진단, 판정 불변. Report only: no input to SIM decisions, U/K values or method selection.",
+ "basis": {
+  "results_commit": "85fc9d4",
+  "final_status": "NOT_DECIDABLE_AT_THIS_SCALE",
+  "plan_final_sha256": "e2d8f3144b4e6d1f9872e25104c060a380ba722b0d108f0ac4d3356c130be3bc"
+ },
+ "part1_bug_check": {
+  "generator": "experiments.phase8c.sim_main.generation.generate (unchanged), tables as in run.build_context",
+  "seed_space": "stage label 'postdiag': seed = replicate_seed(plan_final_sha256, 'postdiag', cell_id, rep); disjoint from S/C/V",
+  "replicates_per_cell": 20000,
+  "target_cells": [
+   "Z|P01|shared|F2-F3|0|D0|504",
+   "Z|P01|shared|F2-F3|0|D0|2016",
+   "Z|P01|different|F2-F3|0|D0|504",
+   "Z|P01|different|F2-F3|0|D0|2016",
+   "Z|P04|shared|F2-F3|0|D0|504",
+   "Z|P04|shared|F2-F3|0|D0|2016",
+   "Z|P04|different|F2-F3|0|D0|504",
+   "Z|P04|different|F2-F3|0|D0|2016",
+   "Z|P08|shared|F2-F3|0|D0|504",
+   "Z|P08|shared|F2-F3|0|D0|2016",
+   "Z|P08|different|F2-F3|0|D0|504",
+   "Z|P08|different|F2-F3|0|D0|2016",
+   "Z|P10|shared|F2-F3|0|D0|504",
+   "Z|P10|shared|F2-F3|0|D0|2016",
+   "Z|P10|different|F2-F3|0|D0|504",
+   "Z|P10|different|F2-F3|0|D0|2016"
+  ],
+  "control_cells_pair_F1_F2": [
+   "Z|P01|shared|F1-F2|0|D0|504",
+   "Z|P01|shared|F1-F2|0|D0|2016",
+   "Z|P01|different|F1-F2|0|D0|504",
+   "Z|P01|different|F1-F2|0|D0|2016",
+   "Z|P04|shared|F1-F2|0|D0|504",
+   "Z|P04|shared|F1-F2|0|D0|2016",
+   "Z|P04|different|F1-F2|0|D0|504",
+   "Z|P04|different|F1-F2|0|D0|2016",
+   "Z|P08|shared|F1-F2|0|D0|504",
+   "Z|P08|shared|F1-F2|0|D0|2016",
+   "Z|P08|different|F1-F2|0|D0|504",
+   "Z|P08|different|F1-F2|0|D0|2016",
+   "Z|P10|shared|F1-F2|0|D0|504",
+   "Z|P10|shared|F1-F2|0|D0|2016",
+   "Z|P10|different|F1-F2|0|D0|504",
+   "Z|P10|different|F1-F2|0|D0|2016"
+  ],
+  "control_cells_base_null_none_D0": [
+   "Z|P01|different|none|0|D0|504",
+   "Z|P01|different|none|0|D0|2016",
+   "Z|P04|different|none|0|D0|504",
+   "Z|P04|different|none|0|D0|2016",
+   "Z|P08|different|none|0|D0|504",
+   "Z|P08|different|none|0|D0|2016",
+   "Z|P10|different|none|0|D0|504",
+   "Z|P10|different|none|0|D0|2016"
+  ],
+  "control_note": "two controls: the F1-F2 cross-null pair (same processes, lengths, information) and the undistorted base null (family none, D0, different information; shared/none is excluded a priori because d = 0)",
+  "truth": "sim_main.shards.cell_truth (truth table truth_base); reporting only",
+  "statistic": "z = (mean_r dbar_r - truth) / (sd_r(dbar_r, ddof=1) / sqrt(R)), dbar_r = mean of d over the evaluation window of replicate r",
+  "test": "two-sided; Bonferroni family-wise level 0.01 over all K cells",
+  "K": 40,
+  "critical_abs_z": 3.662259930887615,
+  "verdict_rule": "BUG_SUSPECTED if |z| > critical in any cell (target or control); otherwise NO_MEAN_BIAS_DETECTED (the generator reproduces the tabulated truth within the stated resolution). Detectable bias reported as critical_abs_z x SE per cell.",
+  "no_reruns": "computed once; not repeated with other seeds or replicate counts"
+ },
+ "part2_description": {
+  "same_cells_same_replicates": "skewness and excess kurtosis of d_t (pooled over rows and replicates, about the cell mean); skewness and excess kurtosis of dbar over replicates; tail shares of (dbar - truth)/sd(dbar) beyond +-1.6449 (normal 0.05 each) and +-1.96; mean ACF of d at lags 1,2,3,5,10,20; share of the centred sum of squares of d from the largest 1% |d - mean|",
+  "S_shard_tables": "from committed S shards (read only): per Z cell and method, upper-tail rejection share (PASS: L_0.05 > 0, FAILED counted per K8) and lower-tail rejection share (U_0.05 <= 0); size tables by null type/pair, information, process, length with worst and median over cells x methods, and count above the per-cell limit",
+  "per_cell_limit": "criteria.cell_size_limit(alpha 0.05, tau 0.01, gamma 0.05, K_L 100, n_c 1000)"
+ },
+ "not_done": [
+  "no relaxed size criterion is evaluated",
+  "no other method or variant is evaluated",
+  "no method is run on postdiag replicates",
+  "no change to shards, records, results, plan or code"
+ ]
+}
