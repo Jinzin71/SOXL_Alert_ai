@@ -811,3 +811,64 @@
 - 실시간 기록 brief 줄에 최근 3년 빈도(±5%, 상승, 하락)와 행 수(같은 분위 행, 창 전체 행)를 남긴다.
 
 **바꾸지 않는 것:** T7 판정·결과·LOCK·카드·프로토콜, 고정 파라미터, `next_day_table.json`(2010~2023 표와 분위 경계, SHA-256 `41ab832e…`), `sync-store`.
+
+## 27. 첫 실제 실행 결과와 수정: Gemini 응답 처리, 텔레그램 오류 안내, 경보 줄 기준 폭, Actions 경고 (2026-11-09)
+
+**첫 실제 실행 (run 42593463475, send)**
+- **1차 시도(09:27 UTC):**
+  - 데이터 가져오기, 겹치는 날짜 대조(60일 일치), T7 계산은 정상이었다(2026-11-06, 정상, 원점수 0.023881).
+  - 텔레그램 전송이 `HTTP Error 403: Forbidden`으로 실패했다. 실시간 기록에는 `error` 줄만 남았고 brief 줄은 없다.
+- **같은 run의 재실행(09:59 UTC):** 텔레그램 전송이 성공했다(`live-log` 브랜치 brief 줄 `sent: true`). 1차 실패 뒤 사용자 쪽 설정이 바뀐 것으로 보인다.
+- **Gemini:** 두 시도 모두 해설이 버려졌다(`unparseable reply: no JSON object in reply`). technical 라운드의 두 번 모두 `finish_reason: MAX_TOKENS`였다. 원문은 `live-log` 브랜치 `live/briefs/2026-11-06.json`의 두 판(커밋 `81aae42`, `29370c9`)에 있다.
+
+| 시도 | 라운드 질문 | 답 원문(일부) | prompt | output | total | 설명되지 않는 토큰 |
+|---|---|---|---|---|---|---|
+| 09:27 | 1차 | `` `: 5, `vol_rank`: 0.9722\n\n4.  `` | 863 | 20 | 1,459 | 576 |
+| 09:27 | 재질문 | `: RSI는 30.44, Signal은 29.98이며` | 903 | 19 | 1,499 | 577 |
+| 09:59 | 1차 | `, MA5는 58.96, MA20은 90.29이며 E` | 863 | 23 | 1,459 | 573 |
+| 09:59 | 재질문 | `{"stage": "NORMAL", "opinion": "종가는 45.97로 MA5(58` | 903 | 24 | 1,499 | 572 |
+
+**원인 분석**
+- "설명되지 않는 토큰" = total − prompt − output, 약 575개다. 응답 상한 `maxOutputTokens` 600에서 output 20 정도를 뺀 값과 거의 같다.
+- 공식 문서는 출력 상한이 생각(thinking) 토큰을 포함한다고 적고 있다. 따라서 모델이 상한의 대부분을 생각 과정에 쓰고, 답을 20여 토큰 쓰다가 잘린 것으로 본다. 다만 `thoughtsTokenCount`를 기록하지 않았으므로 추정이다.
+- 답이 문장 중간이나 목록 조각에서 시작한다. JSON이 아니거나 닫히지 않아 해석할 수 없었다. 기본 모델 `gemini-3.6-flash`의 기본 생각 수준은 medium이다.
+- 텔레그램 403의 본문(description)은 오류에 남기지 않아 원인을 바로 알 수 없었다. 흔한 원인은 봇에서 Start를 누르지 않은 경우다.
+
+**수정 1: Gemini 응답 처리 (공식 문서에 있는 것만)**
+- 근거: Gemini API 참조 `https://ai.google.dev/api/generate-content`(→ aistudio.google.com/api-reference/generate-content)와 생각 안내 `https://ai.google.dev/gemini-api/docs/thinking`(→ aistudio.google.com/docs/thinking). 열람일 2026-11-09.
+- 응답 parts 가운데 `thought: true`인 부분은 답에서 뺀다(Part.thought: "Indicates if the part is thought from the model.").
+- `generationConfig.thinkingConfig.thinkingLevel`로 생각을 최소로 둔다. 이 필드는 "Recommended for Gemini 3 or later models. Use with earlier models results in an error."이다. 모델별로 다르게 보낸다.
+  - 생각 안내 표에서 minimal을 지원하는 모델(`gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite-image`): `MINIMAL`
+  - minimal 없이 low를 지원하는 표의 모델(`gemini-3.8-flash`, `gemini-4-argon`, `gemini-3.1-pro-preview`, `gemini-3-pro-preview`): `LOW`
+  - 그 밖의 모델(2.5 계열과 모르는 모델): 생각 설정을 보내지 않는다.
+- `maxOutputTokens`를 600에서 2,048로 올린다.
+  - 근거: 상한에 생각 토큰이 포함된다. 첫 실행에서 생각에 약 575토큰이 쓰였다. 답(한국어 3문장 이하 JSON)은 수백 토큰이다.
+  - 생각을 최소로 둔 상태에서 2,048이면 생각과 답이 함께 들어갈 여유가 충분하다. 모델 출력 한도(65,536)보다 훨씬 작아 비용 상한도 작다.
+- `responseMimeType: "application/json"`을 쓴다(참조: "`application/json`: JSON response in the response candidates.").
+- **잘림 처리:** `finishReason`이 `MAX_TOKENS`면 그 답을 "잘림"으로 기록하고, 한도를 2배(4,096)로 올려 1회만 다시 묻는다.
+  - 이 재요청은 규칙 위반 재질문(24-4)과 따로 센다.
+  - 규칙 질문은 라운드 6 × 2 = 12회, 잘림 재요청은 질문마다 최대 1회라 12회다. 총 호출 상한은 **24회**다.
+  - 호출마다 통신 재시도 1회가 있어 HTTP 요청은 최대 48회다.
+- `usageMetadata.thoughtsTokenCount`가 오면 기록한다.
+
+**수정 2: 텔레그램 오류 안내**
+- HTTP 오류이면 응답 본문의 Telegram `description`을 읽어 오류 문구에 넣는다(토큰·chat id는 가린다).
+- 403·400에는 원인 힌트를 한국어로 Actions 로그에 `::error::`로 남긴다. 실패한 텔레그램으로는 보낼 수 없기 때문이다.
+  - 403 "bot can't initiate conversation with a user": 봇 대화에서 Start를 누르지 않음
+  - 403 "bots can't send messages to bots": chat id에 봇 자신의 id를 넣음
+  - 403 "bot was blocked by the user": 사용자가 봇을 차단함
+  - 400 "chat not found": chat id 오류
+- 전송이 실패한 날은 brief 줄이 남지 않으므로 재실행으로 다시 보낼 수 있다. 지금 동작을 유지하고 시험으로 확인한다.
+
+**수정 3: 경보 줄에 오늘 기준 폭 표시 (사용자 결정 2026-11-09)**
+- T7 라벨(barrier_vol, 3, any)의 정의 그대로, 오늘 행의 장벽 폭을 계산한다. 라벨 함수와 같은 코드(`labels.events.threshold_series`)를 쓴다.
+  - 정의: 폭 = k × σ20 × √h, k = 2, h = 3. σ20은 오늘까지 20개 일간 로그수익률의 표본표준편차다.
+  - 상단 장벽 = 종가 × (1 + 폭), 하단 장벽 = 종가 × (1 − 폭)이고, 3거래일 안에 고가·저가가 닿으면 사건이다.
+- 메시지: `3일 내 큰 변동 경보: 정상 (기준 ±31%)`. 상·하 장벽이 다르면 `+31% / −24%`로 쓴다(이 라벨은 대칭이라 보통 ±).
+- JSON, LLM 입력(수치 잠금 적용), 실시간 기록 brief 줄에도 넣는다. 경보 단계 계산에는 쓰지 않는다. 운영 데이터 가드의 서술 통계 허용 목록에 `t7_barrier_width`를 더한다.
+
+**수정 4: Actions 경고**
+- Node.js 20 지원 종료 경고에 따라 `actions/checkout`과 `actions/setup-python`을 Node 24로 도는 최신 주 버전으로 올린다. 정확한 버전을 고정한다(근거는 보고서 10절).
+- `ubuntu-latest`가 Ubuntu 26.04로 옮겨 가는 중이다(공지: 2026-10-19 시작, 2026-11-19 완료 예정). Python 3.13은 26.04용 빌드도 있다. 그래도 실행 환경이 바뀌지 않도록 `runs-on: ubuntu-24.04`로 고정한다.
+
+**바꾸지 않는 것:** T7 판정·결과·LOCK·카드·프로토콜, 고정 파라미터, `next_day_table.json`, `sync-store`, 경보 단계 계산.
