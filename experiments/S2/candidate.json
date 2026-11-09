@@ -1,0 +1,42 @@
+{
+ "candidate": {
+  "attempt": 3,
+  "config": {
+   "calibration_methods": [
+    "none",
+    "platt",
+    "isotonic"
+   ],
+   "families": [
+    "logreg",
+    "random_forest",
+    "lightgbm",
+    "xgboost"
+   ],
+   "groups": [
+    "volatility",
+    "volume"
+   ],
+   "label": [
+    "barrier_vol",
+    3,
+    "any"
+   ],
+   "objective": "p5_lift",
+   "r_star": 0.15,
+   "seed": 20261109,
+   "stability_penalty": 0.5,
+   "startup_trials": 10,
+   "trials": 40
+  },
+  "config_sha256": "92f1769064f5aa88558f93178d3814a8ea0f13407b07cf5a300121e46ab753f3",
+  "result_sha256": "26496e754abade0dd24111f48b7706398a3dd9a54146a60d224b102fe47785fd"
+ },
+ "passing_attempts": [
+  1,
+  2,
+  3
+ ],
+ "rule": "among attempts passing C1-C4 and G1 on the selection period, the highest selection-period precision; a tie (equal hit and alert-day counts) goes to the simpler model (fewer mean features per outer year, then logreg < random_forest < lightgbm < xgboost); none passing means \"no candidate\"",
+ "status": "CANDIDATE"
+}
