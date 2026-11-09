@@ -33,21 +33,35 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
     steps:
+      - name: Preflight (skip quietly until the three secrets are registered; values never shown)
+        id: pre
+        run: |
+          if [ -n "$GEMINI_API_KEY" ] && [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::secrets not registered yet; nothing is fetched, sent or logged"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.pre.outputs.ready == 'true'
         with:
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
+        if: steps.pre.outputs.ready == 'true'
         with:
           python-version: "3.13"
 
       - name: Install (pinned versions, without the local editable line)
+        if: steps.pre.outputs.ready == 'true'
         run: |
           grep -v '^-e ' requirements-lock.txt > /tmp/requirements.txt
           python -m pip install -q -r /tmp/requirements.txt
           python -m pip install -q --no-deps -e .
 
       - name: Open the live-log branch in a separate worktree
+        if: steps.pre.outputs.ready == 'true'
         run: |
           git config user.name "live-brief bot"
           git config user.email "actions@users.noreply.github.com"
@@ -59,6 +73,7 @@ jobs:
           fi
 
       - name: Brief
+        if: steps.pre.outputs.ready == 'true'
         env:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'send' }}
           RETRY: ${{ github.event.schedule == '30 0 * * 2-6' && '--retry' || '' }}
@@ -67,7 +82,7 @@ jobs:
             --out live-state/live/briefs
 
       - name: Commit the live log (branch live-log, never main; never for a dry run)
-        if: always() && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run')
+        if: always() && steps.pre.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run')
         run: |
           cd live-state
           git add -f live/log.jsonl live/briefs 2>/dev/null || true
@@ -77,6 +92,6 @@ jobs:
           fi
 
       - name: Failure notice (no secrets, no traceback)
-        if: failure()
+        if: failure() && steps.pre.outputs.ready == 'true'
         run: |
           soxl-alert live-notify-failure --hint "run ${{ github.run_id }}" || true
