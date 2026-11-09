@@ -368,6 +368,67 @@ def cmd_quasi(root=ROOT) -> Path:
     return path
 
 
+def _pool(*ms: dict) -> dict:
+    """Period metrics from summed counts (no lead time: its clusters are not stored)."""
+    n = sum(m["rows"] for m in ms)
+    ev = sum(m["events"] for m in ms)
+    na = sum(m["alert_days"] for m in ms)
+    tp = sum(m["hits"] for m in ms)
+    return {
+        "rows": n,
+        "events": ev,
+        "base_rate": ev / n,
+        "alert_days": na,
+        "alert_rate": na / n,
+        "hits": tp,
+        "precision": tp / na if na else float("nan"),
+        "recall": tp / ev if ev else float("nan"),
+        "miss_rate": 1 - tp / ev if ev else float("nan"),
+        "false_alarms_per_year": (na - tp) * 252 / n,
+    }
+
+
+def cmd_summary(root=ROOT) -> Path:
+    """Read-only: the three verdicts (selection, quasi-independent, 2016-2026) from committed
+    result files. 2016-2026 pools the counts of the two periods (2023 rows whose label outcome
+    falls in 2024 belong to neither)."""
+    base = json.loads((root / OUT / "selection" / "baselines.json").read_text())
+    cand = json.loads((root / OUT / "candidate.json").read_text())
+    q = json.loads((root / OUT / "quasi" / "result.json").read_text())
+    out = {"candidate": cand["candidate"], "periods": {}}
+    sel = None
+    if cand["status"] == "CANDIDATE":
+        n = cand["candidate"]["attempt"]
+        sel = json.loads((root / OUT / "attempts" / f"A{n:02d}" / "result.json").read_text())
+    periods = {
+        "selection_2016_2023": (
+            sel["selection"] if sel else None,
+            base["rule_vol"],
+            base["t7_reference"],
+        ),
+        "quasi_independent_2024_2026": (q.get("candidate"), q["rule_vol"], q["t7_reference"]),
+    }
+    if sel:
+        periods["all_2016_2026"] = (
+            _pool(sel["selection"], q["candidate"]),
+            _pool(base["rule_vol"], q["rule_vol"]),
+            _pool(base["t7_reference"], q["t7_reference"]),
+        )
+    for name, (c, rv, t7) in periods.items():
+        out["periods"][name] = {
+            "candidate": c,
+            "rule_vol": rv,
+            "t7_reference": t7,
+            "naive_precision": (c or rv)["base_rate"],
+            "criteria": wf.judge(c, rv, t7) if c else None,
+            "t7_reference_criteria": wf.judge(t7, rv, t7),
+        }
+    out["t7_frozen_card_2024_2026"] = q["t7_frozen_card"]
+    path = root / OUT / "summary.json"
+    dump(path, out)
+    return path
+
+
 def frozen_card(root, ds, rows, X, folds) -> dict:
     """T7 exactly as frozen: fit on the card's training rows, card threshold; report only."""
     card = json.loads((root / wf.CARD).read_text(encoding="utf-8"))
@@ -400,6 +461,7 @@ def main(argv=None) -> int:
     sub.add_parser("select")
     sub.add_parser("quasi")
     sub.add_parser("status")
+    sub.add_parser("summary")
     args = ap.parse_args(argv)
     if args.cmd == "baselines":
         print(cmd_baselines())
@@ -411,6 +473,8 @@ def main(argv=None) -> int:
         print(cmd_select())
     elif args.cmd == "quasi":
         print(cmd_quasi())
+    elif args.cmd == "summary":
+        print(cmd_summary())
     else:
         print(json.dumps(early_stop_state(), indent=1))
     return 0
