@@ -388,3 +388,7 @@
 - [x] 결정 기록 21절(E 승인, F 조건부 승인, 성공 기준 방향) 원문 기록
 - [x] E: `sync-store --role oos`가 2026-11-03 뒤 행을 거부(저장소 무변경, 이유 출력). 변경 전 30 passed/1 skipped, 변경 후 39 passed/1 skipped, 격리 사본 전체 223 passed/19 skipped. `reports/phase8c_e_freeze_report.md`
 - [x] F 선행 조건 1: 실데이터 회귀 시험 12개 중 10개 봉인 실행 통과, 실패 0, 2개는 OOS 기간 행이 필요해 실행하지 않음. `reports/phase8c_real_data_regression_report.md`
+- [x] F 선행 조건 2: 성공 기준 재설계 초안 `reports/phase8c_success_criteria_v2_draft.md` (경보 쓰임새 기준, ΔB·ECE 보고 전용, 닫힌 식 정밀도, 지배 명세 변경안, 사용자 질문 5개)
+- [x] F 선행 조건 3: 시도 예산 제안 `reports/phase8c_attempt_budget_proposal.md` (최대 12회 제안, 미확정)
+- [ ] 대기: 사용자의 선행 조건 결과 확인 → 그 뒤에만 F 개발 착수. G 전에 성공 기준 초안 재확인
+  - E 시행 완료. F 개발(학습·보정·임계값 탐색)은 시작하지 않음. H~L 미승인, `sync-store` 실행 없음, T7 판정 변경 없음
