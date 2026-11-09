@@ -447,3 +447,10 @@
 - [x] 모의 dry-run(실패 원문 / 고친 형식), 시험 310 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 10절
 - [x] 외부 스케줄러 전환(27절 추가): dispatch 모드 retry 추가, schedule은 예비 1줄(01:00 UTC 화~토, retry), 호출 형식은 보고서 10-8. 시험 313 통과
 - [ ] 사용자 할 일: cron-job.org에 send·retry 호출 등록(fine-grained 토큰, Actions write, 이 저장소만)
+
+## 해설 거부 수정 (결정 기록 28절, 2026-11-09)
+- [x] 11-09 22:30 실행: 전송·채점 정상, Gemini 잘림 해결(STOP). 해설은 quant 위반(연도가 키 이름에만, WATCH 임계값 설명)으로 전체 버림
+- [x] LLM 입력: 원점수·임계값 제외(JSON·기록에는 유지), 기간 연도는 값으로, 단계 이름 규칙 문구, 프롬프트 live-v4
+- [x] 라운드 실패 시 그 역할만 제외, 의견 2개 미만이나 요약 실패면 전체 버림, 역할별 유효 여부 기록·보고
+- [x] dry-run은 보낸 날도 끝까지 실행(기록 없음), send·retry는 보낸 날이면 ALREADY_BRIEFED(no_data 안 씀), 표준출력에 해설 검증 요약
+- [x] 시험 320 통과 / 7 건너뜀, ruff 통과, 모의 dry-run 2회. 보고서 `reports/live_briefing_setup.md` 11절
