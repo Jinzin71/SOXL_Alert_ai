@@ -1,0 +1,382 @@
+{
+ "as_of": "2026-11-09",
+ "symbol": "SOXL",
+ "model_id": "T7-F6-20261104T235208Z",
+ "prediction_time": "18:00 America/New_York on session t, using bars dated t or earlier",
+ "horizons": {
+  "1d": {
+   "status": "NOT_PROVIDED",
+   "reason": "T8 (1-session move) excluded from the final evaluation (Phase 6-4)"
+  },
+  "3d": {
+   "move_probability": 0.0026,
+   "raw_score": 0.002576,
+   "status": "NORMAL",
+   "alert": false,
+   "event": "barrier_vol h3 any: within 3 sessions after the close of t, the high or low touches close_t * (1 +/- 2*sigma20*sqrt(3)); no direction",
+   "baselines": {
+    "naive_probability": 0.1205,
+    "rule_vol_probability": 0.0545,
+    "volrank_high": {
+     "status": "HIGH ALERT",
+     "alert": true,
+     "registration": "pre-registered"
+    },
+    "volrank_low": {
+     "status": "NORMAL",
+     "alert": false,
+     "registration": "post-hoc sensitivity"
+    }
+   }
+  },
+  "5d": {
+   "status": "NOT_PROVIDED",
+   "reason": "not validated"
+  }
+ },
+ "direction": {
+  "up_probability": null,
+  "down_probability": null,
+  "normal_probability": null,
+  "status": "NOT_PREDICTED",
+  "reason": "direction models showed no direction information (Phase 5); goal changed to non-directional alert (master plan appendix)"
+ },
+ "regime": {
+  "volatility": "high_vol",
+  "trend": "downtrend"
+ },
+ "top_features": [
+  {
+   "feature": "rv_20",
+   "contribution": -6.6909,
+   "value": 2.5549
+  },
+  {
+   "feature": "atr14_pct",
+   "contribution": 5.0659,
+   "value": 0.2416
+  },
+  {
+   "feature": "rv_ratio",
+   "contribution": -1.1296,
+   "value": 1.4794
+  },
+  {
+   "feature": "rv_60",
+   "contribution": -0.9239,
+   "value": 1.727
+  },
+  {
+   "feature": "signed_vol_20",
+   "contribution": -0.1772,
+   "value": 1.6084
+  }
+ ],
+ "model_disagreement": {
+  "t7_alert": false,
+  "agrees_with_volrank_high": false,
+  "agrees_with_volrank_low": true
+ },
+ "validation_snapshot": {
+  "source": "reports/phase8c_f_walkforward_report.md section 6 (T7 frozen card, 2024-01-02..2026-10-29; reproduction of T7's registered evaluation period, not new evidence)",
+  "alert_rate": 0.0845,
+  "precision": 0.4333,
+  "recall": 0.2708,
+  "base_rate": 0.1352
+ },
+ "warnings": [
+  "1 feature(s) outside the training support: ['atr14_pct']"
+ ],
+ "disclaimer": "확률적 추정이며 매매 지시가 아니다. 방향(급등/급락)은 예측하지 않는다. 검증 수치는 개발 구간 결과이며 독립 증거가 아니다.",
+ "fixed_notes": [
+  "확률은 보정되지 않았다. 경보 단계로만 본다",
+  "방향(급등/급락) 정보 없음",
+  "경보 시 큰 움직임은 대략 열에 3~4번, 큰 움직임의 약 70%는 경보 없이 온다(2024~2026 백테스트)",
+  "매매 지시 아님"
+ ],
+ "thresholds": {
+  "high_alert": 0.18790469118327371,
+  "warning": 0.1524685485743365,
+  "watch": 0.10046448947955211
+ },
+ "t7_barrier": {
+  "label": "barrier_vol, 3, any",
+  "k": 2.0,
+  "vol_window": 20,
+  "horizon": 3,
+  "up_pct": 55.8,
+  "down_pct": -55.8,
+  "up_level": 87.53,
+  "down_level": 24.87,
+  "role": "descriptive"
+ },
+ "mode": "send",
+ "next_day": {
+  "vol_rank": 0.9921,
+  "quintile": 5,
+  "event_rate_pct": 42,
+  "up_rate_pct": 23,
+  "down_rate_pct": 19,
+  "rows": 628,
+  "period": "2011-04-06..2023-12-14",
+  "recent": {
+   "quintile": 5,
+   "rows": 213,
+   "insufficient": false,
+   "event_rate_pct": 56,
+   "up_rate_pct": 34,
+   "down_rate_pct": 22,
+   "window_rows": 756,
+   "window_complete": true,
+   "window_first": "2023-11-02",
+   "window_last": "2026-11-06",
+   "window_sessions": 756,
+   "min_rows": 30,
+   "edges": "next_day_table.json (fixed, 2010..2023)",
+   "role": "descriptive"
+  },
+  "table_sha256": "41ab832ec06d453217cca6e0af010bbaa6517dc9f3dfbd04e56242487bc9c979",
+  "note": "다음 날 방향을 맞히는 근거는 없다(Phase 5 T1 기각, 방향 AUC 0.505). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.",
+  "recent_note": "최근 3년 빈도는 운영 데이터의 최근 756거래일(다음 날 결과가 확정된 행) 가운데 오늘과 같은 분위(고정 경계)의 서술 통계다. 경보 단계·임계값·모델에 쓰지 않는다."
+ },
+ "commentary": {
+  "valid": false,
+  "code": "rejected",
+  "rounds": [
+   {
+    "round": 1,
+    "role": "technical",
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v3",
+    "prompt_sha256": "2e2c82943f45acd9c314d9bd50bd313f274eaa3f478b8c7f49a6af2fa07a360a",
+    "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"종가는 56.2로 MA5(56.57)와 MA20(86.68) 밑에 위치하며, E밴드 하단인 73.68보다 낮은 수준입니다. Cutler RSI(14)는 35.62로 Signal 31.11을 상회하고, Stochastic %K(EMA5)와 %D(EMA5)는 각각 14.21과 14.81을 기록하고 있습니다. 본 분석은 현재 지표 상태의 해설이며 향후 방향성을 예측하거나 매매를 권유하지 않습니다.\"}",
+    "usage": {
+     "prompt_tokens": 972,
+     "output_tokens": 146,
+     "thinking_tokens": null,
+     "total_tokens": 1118,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 3.62,
+    "parsed": {
+     "stage": "NORMAL",
+     "opinion": "종가는 56.2로 MA5(56.57)와 MA20(86.68) 밑에 위치하며, E밴드 하단인 73.68보다 낮은 수준입니다. Cutler RSI(14)는 35.62로 Signal 31.11을 상회하고, Stochastic %K(EMA5)와 %D(EMA5)는 각각 14.21과 14.81을 기록하고 있습니다. 본 분석은 현재 지표 상태의 해설이며 향후 방향성을 예측하거나 매매를 권유하지 않습니다."
+    },
+    "errors": []
+   },
+   {
+    "round": 1,
+    "role": "quant",
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v3",
+    "prompt_sha256": "8f574b832c1ed0072b91462bd1ed74c736acfd8463c069dedf7626518b63d18a",
+    "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"2026-11-09 기준 T7 raw_score는 0.002576으로 경보 임계값 0.1005 미만이어서 경보 단계는 NORMAL 상태입니다. 2024~2026년 백테스트 성적은 경보율 0.0845, 적중률 0.4333, 재현율 0.2708을 기록했습니다. 과거 756 거래일 중 213개 구간 분석 결과 상승 비율 34%, 하락 비율 22% 등의 빈도가 관측되었으나 이는 매매 권유나 미래 방향 예측을 의미하지 않습니다.\"}",
+    "usage": {
+     "prompt_tokens": 963,
+     "output_tokens": 164,
+     "thinking_tokens": null,
+     "total_tokens": 1127,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 1.84,
+    "parsed": {
+     "stage": "NORMAL",
+     "opinion": "2026-11-09 기준 T7 raw_score는 0.002576으로 경보 임계값 0.1005 미만이어서 경보 단계는 NORMAL 상태입니다. 2024~2026년 백테스트 성적은 경보율 0.0845, 적중률 0.4333, 재현율 0.2708을 기록했습니다. 과거 756 거래일 중 213개 구간 분석 결과 상승 비율 34%, 하락 비율 22% 등의 빈도가 관측되었으나 이는 매매 권유나 미래 방향 예측을 의미하지 않습니다."
+    },
+    "errors": [
+     "number 2024 is not in the input"
+    ]
+   },
+   {
+    "round": 1,
+    "role": "quant",
+    "attempt": 2,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v3",
+    "prompt_sha256": "9a5e90f220016241718466b633105182ea65f70e7a0d1a5550b978bc95cd0893",
+    "reply": "{\"stage\": \"NORMAL\", \"opinion\": \"2026년 11월 9일 기준 T7 점수는 0.002576으로 WATCH 임계값인 0.1005에 미달하여 경보 단계는 NORMAL로 유지됩니다. 해당 경보 시스템의 백테스트 성적은 경보율 0.0845, 적중률 0.4333, 재현율 0.2708로 집계되었습니다. 과거 756회 거래일 중 최근 213개 표본에서의 다음 날 이벤트 비율 56% 등은 단순 과거 빈도일 뿐 미래 방향성을 예측하거나 매매를 권유하는 것이 아닙니다.\"}",
+    "usage": {
+     "prompt_tokens": 1004,
+     "output_tokens": 160,
+     "thinking_tokens": null,
+     "total_tokens": 1164,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 1.87,
+    "parsed": {
+     "stage": "NORMAL",
+     "opinion": "2026년 11월 9일 기준 T7 점수는 0.002576으로 WATCH 임계값인 0.1005에 미달하여 경보 단계는 NORMAL로 유지됩니다. 해당 경보 시스템의 백테스트 성적은 경보율 0.0845, 적중률 0.4333, 재현율 0.2708로 집계되었습니다. 과거 756회 거래일 중 최근 213개 표본에서의 다음 날 이벤트 비율 56% 등은 단순 과거 빈도일 뿐 미래 방향성을 예측하거나 매매를 권유하는 것이 아닙니다."
+    },
+    "errors": [
+     "names another stage 'WATCH'"
+    ]
+   }
+  ],
+  "summary": null,
+  "reason": "Violation: names another stage 'WATCH'",
+  "truncated_calls": 0
+ },
+ "facts": {
+  "as_of": "2026-11-09",
+  "technical": {
+   "close": 56.2,
+   "change_pct_1d": 22.25,
+   "e_upper": 99.68,
+   "e_center": 86.68,
+   "e_lower": 73.68,
+   "rsi": 35.62,
+   "rsi_signal": 31.11,
+   "rsi_prev": 30.44,
+   "sto_k": 14.21,
+   "sto_d": 14.81,
+   "ma_5": 56.57,
+   "ma_20": 86.68
+  },
+  "quant": {
+   "stage": "NORMAL",
+   "raw_score": 0.002576,
+   "threshold_watch": 0.1005,
+   "threshold_warning": 0.1525,
+   "threshold_high_alert": 0.1879,
+   "backtest_2024_2026_precision": 0.4333,
+   "backtest_2024_2026_alert_rate": 0.0845,
+   "backtest_2024_2026_recall": 0.2708,
+   "top_features": [
+    {
+     "feature": "rv_20",
+     "contribution": -6.6909,
+     "value": 2.5549
+    },
+    {
+     "feature": "atr14_pct",
+     "contribution": 5.0659,
+     "value": 0.2416
+    },
+    {
+     "feature": "rv_ratio",
+     "contribution": -1.1296,
+     "value": 1.4794
+    },
+    {
+     "feature": "rv_60",
+     "contribution": -0.9239,
+     "value": 1.727
+    },
+    {
+     "feature": "signed_vol_20",
+     "contribution": -0.1772,
+     "value": 1.6084
+    }
+   ],
+   "barrier_up_pct": 55.8,
+   "barrier_down_pct": -55.8
+  },
+  "regime": {
+   "volatility": "high_vol",
+   "trend": "downtrend",
+   "vix": 19.92,
+   "vix_rank_252": 0.8016,
+   "spy_vs_ma200_pct": 3.39,
+   "qqq_vs_ma200_pct": -0.11,
+   "soxx_vs_ma200_pct": -8.04,
+   "soxl_rv_20": 2.5549
+  },
+  "next_day": {
+   "vol_rank": 0.9921,
+   "quintile": 5,
+   "event_rate_pct": 42,
+   "up_rate_pct": 23,
+   "down_rate_pct": 19,
+   "recent_window_sessions": 756,
+   "recent_rows": 213,
+   "recent_sample_short": false,
+   "recent_event_rate_pct": 56,
+   "recent_up_rate_pct": 34,
+   "recent_down_rate_pct": 22
+  }
+ },
+ "overlap_check": {
+  "ok": true,
+  "compared": 60,
+  "max_rel_diff": 0.0,
+  "tolerance": 0.005,
+  "outside": {}
+ },
+ "data_manifest": {
+  "role": "live",
+  "last_final_session": "2026-11-09",
+  "files": {
+   "soxl.csv": {
+    "symbol": "SOXL",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T22:31:05+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "39e0b296181e0c00c502d64968b4352de607eb4eeb69d5775f82bef5b027ef37",
+    "rows": 1200,
+    "first": "2022-01-28",
+    "last": "2026-11-09"
+   },
+   "soxx.csv": {
+    "symbol": "SOXX",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T22:31:05+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "25e7e319f5b0fad9f17b36633306fb16a85ba95e638eae97d95389f11c724bf8",
+    "rows": 1200,
+    "first": "2022-01-28",
+    "last": "2026-11-09"
+   },
+   "qqq.csv": {
+    "symbol": "QQQ",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T22:31:05+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "eade5be9dade4ab5714bab05d80f4294ae2e8045499448e0b0e1a4fb40197f1a",
+    "rows": 1200,
+    "first": "2022-01-28",
+    "last": "2026-11-09"
+   },
+   "spy.csv": {
+    "symbol": "SPY",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T22:31:05+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "3e56771c434705fb387304716d80906649095987beb7c80ed320962f7409c0d6",
+    "rows": 1200,
+    "first": "2022-01-28",
+    "last": "2026-11-09"
+   },
+   "vix.csv": {
+    "symbol": "^VIX",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-11-09T22:31:05+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "17a078c3adc67acf499e6081a23a3fd84e1483ba4c945090c95fbf6e28274b16",
+    "rows": 1202,
+    "first": "2022-01-28",
+    "last": "2026-11-09"
+   }
+  }
+ },
+ "final_stage": "NORMAL",
+ "message": "[SOXL 브리핑] 2026-11-09 (미국 종가 기준)\n\n3일 내 큰 변동 경보: 정상 (기준 ±56%)\n다음 거래일 ±5% 이상: 같은 변동성 구간 과거 42% · 최근 3년 56% (최근 상승 34% / 하락 22%)\n국면: 고변동 · 하락 추세\n종가 56.20 (+22.25%) | E밴드 73.68~99.68\nRSI 35.62 / Signal 31.11 | Sto %K 14.21 / %D 14.81\nVIX 19.92 (1년 순위 80%)\n\nAI 토론\n없음 (LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다)"
+}
