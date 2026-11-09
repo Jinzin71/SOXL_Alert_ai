@@ -43,4 +43,48 @@
 
 ## 2. 결과
 
-(실행 뒤 기록)
+**실행 환경 (2026-11-09)**
+- 격리 사본: 커밋 `40a81af`를 복제했다.
+- 복사한 데이터:
+  - 개발 저장소: manifest SHA-256 `07aaa2bc…`, 커밋된 값과 같음
+  - `soxl_daily_user_2026-09-18.csv`
+  - `alphavantage_soxl_daily_2026-09-20.csv`
+- OOS 저장소와 그 manifest는 사본에 없다.
+- 사본 설정의 `oos_evaluated`는 false다. 실행 전에 `seal_cutoff` = 2024-01-02를 확인했다.
+- 패키지 루트가 사본을 가리키는지 확인했다.
+- Python 3.13.18, pytest 9.2.0
+- 네트워크 접근 없음, 데이터 생성 없음, 실제 저장소 파일은 읽기 복사만 했다.
+
+| # | 시험 | 결과 |
+|---|---|---|
+| 1 | `test_dataset::test_deterministic` | **통과** |
+| 2 | `test_dataset::test_no_availability_violations` | **통과** |
+| 3 | `test_dataset::test_development_rows_never_touch_oos` | **통과** |
+| 4 | `test_dataset::test_market_features_complete_in_development` | **통과** |
+| 5 | `test_alert_engine::test_development_date_end_to_end_and_csv_input_agree` | **통과** |
+| 6 | `test_alert_engine::test_sealed_and_missing_inputs` | **통과** |
+| 7 | `test_oos_guards::test_default_loading_is_sealed_on_the_real_store` | **통과** |
+| 8 | `test_phase5::test_nested_outer_step_reproduces_phase3_on_real_data` | **통과** |
+| 9 | `test_phase6::test_reference_distribution_precedes_outer_year_and_ignores_outer_data` | **통과** |
+| 10 | `test_store::test_synced_soxl_store_is_clean` | **실행하지 않음**: OOS 기간 행을 읽는 시험(1절) |
+| 11 | `test_validation::test_user_soxl_file_is_clean` | **통과** (봉인 분기: 3,476행, 마지막 2023-12-29) |
+| 12 | `test_validation::test_user_file_agrees_with_alpha_vantage_on_recent_sessions` | **실행하지 않음**: 비교 구간이 OOS 기간(1절) |
+
+**요약: 실행 10개 모두 통과, 실패 0, 실행하지 않음 2.** 전체 10개 실행에 9.7초가 걸렸다.
+
+## 3. 해석과 한계
+
+- **확인된 것:**
+  - 개발 구간(2023-12-29까지)에서 다음이 지금 코드로 다시 성립한다.
+    - 데이터셋의 결정성, 정보 시점, 개발·OOS 분리, 결측 없음
+    - 경보 엔진의 개발 날짜 동작과 봉인 거부
+    - 로더의 기본 봉인
+    - Phase 3·Phase 5 결과의 재현(오차 1e-9 이내)
+    - 사용자 원본 파일의 무결성
+  - Phase 8C의 방화벽(`07bc2a8`)과 E 동결(`5410baf`) 뒤에도 기존 실데이터 동작이 그대로라는 뜻이다.
+- **확인되지 않은 것 (2개):**
+  - **#10:** 개발 저장소 전체(2024~2026 행 포함)의 검증 오류 없음.
+  - **#12:** 사용자 파일과 Alpha Vantage 사이의 2026년 종가 일치.
+  - 둘 다 OOS 기간 행을 읽어야 해서 이번 범위 밖이다. 확인하려면 OOS 기간 행을 읽는 것에 대한 사용자 결정이 필요하다.
+- **봉인 해제 상태와의 차이:** 이번 실행은 봉인 상태다. 저장소 설정(`oos_evaluated: true`) 그대로 돌리면 #1~#6, #8, #9, #11이 OOS 저장소의 행까지 읽고, #11의 기대값도 달라진다(4,157행, 2026-09-18). 그 상태는 확인하지 않았다.
+- 실패가 없었으므로 원인 진단은 필요 없었다.
