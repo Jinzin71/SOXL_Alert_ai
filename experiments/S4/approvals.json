@@ -11,10 +11,10 @@
   },
   {
    "item": "F",
-   "decision": "pending",
-   "decided": null,
-   "record": "reports/phase8c_decision_record.md section 31-8",
-   "scope": "S4 development (any data read): waits for the user's confirmation of stage 0 (record, configuration, label / mechanical baseline / feature code and tests)"
+   "decision": "approved",
+   "decided": "2026-11-10",
+   "record": "reports/phase8c_decision_record.md section 31 addendum 3",
+   "scope": "S4 development: selection-period comparators and attempts (budget 8 per target); the quasi-independent scoring waits for the user's confirmation at checkpoint 2"
   }
  ]
 }

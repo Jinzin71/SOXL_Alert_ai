@@ -69,13 +69,12 @@ development_plan:
       definition: 'p = C(t)/C(t-20)-1, f = C(t+20)/C(t)-1, thr = 0.5*sigma20(t)*sqrt(20) with sigma20
         the sample std (ddof 1) of the last 20 daily log returns (not annualized); event = sign(p)*sign(f)
         = -1 and |f| >= thr; p = 0 -> 0; last 20 rows undefined; t1 = t+20'
-      comparator: best_simple_rule
+      comparator: best_of_rules_and_null
       comparator_options:
       - best_simple_rule
       - best_of_rules_and_null
-      comparator_note: best_simple_rule is the user's instruction as written; best_of_rules_and_null
-        (simple rules and the random-walk null scores) is proposed after the stage-0 placebo and waits
-        for the user's decision (decision record section 31 addendum)
+      comparator_note: user decision 2026-11-10 (decision record 31 addendum 3) replaced the original
+        best_simple_rule with best_of_rules_and_null (simple rules and the random-walk null scores)
   roles:
     selection:
       outer_years:
@@ -185,14 +184,19 @@ development_plan:
     delta_min: 0.03
     positive_years_min: 5
     of_years: 8
+    ci90_lower_above_zero: true
     year_without_alerts_on_either_side: not positive
     bootstrap:
       kind: non-circular moving block, paired
       block: 20
+      block_by_target:
+        R1: 20
+        R2: 40
       reps: 2000
       seed: 20261110
       interval: 0.9
-      role: reported, not a condition
+      role: 'condition: the lower end of the 90% interval must be above 0 (decision record 31 addendum
+        3)'
   candidate_rule: 'per target, among passing attempts the highest selection precision; ties: fewer mean
     features, then logreg < random_forest < lightgbm < xgboost; none passing -> no candidate, no quasi-independent
     test'
