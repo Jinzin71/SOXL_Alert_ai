@@ -1,0 +1,41 @@
+number,state,value,param_family,param_use_bands,param_use_ma_slope,param_lr_C,n_features,error
+0,COMPLETE,0.0431494,logreg,False,True,0.00302518,22,
+1,COMPLETE,0.154701,logreg,True,False,0.00141347,11,
+2,COMPLETE,0.0209432,logreg,False,True,0.00100807,22,
+3,COMPLETE,0.353603,logreg,True,False,0.0703527,11,
+4,COMPLETE,0.471091,logreg,True,True,0.0210719,33,
+5,COMPLETE,0.305834,logreg,True,False,0.0199886,11,
+6,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+7,COMPLETE,0.41463,logreg,True,False,0.209905,11,
+8,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+9,COMPLETE,0.0367067,logreg,False,True,0.00264719,22,
+10,COMPLETE,0.341346,logreg,True,False,0.0486451,11,
+11,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+12,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+13,COMPLETE,0.480982,logreg,True,False,5.45974,11,
+14,COMPLETE,0.485452,logreg,True,False,6.74526,11,
+15,COMPLETE,0.484913,logreg,True,False,6.59241,11,
+16,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+17,COMPLETE,0.612521,logreg,True,True,6.61921,33,
+18,COMPLETE,0.601626,logreg,True,True,1.32306,33,
+19,COMPLETE,0.593913,logreg,True,True,0.687335,33,
+20,COMPLETE,0.384322,logreg,False,True,1.7916,22,
+21,COMPLETE,0.610057,logreg,True,True,5.95836,33,
+22,COMPLETE,0.608617,logreg,True,True,9.825,33,
+23,COMPLETE,0.606828,logreg,True,True,3.3602,33,
+24,COMPLETE,0.342332,logreg,False,True,0.266007,22,
+25,COMPLETE,0.415406,logreg,False,True,5.23266,22,
+26,COMPLETE,0.61002,logreg,True,True,8.66463,33,
+27,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+28,COMPLETE,0.607896,logreg,True,True,3.3111,33,
+29,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+30,COMPLETE,0.478521,logreg,True,False,2.19929,11,
+31,COMPLETE,0.565296,logreg,True,True,0.192797,33,
+32,COMPLETE,0.601864,logreg,True,True,1.40674,33,
+33,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+34,COMPLETE,0.611052,logreg,True,True,5.8182,33,
+35,COMPLETE,0.59482,logreg,True,True,0.666327,33,
+36,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+37,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+38,FAIL,,logreg,False,False,,,NoFeatures: no feature group selected
+39,COMPLETE,0.605934,logreg,True,True,4.36672,33,
