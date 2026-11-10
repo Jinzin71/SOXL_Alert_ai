@@ -1,0 +1,23 @@
+{
+ "label": "R1",
+ "families": [
+  "logreg"
+ ],
+ "groups": [
+  "bands"
+ ],
+ "extra_groups": [
+  "ma_slope"
+ ],
+ "objective": "p5_lift",
+ "stability_penalty": 0.5,
+ "trials": 40,
+ "startup_trials": 10,
+ "calibration_methods": [
+  "none",
+  "platt",
+  "isotonic"
+ ],
+ "r_star": 0.15,
+ "seed": 20261110
+}
