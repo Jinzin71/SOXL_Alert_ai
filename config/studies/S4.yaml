@@ -70,6 +70,12 @@ development_plan:
         the sample std (ddof 1) of the last 20 daily log returns (not annualized); event = sign(p)*sign(f)
         = -1 and |f| >= thr; p = 0 -> 0; last 20 rows undefined; t1 = t+20'
       comparator: best_simple_rule
+      comparator_options:
+      - best_simple_rule
+      - best_of_rules_and_null
+      comparator_note: best_simple_rule is the user's instruction as written; best_of_rules_and_null
+        (simple rules and the random-walk null scores) is proposed after the stage-0 placebo and waits
+        for the user's decision (decision record section 31 addendum)
   roles:
     selection:
       outer_years:
@@ -111,6 +117,16 @@ development_plan:
       best_rule_min_alert_days: 30
       best_simple_rule: among rules with at least 30 selection alert days, the higher selection precision
         (fixed with the candidate)
+    random_walk_null:
+      target: R2
+      assumption: the next 20 sessions are a driftless random walk with the daily volatility of the
+        last n sessions
+      scores:
+        r2_null_60: 'state +1: Phi(ln(1-thr)/(sigma60*sqrt(20))); state -1: 1 - Phi(ln(1+thr)/(sigma60*sqrt(20)));
+          thr = 0.5*sigma20*sqrt(20)'
+        r2_null_252: the same with sigma252
+      role: reported for every R2 attempt (delta_vs_random_walk_null); pass comparator only under
+        best_of_rules_and_null
     reported_only:
     - base rate
     - 'R2: always no reversal (accuracy and Brier)'
@@ -163,8 +179,8 @@ development_plan:
     increase_needs: user approval
     early_stop: per target, 3 consecutive attempts without precision > best + 1.645*sqrt(p(1-p)/N_alerts)
   attempts_log: experiments/S4/attempts.jsonl
-  not_attempts: comparator scoring and the R1 companion runs (mech only, once; attempt groups + mech,
-    with every R1 attempt); they can never become the candidate
+  not_attempts: comparator scoring and the R1 companion runs (with every R1 attempt, under the attempt's
+    own settings - mech group only, and attempt groups + mech); they can never become the candidate
   pass_rule:
     delta_min: 0.03
     positive_years_min: 5
@@ -186,7 +202,10 @@ development_plan:
   r1_interpretation_rule: an attempt that beats the mechanical comparator while the increment over the
     mech-only model is <= 0 is reported as better use of known-price arithmetic, not as indicator information
   r2_reports: results by the sign of the past 20-session return; accuracy and Brier against always no
-    reversal
+    reversal; precision minus the better random-walk null score
+  r2_interpretation_rule: an attempt that beats the simple rules but not the better random-walk null
+    score by the pass margin is reported as threshold arithmetic (known volatility), not as reversal
+    information
   adoption_recommendation: on the quasi-independent period, candidate precision above the pass comparator
     fixed with the candidate and false alarms per year equal or lower; other comparators above the candidate
     are stated; personal reference only; the user decides
