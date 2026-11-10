@@ -8,12 +8,8 @@
  ],
  "groups": [
   "bands",
-  "market",
-  "price",
   "rsi",
-  "stochastic",
-  "volatility",
-  "volume"
+  "stochastic"
  ],
  "extra_groups": [
   "trend_strength",
