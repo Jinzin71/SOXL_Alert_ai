@@ -220,6 +220,9 @@ def run(
             scenarios, _ = load_scenarios(root / cfg["labels"]["scenarios_file"])
             if not dry:
                 livelog.score_pending(log, frames["soxl"], scenarios)
+                by_symbol = {D.SYMBOLS[k]: v for k, v in frames.items() if k in D.SYMBOLS}
+                for x in livelog.check_fills(log, by_symbol, manifest):
+                    say(f"보완 값 점검 {x['symbol']} {x['date']}: {x['relative_diff']}")
             dsha = D.data_sha256(manifest)
             briefed = livelog.briefed_dates(log)
             if not dry and str(as_of) in briefed:
@@ -333,6 +336,12 @@ def run(
                 "vol_rank": None if nd is None else nd["vol_rank"],
                 "quintile": None if nd is None else nd["quintile"],
                 **_recent_log(nd),
+                "filled": {
+                    e["symbol"]: e["filled"]
+                    for e in manifest["files"].values()
+                    if (e.get("filled") or {}).get("source")
+                }
+                or None,
                 "barrier_up_pct": (alert.get("t7_barrier") or {}).get("up_pct"),
                 "barrier_down_pct": (alert.get("t7_barrier") or {}).get("down_pct"),
                 "code_commit": code_commit(root),

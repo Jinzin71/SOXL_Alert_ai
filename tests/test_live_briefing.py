@@ -1311,7 +1311,7 @@ def test_a_missing_bar_is_fetched_again_from_query2_and_then_briefed(root, cfg):
     assert [x["host"] for x in a] == list(D.HOSTS) and not a[0]["tickers"]["SOXL"]["has_expected"]
     assert a[1]["tickers"]["SOXL"]["last"] == "2026-11-06"
     assert a[0]["tickers"]["SOXL"]["regular_market_time"] and a[0]["tickers"]["SOXL"]["rows"] > 0
-    assert any("Yahoo 시도 1" in x and "SOXL 마지막 2026-11-05 (없음" in x for x in said)
+    assert any("Yahoo 시도 1" in x and "SOXL 마지막 2026-11-05 (행 없음" in x for x in said)
     assert "티커별 마지막 날짜: SOXL 2026-11-06" in res["tickers_line"]
     assert kinds(root) == ["brief"]
 
@@ -1362,3 +1362,199 @@ def test_chart_url_hosts_and_response_freshness():
     assert m["response_rows"] == 2 and m["last_timestamp"].startswith("2026-11-06")
     assert m["regular_market_time"].startswith("2026-11-06")
     assert D.USER_AGENT.startswith("soxl-alert/")  # the same honest User-Agent on both hosts
+
+
+# ------------------------------------------------------------------- record 30 (null rows)
+def _null_last(payload: bytes) -> bytes:
+    doc = json.loads(payload)
+    res = doc["chart"]["result"][0]
+    for c in ("open", "high", "low", "close"):
+        res["indicators"]["quote"][0][c][-1] = None
+    res["indicators"]["adjclose"][0]["adjclose"][-1] = None
+    return json.dumps(doc).encode()
+
+
+def _with_dividend(payload: bytes, day) -> bytes:
+    doc = json.loads(payload)
+    t = int(dt.datetime.combine(day, dt.time(13, 30), dt.UTC).timestamp())
+    doc["chart"]["result"][0]["events"] = {"dividends": {str(t): {"amount": 0.01, "date": t}}}
+    return json.dumps(doc).encode()
+
+
+def _intraday(day, c, v, rmp, volume_scale=1.0):
+    """78 five-minute bars whose fold is the mock daily bar (o = 0.995c, h = 1.03c, l = 0.97c)."""
+    start = dt.datetime.combine(day, dt.time(9, 30), D.ET)
+    ts = [int((start + dt.timedelta(minutes=5 * i)).timestamp()) for i in range(78)]
+    o = [c] * 78
+    o[0] = c * 0.995
+    h = [c] * 78
+    h[10] = c * 1.03
+    lo = [c] * 78
+    lo[20] = c * 0.97
+    vol = [v * volume_scale / 78] * 78
+    rmt = int(dt.datetime.combine(day, dt.time(16, 0), D.ET).timestamp())
+    return json.dumps(
+        {
+            "chart": {
+                "result": [
+                    {
+                        "meta": {
+                            "exchangeTimezoneName": "America/New_York",
+                            "regularMarketTime": rmt,
+                            "regularMarketPrice": rmp,
+                        },
+                        "timestamp": ts,
+                        "indicators": {
+                            "quote": [
+                                {"open": o, "high": h, "low": lo, "close": [c] * 78, "volume": vol}
+                            ]
+                        },
+                    }
+                ],
+                "error": None,
+            }
+        }
+    ).encode()
+
+
+def yahoo(
+    market, null_last=(), null_5d=(), rmp_shift=0.0, dividend=(), volume_scale=1.0, urls=None
+):
+    """Fake chart API: daily (period1/period2), range=5d, and 5-minute intraday requests."""
+    import urllib.parse as up
+
+    def get(url, timeout=30.0):
+        if urls is not None:
+            urls.append(url)
+        sym = up.unquote(url.split("/chart/")[1].split("?")[0])
+        qs = up.parse_qs(url.split("?")[1])
+        dates, c, v = market[sym]
+        adj = 0.98 if sym == "SOXL" else 1.0
+        if qs.get("interval") == ["5m"]:
+            day = dt.datetime.fromtimestamp(int(qs["period1"][0]), D.ET).date()
+            i = dates.index(day)
+            p = _intraday(
+                day, float(c[i]), float(v[i]), float(c[i]) * (1 + rmp_shift), volume_scale
+            )
+            return _with_dividend(p, day) if sym in dividend else p
+        if qs.get("range") == ["5d"]:
+            p = chart_payload(dates[-5:], c[-5:], v[-5:], adj_factor=adj)
+            p = _null_last(p) if sym in null_5d else p
+            return _with_dividend(p, dates[-1]) if sym in dividend else p
+        p = chart_payload(dates, c, v, adj_factor=adj)
+        return _null_last(p) if sym in null_last else p
+
+    return get
+
+
+FOUR = ("SOXL", "SOXX", "QQQ", "SPY")
+
+
+def test_a_null_last_row_is_filled_from_range_5d(root, cfg):
+    waits = []
+    m = mock_market()
+    res = run(root, cfg, send=True, post=ok_post([]), getter=yahoo(m, null_last=("SOXL",)),
+              sleep=waits.append)  # fmt: skip
+    assert res["status"] == "BRIEFED" and waits == []  # filled on the first fetch
+    out = json.loads(Path(res["json"]).read_text())
+    st = out["tickers"]["SOXL"]
+    assert st["row_state"] == "filled" and st["filled_source"] == "range_5d"
+    frames, manifest = D.load(root)
+    dates, c, _ = m["SOXL"]
+    last = frames["soxl"].iloc[-1]
+    assert frames["soxl"].index[-1].date() == dates[-1]
+    assert last["close"] == pytest.approx(c[-1] * 0.98) and last["close_raw"] == pytest.approx(
+        c[-1]
+    )
+    assert manifest["files"]["soxl.csv"]["filled"]["source"] == "range_5d"
+    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
+    assert brief["filled"]["SOXL"]["source"] == "range_5d" and set(brief["filled"]) == {"SOXL"}
+
+
+def test_range_5d_also_null_then_the_session_is_rebuilt_from_intraday_bars(root, cfg):
+    m = mock_market()
+    urls = []
+    g = yahoo(m, null_last=("SOXL",), null_5d=("SOXL",), urls=urls)
+    res = run(root, cfg, send=True, post=ok_post([]), getter=g)
+    assert res["status"] == "BRIEFED"
+    out = json.loads(Path(res["json"]).read_text())
+    assert out["tickers"]["SOXL"]["filled_source"] == "intraday_rebuild"
+    tried = out["tickers"]["SOXL"]["fill_tried"]
+    assert [t["method"] for t in tried] == ["range_5d", "intraday_rebuild"] and tried[1][
+        "bars"
+    ] == 78
+    frames, _ = D.load(root)
+    dates, c, v = m["SOXL"]
+    last = frames["soxl"].iloc[-1]
+    for col, want in (("open", c[-1] * 0.995), ("high", c[-1] * 1.03), ("low", c[-1] * 0.97)):
+        assert last[col] == pytest.approx(want * 0.98)  # previous row's factor (0.98)
+    assert last["close"] == pytest.approx(c[-1] * 0.98) and last["volume"] == pytest.approx(v[-1])
+    intraday = [u for u in urls if "interval=5m" in u]
+    assert len(intraday) == 1 and "includePrePost=false" in intraday[0]
+    assert all(u.startswith("https://query1.finance.yahoo.com/") for u in urls)
+
+
+def test_a_rebuilt_close_off_by_more_than_0_1_percent_is_refused(root, cfg):
+    g = yahoo(mock_market(), null_last=("SOXL",), null_5d=("SOXL",), rmp_shift=0.002)
+    said = []
+    res = run(root, cfg, send=True, post=ok_post([]), getter=g, say=said.append)
+    assert res["status"] == "NO_DATA" and res["missing"] == ["SOXL"]
+    a = res["fetch_attempts"][-1]["tickers"]["SOXL"]
+    assert a["row_state"] == "null" and a["null_columns"] == ["open", "high", "low", "close"]
+    assert "regularMarketPrice" in a["fill_tried"][-1]["refused"]
+    assert any("행 있음·값 비어 있음" in x and "보완 거부" in x for x in said)
+    ok = yahoo(mock_market(), null_last=("SOXL",), null_5d=("SOXL",), rmp_shift=0.0009)
+    assert run(root, cfg, send=True, post=ok_post([]), getter=ok)["status"] == "BRIEFED"
+
+
+def test_a_dividend_day_is_not_rebuilt(root, cfg):
+    g = yahoo(mock_market(), null_last=("SOXX",), null_5d=("SOXX",), dividend=("SOXX",))
+    res = run(root, cfg, send=True, post=ok_post([]), getter=g)
+    assert res["status"] == "NO_DATA" and res["missing"] == ["SOXX"]
+    refused = res["fetch_attempts"][0]["tickers"]["SOXX"]["fill_tried"][-1]["refused"]
+    assert "dividends on that date" in refused
+
+
+def test_four_null_rows_and_a_complete_vix_are_briefed(root, cfg):
+    res = run(root, cfg, send=True, post=ok_post([]), getter=yahoo(mock_market(), null_last=FOUR))
+    assert res["status"] == "BRIEFED"
+    t = json.loads(Path(res["json"]).read_text())["tickers"]
+    assert {s: t[s]["row_state"] for s in t} == {
+        **dict.fromkeys(FOUR, "filled"),
+        "^VIX": "complete",
+    }
+
+
+def test_a_missing_row_and_a_null_row_are_told_apart(root):
+    m = market_where({"SOXL": dt.date(2026, 11, 5)})  # no row at all
+    g = yahoo(m, null_last=("SOXX",), null_5d=("SOXX",), rmp_shift=0.01)  # a null, unfillable row
+    manifest = D.fetch(root, NOW, get=g)
+    st = D.ticker_status(manifest, dt.date(2026, 11, 6))
+    assert st["SOXL"]["row_state"] == "missing" and st["SOXL"]["null_columns"] is None
+    assert st["SOXX"]["row_state"] == "null" and st["SOXX"]["null_columns"] == [
+        "open",
+        "high",
+        "low",
+        "close",
+    ]
+    assert st["QQQ"]["row_state"] == "complete"
+    line = D.describe(st)
+    assert (
+        "SOXL 마지막 2026-11-05 (행 없음" in line
+        and "SOXX 마지막 2026-11-05 (행 있음·값 비어 있음" in line
+    )
+
+
+def test_the_difference_from_the_later_complete_row_is_logged_once(root, cfg):
+    d3 = dt.datetime(2026, 11, 3, 22, 30, tzinfo=dt.UTC)
+    early = mock_market(last=dt.date(2026, 11, 3))
+    g = yahoo(early, null_last=("SOXL",), null_5d=("SOXL",), volume_scale=0.9)
+    assert run(root, cfg, now=d3, send=True, post=ok_post([]), getter=g)["status"] == "BRIEFED"
+    said = []
+    run(root, cfg, send=True, post=ok_post([]), say=said.append)  # 11-06: Yahoo's row is complete
+    checks = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "fill_check"]
+    assert len(checks) == 1 and checks[0]["date"] == "2026-11-03" and checks[0]["symbol"] == "SOXL"
+    d = checks[0]["relative_diff"]
+    assert d["volume"] == pytest.approx(-0.1) and d["close"] == pytest.approx(0, abs=1e-6)
+    assert checks[0]["source"] == "intraday_rebuild" and any("보완 값 점검 SOXL" in x for x in said)
+    assert livelog.verify(root / livelog.REL) == len(livelog.entries(root / livelog.REL))

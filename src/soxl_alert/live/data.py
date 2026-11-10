@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from soxl_alert.data import calendar as cal
+from soxl_alert.live import fill as FL
 from soxl_alert.live import guard
 
 LIVE_DIR = guard.LIVE_DIR
@@ -152,6 +153,14 @@ def fetch(
         df = df.loc[df.index <= pd.Timestamp(last)]
         if df.empty:
             raise LiveDataError(f"{sym}: no bars")
+        nulls = FL.null_rows(payload)
+        null_expected = next((r for r in nulls if r["date"] == str(last)), None)
+        filled = None
+        if null_expected and pd.Timestamp(last) not in df.index:  # record 30 addition
+            row, filled = FL.fill(sym, last, df.iloc[-1], host, get_with_retry, get, sleep)
+            if row is not None:
+                add = pd.DataFrame([row], index=pd.DatetimeIndex([pd.Timestamp(last)], name="date"))
+                df = pd.concat([df, add[df.columns]]).sort_index()
         path = d / f"{key}.csv"
         data = df.to_csv(float_format="%.6f", date_format="%Y-%m-%d").encode()
         path.write_bytes(data)
@@ -167,6 +176,9 @@ def fetch(
             "last": str(df.index[-1].date()),
             "host": host,
             **meta,
+            "null_rows": nulls[-3:],
+            "null_expected": null_expected,
+            "filled": filled,
         }
     manifest = {"role": "live", "last_final_session": str(last), "files": entries}
     (Path(root) / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
@@ -188,12 +200,22 @@ def load(root: Path) -> tuple[dict[str, pd.DataFrame], dict]:
 
 
 def ticker_status(manifest: dict, expected: dt.date) -> dict[str, dict]:
-    """Per symbol: last bar date, freshness fields, and whether the expected session is there."""
+    """Per symbol: last bar date, the expected session's row state (complete / filled / null /
+    missing, with the empty columns), and the response's freshness fields (record 30)."""
     out = {}
     for e in manifest["files"].values():
+        filled = e.get("filled") or {}
+        source = filled.get("source")
+        has = e["last"] >= str(expected)
+        null = e.get("null_expected")
+        state = ("filled" if source else "complete") if has else ("null" if null else "missing")
         out[e["symbol"]] = {
             "last": e["last"],
-            "has_expected": e["last"] >= str(expected),
+            "has_expected": has,
+            "row_state": state,
+            "null_columns": (null or {}).get("null_columns"),
+            "filled_source": source,
+            "fill_tried": filled.get("tried"),
             "rows": e["rows"],
             "regular_market_time": e.get("regular_market_time"),
             "last_timestamp": e.get("last_timestamp"),
@@ -202,11 +224,26 @@ def ticker_status(manifest: dict, expected: dt.date) -> dict[str, dict]:
     return out
 
 
+STATE_KO = {
+    "complete": "있음",
+    "filled": "보완함",
+    "null": "행 있음·값 비어 있음",
+    "missing": "행 없음",
+}
+
+
 def describe(status: dict[str, dict]) -> str:
-    """One log line: SOXL 2026-11-09 ✓ · SOXX 2026-11-06 ✗ (regularMarketTime …) ..."""
+    """One log line: per symbol, the last date and the expected row's state."""
     parts = []
     for sym, st in status.items():
-        mark = "있음" if st["has_expected"] else "없음"
+        mark = STATE_KO[st["row_state"]]
+        if st["row_state"] == "filled":
+            mark += f" {st['filled_source']}"
+        if st["row_state"] == "null":
+            mark += f" {','.join(st['null_columns'] or [])}"
+            refused = [t.get("refused") for t in (st.get("fill_tried") or []) if t.get("refused")]
+            if refused:
+                mark += f", 보완 거부: {refused[-1]}"
         parts.append(
             f"{sym} 마지막 {st['last']} ({mark}, 행 {st['rows']}, "
             f"regularMarketTime {st['regular_market_time']})"

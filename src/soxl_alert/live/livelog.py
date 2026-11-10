@@ -144,6 +144,48 @@ def _score_t7(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
     return added
 
 
+def check_fills(log: Path, frames_by_symbol: dict, manifest: dict) -> list[dict]:
+    """Once Yahoo's daily row for a filled date is complete, log how far the fill was from it
+    (decision record 30 addition). Nothing is re-scored; only the difference is kept."""
+    es = entries(log)
+    done = {(e["date"], e["symbol"]) for e in es if e["kind"] == "fill_check"}
+    now_filled = {
+        (f["filled"]["date"], f["symbol"])
+        for f in manifest["files"].values()
+        if (f.get("filled") or {}).get("source")
+    }
+    added = []
+    for e in (x for x in es if x["kind"] == "brief" and x.get("filled")):
+        for sym, rec in e["filled"].items():
+            key = (rec["date"], sym)
+            df = frames_by_symbol.get(sym)
+            ts = pd.Timestamp(rec["date"])
+            if key in done or key in now_filled or df is None or ts not in df.index:
+                continue
+            row = df.loc[ts]
+            vals = rec["values"]
+            diff = {
+                c: round(vals[c] / float(row[c]) - 1, 6)
+                for c in ("open", "high", "low", "close", "close_raw", "volume")
+                if c in vals and float(row[c]) != 0
+            }
+            added.append(
+                append(
+                    log,
+                    {
+                        "kind": "fill_check",
+                        "date": rec["date"],
+                        "symbol": sym,
+                        "source": rec["source"],
+                        "relative_diff": diff,
+                        "note": "보완 값 / 완전한 일봉 - 1. 채점은 다시 하지 않는다",
+                    },
+                )
+            )
+            done.add(key)
+    return added
+
+
 def report(log: Path) -> dict:
     es = entries(log)
     outs = {e["date"]: e for e in es if e["kind"] == "outcome"}
