@@ -1,0 +1,41 @@
+number,state,value,param_family,param_use_bands,param_use_rsi,param_use_stochastic,param_use_trend_strength,param_use_ma_slope,param_xgb_n_estimators,param_xgb_learning_rate,param_xgb_max_depth,param_xgb_min_child_weight,param_xgb_colsample_bytree,param_xgb_reg_lambda,n_features,param_lgb_n_estimators,param_lgb_learning_rate,param_lgb_num_leaves,param_lgb_min_child_samples,param_lgb_colsample_bytree,param_lgb_reg_lambda,error
+0,COMPLETE,1.05333,xgboost,True,False,False,True,False,250,0.0135031,2,40.5617,0.911445,0.0316676,15,,,,,,,
+1,COMPLETE,0.894315,lightgbm,True,True,False,False,True,,,,,,,43,150,0.0777973,10,136,0.7962,0.0703479,
+2,COMPLETE,0.920394,xgboost,True,True,False,True,True,350,0.0243591,4,6.34448,0.71088,4.5017,47,,,,,,,
+3,COMPLETE,0.895097,lightgbm,True,True,False,True,True,,,,,,,47,400,0.0451325,29,109,0.725392,0.0619167,
+4,COMPLETE,0.946005,xgboost,True,True,False,False,False,50,0.0244054,2,23.3316,0.794726,0.0740167,21,,,,,,,
+5,COMPLETE,0.874677,xgboost,True,True,True,True,True,400,0.0502363,2,3.17942,0.743256,0.00373064,54,,,,,,,
+6,COMPLETE,1.14077,lightgbm,True,True,True,False,False,,,,,,,28,100,0.0350896,10,79,0.799915,0.457325,
+7,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+8,COMPLETE,0.786479,xgboost,False,False,True,True,True,350,0.0680288,5,1.29412,0.85456,0.271127,33,,,,,,,
+9,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+10,COMPLETE,0.757229,lightgbm,False,True,True,False,False,,,,,,,17,100,0.0224216,25,43,0.530349,23.4872,
+11,COMPLETE,0.997229,xgboost,True,False,True,True,True,400,0.0116627,2,1.78599,0.549638,0.0133771,44,,,,,,,
+12,COMPLETE,1.12577,lightgbm,True,True,True,False,False,,,,,,,28,300,0.0110332,4,20,0.974301,0.00140932,
+13,COMPLETE,1.13618,lightgbm,True,True,True,False,False,,,,,,,28,300,0.0105245,4,20,0.997247,0.00127694,
+14,COMPLETE,0.928873,lightgbm,True,True,True,True,False,,,,,,,32,250,0.0105309,11,294,0.983829,20.8154,
+15,COMPLETE,1.07553,lightgbm,True,False,True,False,False,,,,,,,18,50,0.0254657,5,21,0.822465,0.00139145,
+16,COMPLETE,0.945878,xgboost,True,True,True,False,False,50,0.0408487,6,11.6222,0.507064,30.9729,28,,,,,,,
+17,COMPLETE,0.949042,lightgbm,True,True,True,False,True,,,,,,,50,200,0.022584,14,55,0.666183,0.404493,
+18,COMPLETE,1.14518,lightgbm,True,True,False,False,False,,,,,,,21,400,0.0766237,17,46,0.878197,1.09218,
+19,COMPLETE,1.12914,lightgbm,True,True,False,False,False,,,,,,,21,400,0.0726343,19,57,0.869542,1.4176,
+20,COMPLETE,0.693939,lightgbm,False,True,False,False,False,,,,,,,10,50,0.0423933,17,94,0.877531,2.10489,
+21,COMPLETE,1.06027,lightgbm,True,False,False,True,False,,,,,,,15,350,0.0476262,21,37,0.7176,0.120037,
+22,COMPLETE,0.913463,lightgbm,False,False,False,False,True,,,,,,,22,200,0.0998689,12,76,0.88041,2.94283,
+23,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+24,COMPLETE,0.871521,lightgbm,False,True,True,True,True,,,,,,,43,300,0.0180122,7,32,0.94482,0.0182819,
+25,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+26,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+27,COMPLETE,1.14986,lightgbm,True,False,False,False,False,,,,,,,11,350,0.0160639,9,145,0.927437,0.00954527,
+28,COMPLETE,1.149,lightgbm,True,False,False,False,False,,,,,,,11,400,0.0340157,16,170,0.805714,0.0152009,
+29,COMPLETE,1.10391,lightgbm,True,False,False,False,False,,,,,,,11,400,0.0162785,22,208,0.909779,0.0087323,
+30,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+31,FAIL,,lightgbm,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+32,COMPLETE,1.16435,xgboost,True,False,False,False,False,200,0.0931566,4,6.69457,0.993557,1.18993,11,,,,,,,
+33,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+34,COMPLETE,0.881209,xgboost,True,False,False,False,True,200,0.0968166,4,7.48314,0.951068,0.947738,33,,,,,,,
+35,COMPLETE,0.999651,xgboost,True,False,False,False,False,150,0.0262697,4,3.33012,0.645476,63.7883,11,,,,,,,
+36,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+37,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+38,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
+39,FAIL,,xgboost,False,False,False,False,False,,,,,,,,,,,,,,NoFeatures: no feature group selected
