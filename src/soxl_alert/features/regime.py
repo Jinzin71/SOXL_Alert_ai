@@ -156,18 +156,39 @@ def projected_basis(
     return pd.DataFrame(out, index=close.index)
 
 
-def _mech(f: _Collector, d: pd.DataFrame) -> None:
-    c = d["close"]
-    b = slope_basis(c)
+def _projection(close: pd.Series):
+    """Shared by ``projected_flip`` and the ``mech`` group: the slope basis, its sign, the
+    projected basis and the first projected run start (0 = none)."""
+    b = slope_basis(close)
     s = np.sign(b)
-    proj = projected_basis(c)
-    sigma = daily_sigma(c)
-    sigma = sigma.where(sigma > 0)
-    defined = (s.notna() & (s != 0)).to_numpy()
+    proj = projected_basis(close)
     sv = s.to_numpy()[:, None]
     against = -sv * proj.to_numpy()  # > 0 where the projected sign is the opposite of s(t)
     opposite = np.sign(proj.to_numpy()) == -sv
     first = first_run(np.where(np.isnan(against), False, opposite), CONFIRM)
+    return b, s, proj, against, first
+
+
+def projected_flip(close: pd.Series) -> pd.DataFrame:
+    """``state`` = s(t) (NaN undefined) and ``first`` = the session t+n on which the projected
+    3-session run of the opposite sign starts (n in 1..8; 0 = none; NaN where s(t) is 0 or
+    undefined). The values of the S4 features ``mech_flip`` / ``mech_first_flip``; used by the
+    live briefing's arithmetic line (decision record 32)."""
+    _, s, _, _, first = _projection(close)
+    defined = (s.notna() & (s != 0)).to_numpy()
+    return pd.DataFrame(
+        {"state": s.astype(float), "first": np.where(defined, first.astype(float), np.nan)},
+        index=close.index,
+    )
+
+
+def _mech(f: _Collector, d: pd.DataFrame) -> None:
+    c = d["close"]
+    b, s, proj, against, first = _projection(c)
+    sigma = daily_sigma(c)
+    sigma = sigma.where(sigma > 0)
+    defined = (s.notna() & (s != 0)).to_numpy()
+    sv = s.to_numpy()[:, None]
     runs = np.stack(
         [against[:, u : u + CONFIRM].min(axis=1) for u in range(HORIZON - CONFIRM + 1)], axis=1
     )

@@ -3,7 +3,9 @@
 Kinds: ``brief`` (date, data SHA-256, T7 score, stage, volatility quintile, code commit, message
 SHA-256), ``no_data`` (no new final bar), ``outcome`` (the 3-session result of a briefed date: label
 barrier_vol, 3, any), ``outcome_t8`` (the next-session close-to-close return and the T8 result,
-close_fixed, 1, any), ``error``. Outcomes are written once, when the bars exist. Lines are
+close_fixed, 1, any), ``outcome_ma20`` (decision record 32: the R1 event of the 20-day line
+arithmetic after 10 sessions, the actual first flip and its difference from the shown n), ``error``.
+Outcomes are written once, when the bars exist. Lines are
 hash-chained (``prev``); a written line is never changed. ``report`` gives cumulative alert days,
 precision, miss rate and the valid-commentary share, and says "판정 불가, 서술용" until 50 events
 and 30 alert days.
@@ -21,12 +23,14 @@ import pandas as pd
 
 from soxl_alert.alerting import tiers as TI
 from soxl_alert.labels.events import all_labels
+from soxl_alert.labels.regime import R1_HORIZON, slope_flip_labels
 
 GENESIS = "GENESIS"
 REL = Path("live/log.jsonl")
 MIN_EVENTS, MIN_ALERTS = 50, 30
 LABEL = ("barrier_vol", 3, "any")
 T8 = ("close_fixed", 1, "any")
+MA20_MIN = 30  # below this many scored days a 20-day-line figure is "서술용" (record 32)
 
 
 class LogBroken(RuntimeError):
@@ -80,7 +84,49 @@ def outcomes(soxl: pd.DataFrame, scenarios) -> pd.DataFrame:
 def score_pending(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
     """Append ``outcome`` (3 sessions) and ``outcome_t8`` (next session) lines for every briefed
     date whose result is now known; each once."""
-    return _score_t7(log, soxl, scenarios) + _score_t8(log, soxl, scenarios)
+    return (
+        _score_t7(log, soxl, scenarios) + _score_t8(log, soxl, scenarios) + _score_ma20(log, soxl)
+    )
+
+
+def _score_ma20(log: Path, soxl: pd.DataFrame) -> list[dict]:
+    """Once session t+10 exists: did the R1 event happen, on which session did the first
+    confirmed flip start, and how far was that from the n shown (decision record 32)."""
+    es = entries(log)
+    done = {e["date"] for e in es if e["kind"] == "outcome_ma20"}
+    briefs = [e for e in es if e["kind"] == "brief" and "ma20_state" in e and e["date"] not in done]
+    briefs = [e for e in briefs if e["ma20_state"] is not None]
+    if not briefs:
+        return []
+    lab = slope_flip_labels(soxl["close"])
+    pos = {d: i for i, d in enumerate(soxl.index)}
+    added = []
+    for e in sorted(briefs, key=lambda x: x["date"]):
+        d = pd.Timestamp(e["date"])
+        if d not in pos or pos[d] + R1_HORIZON >= len(soxl.index):
+            continue
+        n = e["ma20_flip_days"]
+        row = {
+            "kind": "outcome_ma20",
+            "date": e["date"],
+            "t1": str(soxl.index[pos[d] + R1_HORIZON].date()),
+            "state": e["ma20_state"],
+            "predicted_flip_days": n,
+        }
+        if e["ma20_state"] == 0:
+            row |= {"y": None, "actual_flip_days": None, "flip_days_error": None}
+            row["note"] = "보합: 채점 대상 아님"
+        else:
+            y = lab.loc[d, "y"]
+            first = lab.loc[d, "first"]
+            actual = None if pd.isna(first) else int(first)
+            row |= {
+                "y": None if pd.isna(y) else int(y),
+                "actual_flip_days": actual,
+                "flip_days_error": None if (n is None or actual is None) else actual - n,
+            }
+        added.append(append(log, row))
+    return added
 
 
 def _score_t8(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
@@ -222,6 +268,7 @@ def report(log: Path) -> dict:
             for c in sorted({str(e.get("commentary_code")) for e in briefs})
         },
         "next_day_t8": _t8_summary(es),
+        "ma20_arithmetic": _ma20_summary(es),
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
     }
@@ -239,6 +286,48 @@ def _role_shares(briefs: list[dict]) -> dict:
         return {}
     keys = sorted({k for r in with_roles for k in r})
     return {k: sum(1 for r in with_roles if r.get(k)) / len(with_roles) for k in keys}
+
+
+def _status(n: int) -> str:
+    return "OK" if n >= MA20_MIN else "서술용"
+
+
+def _ma20_summary(es: list[dict]) -> dict:
+    """Descriptive (decision record 32): how the arithmetic line compared with what happened."""
+    outs = [e for e in es if e["kind"] == "outcome_ma20"]
+    scored = [e for e in outs if e.get("y") is not None]
+    flip = [e for e in scored if e["predicted_flip_days"] is not None]
+    none = [e for e in scored if e["predicted_flip_days"] is None]
+    errs = [e["flip_days_error"] for e in flip if e.get("flip_days_error") is not None]
+    hits = sum(e["y"] for e in flip)
+    correct = sum(1 - e["y"] for e in none)
+    by_value = {str(v): errs.count(v) for v in sorted(set(errs))}
+    return {
+        "scored_days": len(scored),
+        "level_days": sum(1 for e in outs if e.get("state") == 0),
+        "flip_forecast": {
+            "days": len(flip),
+            "hits": hits,
+            "precision": hits / len(flip) if flip else None,
+            "status": _status(len(flip)),
+        },
+        "no_flip_forecast": {
+            "days": len(none),
+            "correct": correct,
+            "accuracy": correct / len(none) if none else None,
+            "status": _status(len(none)),
+        },
+        "flip_days_error": {
+            "count": len(errs),
+            "mean": sum(errs) / len(errs) if errs else None,
+            "median": float(np.median(errs)) if errs else None,
+            "by_value": by_value,
+            "definition": "actual first flip session minus the n shown, on days with a shown "
+            "flip and an actual R1 event",
+            "status": _status(len(errs)),
+        },
+        "note": "산술 줄의 서술용 성적. 예측 평가가 아님",
+    }
 
 
 def _t8_summary(es: list[dict]) -> dict:

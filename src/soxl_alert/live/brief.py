@@ -25,7 +25,17 @@ from soxl_alert.alerting import tiers as TI
 from soxl_alert.features.dataset import load_scenarios
 from soxl_alert.live import data as D
 from soxl_alert.live import debate as DB
-from soxl_alert.live import guard, livelog, llminput, nextday, quant, repetition, secrets, telegram
+from soxl_alert.live import (
+    guard,
+    livelog,
+    llminput,
+    ma20,
+    nextday,
+    quant,
+    repetition,
+    secrets,
+    telegram,
+)
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO, TREND_KO, VOL_KO
 
 EXCLUDED_KO = {"rejected": "제외 (규칙 위반)", "truncated": "제외 (응답 잘림)"}
@@ -117,7 +127,9 @@ def commentary_lines(c: dict) -> list[str]:
     return out
 
 
-def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
+def message(
+    alert: dict, facts: dict, nd: dict | None, commentary: dict, arith: dict | None = None
+) -> str:
     h = alert["horizons"]["3d"] or {}
     stage = h.get("status", "ABSTAIN")
     o = [f"[SOXL 브리핑] {alert['as_of']} (미국 종가 기준)", ""]
@@ -137,6 +149,8 @@ def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
             f"국면: {VOL_KO.get(reg.get('volatility'), reg.get('volatility'))} · "
             f"{TREND_KO.get(reg.get('trend'), reg.get('trend'))}"
         )
+    if arith:  # the 20-day line arithmetic, right below the regime line (decision record 32)
+        o.append(arith["line"])
     t = (facts or {}).get("technical") or {}
     if t:
         o.append(
@@ -269,9 +283,10 @@ def run(
             if facts and alert["t7_barrier"]:
                 facts["quant"]["barrier_up_pct"] = alert["t7_barrier"]["up_pct"]
                 facts["quant"]["barrier_down_pct"] = alert["t7_barrier"]["down_pct"]
+            arith = _arith_or_none(frames["soxl"], as_of)
             if h.get("status") != stage_before:
                 raise AssertionError("the stage changed after the descriptive additions")
-        llm_in = llminput.build(alert, facts, nd) if facts else None
+        llm_in = llminput.build(alert, facts, nd, arith) if facts else None
         commentary = {"valid": False, "code": "disabled", "reason": "LLM disabled", "rounds": []}
         if use_llm and llm_in:
             kw = {"env": env} | ({"generate": generate} if generate else {})
@@ -291,7 +306,7 @@ def run(
                 "calls": commentary.get("calls"),
                 "truncated_calls": commentary.get("truncated_calls", 0),
             }
-        text = message(alert, facts, nd, commentary)
+        text = message(alert, facts, nd, commentary, arith)
         rep = repetition.measure(
             commentary.get("summary") if commentary.get("valid") else None,
             repetition.recent_summaries(livelog.entries(log), log.parent / "briefs", str(as_of)),
@@ -307,6 +322,7 @@ def run(
                 "note": nextday.NOTE,
                 "recent_note": nextday.RECENT_NOTE,
             },
+            "ma20_arithmetic": ma20.record(arith),
             "commentary": commentary,
             "facts": facts,
             "llm_input": llm_in,
@@ -342,6 +358,8 @@ def run(
                     if (e.get("filled") or {}).get("source")
                 }
                 or None,
+                "ma20_state": None if arith is None else arith["state"],
+                "ma20_flip_days": None if arith is None else arith["flip_days"],
                 "barrier_up_pct": (alert.get("t7_barrier") or {}).get("up_pct"),
                 "barrier_down_pct": (alert.get("t7_barrier") or {}).get("down_pct"),
                 "code_commit": code_commit(root),
@@ -389,6 +407,17 @@ def _recent_or_none(cfg, frames, ranks, scenarios, as_of, table) -> dict | None:
             table["edges"],
             int(cfg["indicators"]["warmup_sessions"]),
         )
+    except guard.LiveDataMisuse:
+        raise
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _arith_or_none(soxl, as_of) -> dict | None:
+    """The 20-day line arithmetic of ``as_of`` (decision record 32). Descriptive: a failure leaves
+    the line out and never stops the brief; a guard refusal is raised."""
+    try:
+        return ma20.compute(soxl.loc[soxl.index <= str(as_of), "close"])
     except guard.LiveDataMisuse:
         raise
     except Exception:  # noqa: BLE001

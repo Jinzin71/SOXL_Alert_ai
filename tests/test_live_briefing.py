@@ -698,6 +698,7 @@ def test_guard_admits_only_the_listed_descriptive_statistic(root, cfg):
     assert guard.is_live(soxl) and guard.DESCRIPTIVE == {
         "recent_next_day_frequency",
         "t7_barrier_width",
+        "ma20_arithmetic",  # decision record 32
     }
     X = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0]})
     y = np.array([0, 1, 0, 1])

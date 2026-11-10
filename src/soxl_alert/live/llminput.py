@@ -71,8 +71,9 @@ def next_day_items(nd: dict | None) -> list[dict]:
     return out
 
 
-def build(alert: dict, facts: dict, nd: dict | None) -> dict:
-    """The live-v5 input from the alert, the computed facts and the next-day frequencies."""
+def build(alert: dict, facts: dict, nd: dict | None, arith: dict | None = None) -> dict:
+    """The live input from the alert, the computed facts, the next-day frequencies and the
+    20-day line arithmetic (decision record 32; its item has ``phrase`` for verbatim quoting)."""
     stage = STAGE_KO[alert["horizons"]["3d"]["status"]]
     t = facts.get("technical") or {}
     r = facts.get("regime") or {}
@@ -89,6 +90,10 @@ def build(alert: dict, facts: dict, nd: dict | None) -> dict:
         item("스토캐스틱 %K", t.get("sto_k")),
         item("스토캐스틱 %D", t.get("sto_d")),
     ]
+    if arith:
+        from soxl_alert.live.ma20 import llm_item
+
+        technical.append(llm_item(arith))
     quant = [item("경보 단계", stage), *barrier_items(alert.get("t7_barrier")), *next_day_items(nd)]
     regime = []
     if r.get("volatility") or r.get("trend"):
@@ -112,7 +117,7 @@ def build(alert: dict, facts: dict, nd: dict | None) -> dict:
     return {
         "date": facts.get("as_of") or alert.get("as_of"),
         "stage": stage,
-        "technical": [x for x in technical if x["value"] is not None],
+        "technical": [x for x in technical if x.get("value", "") is not None],
         "quant": quant,
         "regime": regime,
     }
