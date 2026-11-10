@@ -234,9 +234,20 @@ def pooled(folds: list[wf.FoldOut]) -> dict[str, np.ndarray]:
 
 
 # ----------------------------------------------------------------------------- scoring
+def pass_rule_for(p: dict, target: str) -> dict:
+    """The plan's pass rule with the target's bootstrap block (addendum 3: R1 20, R2 40)."""
+    rule = dict(p["pass_rule"])
+    bs = dict(rule["bootstrap"])
+    bs["block"] = int(bs.get("block_by_target", {}).get(target, bs["block"]))
+    rule["bootstrap"] = bs
+    return rule
+
+
 def paired(y, years, a0, a1, rule: dict) -> dict:
     """Attempt alerts ``a1`` against comparator alerts ``a0`` on the same rows: pooled precision
-    difference, the year count and the paired block-bootstrap interval (reported)."""
+    difference, the year count and the paired block-bootstrap interval. With
+    ``ci90_lower_above_zero`` (decision record 31 addendum 3) the interval's lower end must also
+    be above 0; without an interval (one side never alerts) nothing passes."""
     y, years = np.asarray(y, int), np.asarray(years)
     a0, a1 = np.asarray(a0, bool), np.asarray(a1, bool)
     m0, m1 = wf.metrics(y, a0), wf.metrics(y, a1)
@@ -256,6 +267,7 @@ def paired(y, years, a0, a1, rule: dict) -> dict:
     delta = m1["precision"] - m0["precision"]
     pos = sum(v["positive"] for v in per.values())
     bs = rule["bootstrap"]
+    need_ci = bool(rule.get("ci90_lower_above_zero", False))
     ci = None
     if a0.any() and a1.any():
         ci = block_bootstrap_diff(y, a1, a0, bs["block"], bs["reps"], bs["seed"])
@@ -267,10 +279,14 @@ def paired(y, years, a0, a1, rule: dict) -> dict:
         "years": per,
         "positive_years": pos,
         "passed": bool(
-            np.isfinite(delta) and delta >= rule["delta_min"] and pos >= rule["positive_years_min"]
+            np.isfinite(delta)
+            and delta >= rule["delta_min"]
+            and pos >= rule["positive_years_min"]
+            and (not need_ci or (ci is not None and ci["lo90"] > 0))
         ),
         "rule": f"delta >= {rule['delta_min']} and positive years >= "
-        f"{rule['positive_years_min']} of {rule['of_years']}",
+        f"{rule['positive_years_min']} of {rule['of_years']}"
+        + (f" and 90% interval lower end > 0 (block {bs['block']})" if need_ci else ""),
     }
 
 
@@ -352,7 +368,7 @@ def score_run(L: Loaded, target: str, p: dict, cfgm: dict, name: str, tried, ref
         raise AssertionError("comparator and attempt are not scored on the same rows")
     out = {
         "pass_comparator": name,
-        "paired": paired(y, r["years"], c["alerts"], r["alerts"], p["pass_rule"]),
+        "paired": paired(y, r["years"], c["alerts"], r["alerts"], pass_rule_for(p, target)),
         "versus": {},
         "selection": wf.period_metrics(L.rows, tried),
         "by_state": by_state(y, r["alerts"], state, target),
@@ -413,7 +429,7 @@ def increment(L: Loaded, p: dict, cfgm: dict, out_dir: Path) -> dict:
         return {
             "mech_only": wf.period_metrics(L.rows, only),
             "attempt_plus_mech": wf.period_metrics(L.rows, plus),
-            "paired": paired(y, a["years"], a["alerts"], b["alerts"], p["pass_rule"]),
+            "paired": paired(y, a["years"], a["alerts"], b["alerts"], pass_rule_for(p, "R1")),
             "note": "report only; 'comparator' in 'paired' is the mech-only model",
         }
     except Exception as e:  # a companion failure does not fail the attempt

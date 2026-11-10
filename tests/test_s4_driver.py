@@ -25,7 +25,8 @@ RULE = {
     "delta_min": 0.03,
     "positive_years_min": 5,
     "of_years": 8,
-    "bootstrap": {"block": 20, "reps": 300, "seed": 1},
+    "bootstrap": {"block": 20, "block_by_target": {"R1": 20, "R2": 40}, "reps": 300, "seed": 1},
+    "ci90_lower_above_zero": True,
 }
 CONFIG = {
     "label": "R1",
@@ -96,14 +97,13 @@ def test_s4_configuration_matches_the_code_and_the_record(plan):
     assert (plan["slope"]["ma"], plan["slope"]["lag"]) == (20, 5)
     assert plan["r_star"] == 0.15 and plan["budget"]["max_attempts_per_target"] == 8
     assert plan["pass_rule"]["delta_min"] == 0.03 and plan["pass_rule"]["positive_years_min"] == 5
-    assert plan["pass_rule"]["bootstrap"] == {
-        "kind": "non-circular moving block, paired",
-        "block": 20,
-        "reps": 2000,
-        "seed": 20261110,
-        "interval": 0.9,
-        "role": "reported, not a condition",
-    }
+    assert plan["pass_rule"]["ci90_lower_above_zero"] is True  # decision record 31 addendum 3
+    bs = plan["pass_rule"]["bootstrap"]
+    assert bs["block_by_target"] == {"R1": 20, "R2": 40}
+    assert (bs["reps"], bs["seed"], bs["interval"]) == (2000, 20261110, 0.9)
+    assert bs["kind"] == "non-circular moving block, paired"
+    assert s4.pass_rule_for(plan, "R1")["bootstrap"]["block"] == 20
+    assert s4.pass_rule_for(plan, "R2")["bootstrap"]["block"] == 40
     assert plan["roles"]["selection"]["outer_years"] == list(range(2016, 2024))
     assert str(plan["roles"]["selection"]["label_outcome_max"]) == "2023-12-29"
     assert plan["roles"]["quasi_independent"]["outer_years"] == [2024, 2025, 2026]
@@ -111,7 +111,7 @@ def test_s4_configuration_matches_the_code_and_the_record(plan):
     assert plan["feature_groups"]["companion_only"] == ["mech"]
     assert plan["comparators"]["simple_rules"]["best_rule_min_alert_days"] == 30
     assert plan["targets"]["R1"]["comparator"] == "mechanical"
-    assert plan["targets"]["R2"]["comparator"] in s4.R2_COMPARATOR_MODES
+    assert plan["targets"]["R2"]["comparator"] == "best_of_rules_and_null"  # addendum 3
     assert sorted(plan["comparators"]["random_walk_null"]["scores"]) == sorted(s4.NULL_SCORES)
     assert AT.verify(ROOT, use_git=False, rel=s4.REL) >= 0
     assert access_log.verify(ROOT, "S4", use_git=False) >= 1
@@ -119,18 +119,20 @@ def test_s4_configuration_matches_the_code_and_the_record(plan):
     assert first["action"] == "development_unblock_recorded"
 
 
-def test_s4_data_reads_wait_for_approval_f():
-    """Stage 0 (decision record 31-8): B is approved, F waits for the user's confirmation, so the
-    firewall refuses every S4 data read. Update this test when F is recorded as approved."""
+def test_s4_approvals_and_the_selection_cap():
+    """B and F are approved (decision record 31 addendum 3); the firewall still refuses a read past
+    the allowed outcome bar, and nothing grants the later approvals."""
     items = {(e["item"], e["decision"]) for e in approvals.entries(ROOT, "S4")}
-    assert items == {("B", "approved"), ("F", "pending")}
-    approvals.require(ROOT, "S4", "B", use_git=False)
-    with pytest.raises(StudyRefused, match="approval item F"):
-        approvals.require(ROOT, "S4", "F", use_git=False)
+    assert items == {("B", "approved"), ("F", "approved")}
+    for item in "BF":
+        approvals.require(ROOT, "S4", item, use_git=False)
+    for item in "GHIJKL":
+        with pytest.raises(StudyRefused):
+            approvals.require(ROOT, "S4", item, use_git=False)
     from soxl_alert.study.context import StudyContext
 
-    with pytest.raises(StudyRefused, match="approval item F"):
-        StudyContext(ROOT, "S4", use_git=False).development_dataset({}, dt.date(2023, 12, 29))
+    with pytest.raises(StudyRefused, match="past it"):
+        StudyContext(ROOT, "S4", use_git=False).development_dataset({}, dt.date(2026, 11, 4))
 
 
 # ----------------------------------------------------------------------------- rows
@@ -291,6 +293,35 @@ def test_pass_rule_needs_delta_and_positive_years():
     assert not silent["passed"] and silent["ci90"] is None and math.isnan(silent["delta"])
 
 
+def test_pass_rule_needs_the_interval_above_zero(monkeypatch):
+    """Addendum 3: an otherwise passing attempt fails when the 90% interval reaches 0."""
+    per = 200
+    years = np.repeat(np.arange(2016, 2024), per)
+    y = np.zeros(per * 8, int)
+    y[::5] = 1
+    base = np.zeros(per * 8, bool)
+    base[::4] = True
+    better = base | (np.arange(per * 8) % 5 == 0)
+    seen = []
+
+    def fake(lo):
+        def f(y, a1, a0, block, reps, seed):
+            seen.append(block)
+            return {"lo90": lo, "hi90": 0.5, "reps_used": reps, "reps_without_alerts": 0}
+
+        return f
+
+    for lo, ok in ((0.001, True), (0.0, False), (-0.01, False)):
+        monkeypatch.setattr(s4, "block_bootstrap_diff", fake(lo))
+        r = s4.paired(y, years, base, better, RULE)
+        assert r["delta"] > 0.03 and r["positive_years"] == 8 and r["passed"] is ok, lo
+    off = {**RULE, "ci90_lower_above_zero": False}
+    assert s4.paired(y, years, base, better, off)["passed"]  # the old rule, for contrast
+    assert seen == [20, 20, 20, 20]
+    s4.paired(y, years, base, better, s4.pass_rule_for({"pass_rule": RULE}, "R2"))
+    assert seen[-1] == 40  # R2 uses the longer block
+
+
 def test_by_state_splits_the_rows_without_loss():
     y = np.array([1, 0, 1, 1, 0, 0])
     a = np.array([1, 1, 0, 1, 0, 1], bool)
@@ -443,7 +474,8 @@ def test_end_to_end_on_synthetic_data(tmp_path, monkeypatch, synthetic, plan, ta
     _log(tmp_path)
     comp_path = s4.cmd_comparators(target, tmp_path)
     comp = json.loads(comp_path.read_text())
-    assert comp["pass_comparator"] in (s4.MECH_SCORES if target == "R1" else s4.RULES)
+    allowed = s4.MECH_SCORES if target == "R1" else (*s4.RULES, *s4.NULL_SCORES)
+    assert comp["pass_comparator"] in allowed
     assert comp["rows"] > 1500 and 0 < comp["base_rate"] < 1
     cfg_file = tmp_path / "c.json"
     cfg_file.write_text(json.dumps(CONFIG | {"label": target}))
@@ -455,6 +487,10 @@ def test_end_to_end_on_synthetic_data(tmp_path, monkeypatch, synthetic, plan, ta
     assert res["paired"]["attempt"]["rows"] == comp["rows"]
     assert set(res["by_state"]) <= {"up_to_down", "down_to_up", "after_rise", "after_fall"}
     assert entry["summary"]["passed"] == res["paired"]["passed"]
+    block = 20 if target == "R1" else 40  # addendum 3
+    assert f"90% interval lower end > 0 (block {block})" in res["paired"]["rule"]
+    if res["paired"]["passed"]:
+        assert res["paired"]["ci90"]["lo90"] > 0
     if target == "R1":
         r1 = res["r1"]
         assert -1 <= r1["rank_corr"]["pooled"] <= 1
