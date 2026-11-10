@@ -463,3 +463,11 @@
 - [x] 반복 감시: 최근 5개 요약과 문자 3-gram 유사도(기록만), live-report 평균
 - [x] 시험 318 통과 / 7 건너뜀, ruff 통과, 모의 dry-run(해설 353자, 메시지 663자). 보고서 `reports/live_briefing_setup.md` 12절
 - [ ] 사용자: Actions dry-run으로 실제 Gemini 해설 확인
+
+## Yahoo 막대 누락 대응 (결정 기록 30절, 2026-11-10)
+- [x] 현상: 같은 코드로 00:46에는 11-09 막대가 왔고 01:09·01:11에는 없었음(Yahoo 응답 불안정)
+- [x] 기대 거래일 막대가 없으면 30·60·120초 뒤 query2로 최대 3회 다시 가져옴(User-Agent 그대로)
+- [x] 티커별 진단(마지막 날짜, regularMarketTime, 마지막 timestamp, 행 수)을 로그·JSON·manifest에 기록
+- [x] 다섯 티커 모두 필요, 빠진 티커를 사유에 표시, 끝까지 없으면 no_data(시도 횟수·티커별 날짜), 뒤의 retry가 다시 시도
+- [x] 시험 322 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 13절
+- [ ] 사용자: dry-run으로 11-09 해설(live-v5)과 티커별 로그 확인
