@@ -39,7 +39,10 @@ def chart_payload(dates, close, volume, adj_factor=1.0, tz="America/New_York") -
             "chart": {
                 "result": [
                     {
-                        "meta": {"exchangeTimezoneName": tz},
+                        "meta": {
+                            "exchangeTimezoneName": tz,
+                            "regularMarketTime": ts[-1] + 6 * 3600 + 1800 if ts else None,
+                        },
                         "timestamp": ts,
                         "indicators": {
                             "quote": [
@@ -259,7 +262,10 @@ def ok_post(sent):
 
 def run(root, cfg, now=NOW, market=None, **kw):
     kw.setdefault("use_llm", False)
-    return LB.run(root, cfg, now, env=ENV, getter=getter_for(market or mock_market()), **kw)
+    kw.setdefault("sleep", lambda s: None)  # no real waiting between refetches in tests
+    kw.setdefault("say", lambda *a: None)
+    getter = kw.pop("getter", None) or getter_for(market or mock_market())
+    return LB.run(root, cfg, now, env=ENV, getter=getter, **kw)
 
 
 def kinds(root):
@@ -1259,3 +1265,100 @@ def test_repetition_of_the_summary_is_recorded_but_never_judged(root, cfg):
     assert out["commentary"]["valid"]  # a repeated summary is not rejected
     assert livelog.report(root / livelog.REL)["summary_similarity_mean"] == 1.0
     assert "반복(최근 요약과 유사도): 평균 1.0" in res["commentary_summary"]
+
+
+# ----------------------------------------------------------------------------- record 30
+def market_where(last_by_symbol):
+    """The mock market with each symbol cut at its own last date (default 2026-11-06)."""
+    full = mock_market()
+    out = {}
+    for sym, (dates, c, v) in full.items():
+        last = last_by_symbol.get(sym, dt.date(2026, 11, 6))
+        keep = [i for i, d in enumerate(dates) if d <= last]
+        out[sym] = ([dates[i] for i in keep], c[keep], v[keep])
+    return out
+
+
+def sequenced_getter(markets, seen):
+    """Answer fetch n (all five symbols) from markets[n] (the last one repeats); record hosts."""
+    state = {"calls": 0}
+
+    def get(url, timeout=30.0):
+        n = state["calls"] // len(D.SYMBOLS)
+        state["calls"] += 1
+        seen.append(url.split("/v8/")[0].removeprefix("https://"))
+        return getter_for(markets[min(n, len(markets) - 1)])(url, timeout)
+
+    return get
+
+
+def test_a_missing_bar_is_fetched_again_from_query2_and_then_briefed(root, cfg):
+    hosts, waits, said = [], [], []
+    late = market_where({"SOXL": dt.date(2026, 11, 5)})
+    res = run(
+        root,
+        cfg,
+        send=True,
+        post=ok_post([]),
+        getter=sequenced_getter([late, mock_market()], hosts),
+        sleep=waits.append,
+        say=said.append,
+    )
+    assert res["status"] == "BRIEFED" and waits == [30]
+    assert hosts == ["query1.finance.yahoo.com"] * 5 + ["query2.finance.yahoo.com"] * 5
+    out = json.loads(Path(res["json"]).read_text())
+    a = out["fetch_attempts"]
+    assert [x["host"] for x in a] == list(D.HOSTS) and not a[0]["tickers"]["SOXL"]["has_expected"]
+    assert a[1]["tickers"]["SOXL"]["last"] == "2026-11-06"
+    assert a[0]["tickers"]["SOXL"]["regular_market_time"] and a[0]["tickers"]["SOXL"]["rows"] > 0
+    assert any("Yahoo 시도 1" in x and "SOXL 마지막 2026-11-05 (없음" in x for x in said)
+    assert "티커별 마지막 날짜: SOXL 2026-11-06" in res["tickers_line"]
+    assert kinds(root) == ["brief"]
+
+
+def test_still_missing_after_three_refetches_is_no_data_and_a_later_retry_briefs(root, cfg):
+    hosts, waits = [], []
+    late = market_where({"SOXL": dt.date(2026, 11, 5)})
+    res = run(
+        root, cfg, send=True, post=ok_post([]),
+        getter=sequenced_getter([late], hosts), sleep=waits.append,
+    )  # fmt: skip
+    assert res["status"] == "NO_DATA" and waits == [30, 60, 120] and len(hosts) == 20
+    assert "SOXL after 4 fetches" in res["reason"] and "SOXL 2026-11-05" in res["reason"]
+    line = livelog.entries(root / livelog.REL)[-1]
+    assert line["kind"] == "no_data" and line["attempts"] == 4 and line["missing"] == ["SOXL"]
+    assert line["tickers"]["SOXL"] == "2026-11-05" and line["tickers"]["SPY"] == "2026-11-06"
+    later = run(root, cfg, now=NOW + dt.timedelta(hours=2), send=True, retry=True, post=ok_post([]))
+    assert later["status"] == "BRIEFED" and kinds(root) == ["no_data", "brief"]
+
+
+def test_a_bar_missing_only_for_vix_names_vix_and_does_not_brief(root, cfg):
+    hosts, waits = [], []
+    no_vix = market_where({"^VIX": dt.date(2026, 11, 5)})
+    res = run(
+        root, cfg, send=True, post=ok_post([]),
+        getter=sequenced_getter([no_vix], hosts), sleep=waits.append,
+    )  # fmt: skip
+    assert res["status"] == "NO_DATA" and res["missing"] == ["^VIX"] and waits == [30, 60, 120]
+    assert "no bar for 2026-11-06 yet in ^VIX" in res["reason"]
+    # one that comes back on a refetch is briefed, with the per-ticker record
+    hosts2 = []
+    res2 = run(
+        root, cfg, send=True, post=ok_post([]),
+        getter=sequenced_getter([no_vix, no_vix, mock_market()], hosts2),
+    )  # fmt: skip
+    out = json.loads(Path(res2["json"]).read_text())
+    assert res2["status"] == "BRIEFED" and len(out["fetch_attempts"]) == 3
+    assert not out["fetch_attempts"][1]["tickers"]["^VIX"]["has_expected"]
+
+
+def test_chart_url_hosts_and_response_freshness():
+    url = D.chart_url("SOXL", dt.date(2026, 11, 2), dt.date(2026, 11, 6), D.HOSTS[1])
+    assert url.startswith("https://query2.finance.yahoo.com/v8/finance/chart/SOXL?")
+    with pytest.raises(ValueError):
+        D.chart_url("SOXL", dt.date(2026, 11, 2), dt.date(2026, 11, 6), "evil.example.com")
+    payload = chart_payload([dt.date(2026, 11, 5), dt.date(2026, 11, 6)], [1.0, 2.0], [1, 1])
+    m = D.chart_meta(payload)
+    assert m["response_rows"] == 2 and m["last_timestamp"].startswith("2026-11-06")
+    assert m["regular_market_time"].startswith("2026-11-06")
+    assert D.USER_AGENT.startswith("soxl-alert/")  # the same honest User-Agent on both hosts

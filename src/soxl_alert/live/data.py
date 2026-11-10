@@ -46,6 +46,10 @@ HISTORY_SESSIONS = 1200
 assert HISTORY_SESSIONS >= RECENT_ROWS + 1 + RANK_BARS + WARMUP_BARS
 OVERLAP_TOLERANCE = 0.005  # relative, on the as-traded close
 RETRIES = 3  # on HTTP 429 or 5xx only, exponential wait 2, 4, 8 s (decision record 24-5)
+# Same public chart API on two hosts (decision record 30): the first fetch uses query1; when the
+# expected session's bar is missing, refetches wait 30, 60, 120 s and use query2.
+HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
+REFETCH_WAITS = (30, 60, 120)
 
 
 class LiveDataError(RuntimeError):
@@ -71,13 +75,31 @@ def get_with_retry(url: str, get=http_get, sleep=time.sleep) -> bytes:
     raise AssertionError("unreachable")
 
 
-def chart_url(symbol: str, start: dt.date, end: dt.date) -> str:
+def chart_url(symbol: str, start: dt.date, end: dt.date, host: str = HOSTS[0]) -> str:
     p1 = int(dt.datetime.combine(start, dt.time(), dt.UTC).timestamp())
     p2 = int(dt.datetime.combine(end + dt.timedelta(days=1), dt.time(), dt.UTC).timestamp())
     q = urllib.parse.urlencode(
         {"period1": p1, "period2": p2, "interval": "1d", "includeAdjustedClose": "true"}
     )
-    return f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{q}"
+    if host not in HOSTS:
+        raise ValueError(f"unknown chart host {host}")
+    return f"https://{host}/v8/finance/chart/{urllib.parse.quote(symbol)}?{q}"
+
+
+def chart_meta(payload: bytes) -> dict:
+    """What the response says about its freshness: meta.regularMarketTime and the last timestamp
+    (UTC ISO), and the number of rows (decision record 30). Values only."""
+    res = json.loads(payload)["chart"]["result"][0]
+    ts = res.get("timestamp") or []
+
+    def iso(t):
+        return None if t is None else dt.datetime.fromtimestamp(t, dt.UTC).isoformat()
+
+    return {
+        "regular_market_time": iso(res.get("meta", {}).get("regularMarketTime")),
+        "last_timestamp": iso(ts[-1]) if ts else None,
+        "response_rows": len(ts),
+    }
 
 
 def parse_chart(payload: bytes) -> pd.DataFrame:
@@ -112,8 +134,11 @@ def last_final_session(now_utc: dt.datetime) -> dt.date:
     return cal.last_session_on_or_before(day - dt.timedelta(days=1))
 
 
-def fetch(root: Path, now_utc: dt.datetime, get=http_get, sleep=time.sleep) -> dict:
-    """Fetch every symbol, keep bars up to the last final session, write CSV + manifest."""
+def fetch(
+    root: Path, now_utc: dt.datetime, get=http_get, sleep=time.sleep, host: str = HOSTS[0]
+) -> dict:
+    """Fetch every symbol, keep bars up to the last final session, write CSV + manifest (with
+    each response's freshness: ``chart_meta``)."""
     last = last_final_session(now_utc)
     window = cal.sessions(last - dt.timedelta(days=int(HISTORY_SESSIONS * 1.6)), last)
     start = window[-HISTORY_SESSIONS].date()  # exactly HISTORY_SESSIONS sessions up to ``last``
@@ -121,7 +146,9 @@ def fetch(root: Path, now_utc: dt.datetime, get=http_get, sleep=time.sleep) -> d
     d.mkdir(parents=True, exist_ok=True)
     entries = {}
     for key, sym in SYMBOLS.items():
-        df = parse_chart(get_with_retry(chart_url(sym, start, last), get, sleep))
+        payload = get_with_retry(chart_url(sym, start, last, host), get, sleep)
+        df = parse_chart(payload)
+        meta = chart_meta(payload)
         df = df.loc[df.index <= pd.Timestamp(last)]
         if df.empty:
             raise LiveDataError(f"{sym}: no bars")
@@ -138,6 +165,8 @@ def fetch(root: Path, now_utc: dt.datetime, get=http_get, sleep=time.sleep) -> d
             "rows": len(df),
             "first": str(df.index[0].date()),
             "last": str(df.index[-1].date()),
+            "host": host,
+            **meta,
         }
     manifest = {"role": "live", "last_final_session": str(last), "files": entries}
     (Path(root) / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
@@ -156,6 +185,33 @@ def load(root: Path) -> tuple[dict[str, pd.DataFrame], dict]:
         df.index.name = "date"
         out[name.removesuffix(".csv")] = guard.mark_live(df)
     return out, m
+
+
+def ticker_status(manifest: dict, expected: dt.date) -> dict[str, dict]:
+    """Per symbol: last bar date, freshness fields, and whether the expected session is there."""
+    out = {}
+    for e in manifest["files"].values():
+        out[e["symbol"]] = {
+            "last": e["last"],
+            "has_expected": e["last"] >= str(expected),
+            "rows": e["rows"],
+            "regular_market_time": e.get("regular_market_time"),
+            "last_timestamp": e.get("last_timestamp"),
+            "host": e.get("host"),
+        }
+    return out
+
+
+def describe(status: dict[str, dict]) -> str:
+    """One log line: SOXL 2026-11-09 ✓ · SOXX 2026-11-06 ✗ (regularMarketTime …) ..."""
+    parts = []
+    for sym, st in status.items():
+        mark = "있음" if st["has_expected"] else "없음"
+        parts.append(
+            f"{sym} 마지막 {st['last']} ({mark}, 행 {st['rows']}, "
+            f"regularMarketTime {st['regular_market_time']})"
+        )
+    return " · ".join(parts)
 
 
 def data_sha256(manifest: dict) -> str:

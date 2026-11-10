@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 from soxl_alert.alerting import tiers as TI
@@ -176,6 +177,7 @@ def run(
     sleep=None,
     generate=None,
     post=telegram.http_post,
+    say=print,
 ) -> dict:
     root = Path(root)
     log = Path(log_path) if log_path else root / livelog.REL
@@ -193,10 +195,23 @@ def run(
         return {"status": "ALREADY_BRIEFED", "date": str(expected), "sent": False}
     try:
         with guard.live_session():
-            if fetch:
+            attempts = []
+            if fetch:  # refetch while the expected session's bar is missing (record 30)
                 kw = {"get": getter} | ({"sleep": sleep} if sleep else {})
-                D.fetch(root, now_utc, **kw)
+                for i in range(1 + len(D.REFETCH_WAITS)):
+                    if i:
+                        wait = D.REFETCH_WAITS[i - 1]
+                        say(f"막대 없음: {wait}초 뒤 다시 가져온다 ({D.HOSTS[1]})")
+                        (sleep or time.sleep)(wait)
+                    host = D.HOSTS[0] if i == 0 else D.HOSTS[1]
+                    m = D.fetch(root, now_utc, host=host, **kw)
+                    st = D.ticker_status(m, expected)
+                    attempts.append({"attempt": i + 1, "host": host, "tickers": st})
+                    say(f"Yahoo 시도 {i + 1} ({host}): {D.describe(st)}")
+                    if all(x["has_expected"] for x in st.values()):
+                        break
             frames, manifest = D.load(root)
+            status = D.ticker_status(manifest, expected)
             ref = json.loads((root / D.REFERENCE).read_text(encoding="utf-8"))
             ov = D.overlap_check(frames["soxl"], ref)
             if not ov["ok"]:
@@ -209,17 +224,32 @@ def run(
             briefed = livelog.briefed_dates(log)
             if not dry and str(as_of) in briefed:
                 return {"status": "ALREADY_BRIEFED", "date": str(as_of), "sent": False}
-            if as_of < expected:  # the expected session's bar is really not there yet
-                reason = f"no bar for {expected} yet (latest {as_of}; holiday or delay)"
+            missing = [sym for sym, x in status.items() if not x["has_expected"]]
+            if missing:  # a needed bar is really not there yet: SOXL or a message ticker
+                lasts = ", ".join(f"{sym} {x['last']}" for sym, x in status.items())
+                tries = f"{len(attempts)} fetches" if attempts else "no fetch"
+                reason = (
+                    f"no bar for {expected} yet in {', '.join(missing)} after {tries} "
+                    f"(last bars: {lasts}; holiday or delay)"
+                )
                 write(
                     {
                         "kind": "no_data",
                         "date": str(expected),
                         "reason": reason,
+                        "missing": missing,
+                        "tickers": {sym: x["last"] for sym, x in status.items()},
+                        "attempts": len(attempts),
                         "data_sha256": dsha,
                     }
                 )
-                return {"status": "NO_DATA", "reason": reason, "sent": False}
+                return {
+                    "status": "NO_DATA",
+                    "reason": reason,
+                    "missing": missing,
+                    "fetch_attempts": attempts,
+                    "sent": False,
+                }
             alert = quant.alert(root, cfg, frames, as_of)
             h = alert["horizons"]["3d"]
             stage_before = h.get("status")
@@ -277,6 +307,8 @@ def run(
             "commentary": commentary,
             "facts": facts,
             "llm_input": llm_in,
+            "fetch_attempts": attempts,
+            "tickers": status,
             "repetition": rep,
             "message_chars": len(text),
             "overlap_check": ov,
@@ -320,6 +352,9 @@ def run(
         return {
             "status": "BRIEFED",
             "commentary_summary": commentary_summary(commentary, len(text), rep),
+            "tickers_line": "티커별 마지막 날짜: "
+            + ", ".join(f"{sym} {x['last']}" for sym, x in status.items())
+            + (f" (Yahoo 시도 {len(attempts)}회)" if attempts else ""),
             "mode": out["mode"],
             "as_of": str(as_of),
             "stage": stage,
