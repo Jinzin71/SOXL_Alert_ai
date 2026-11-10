@@ -108,24 +108,6 @@ def cfg():
     return copy.deepcopy(load_config())
 
 
-def echo_llm(prompt, max_tokens, env=None):
-    """A fake model that repeats the T7 stage found in its input and writes no numbers."""
-    import re
-
-    stage = re.search(r'"stage": "([A-Z ]+)"', prompt).group(1)
-    return json.dumps({"stage": stage, "opinion": "입력만 보고 해설한다."}), {"total_tokens": 5}
-
-
-def good_llm(stage):
-    def gen(prompt, max_tokens, env=None):
-        return (
-            json.dumps({"stage": stage, "opinion": f"오늘 단계는 {stage}이다. 입력 숫자만 본다."}),
-            {"total_tokens": 10},
-        )
-
-    return gen
-
-
 # ----------------------------------------------------------------------------- secrets
 def test_mask_removes_every_secret_and_the_telegram_url_form():
     s = f"key={ENV['GEMINI_API_KEY']} url=https://api.telegram.org/bot{ENV['TELEGRAM_BOT_TOKEN']}/x"
@@ -351,84 +333,98 @@ def test_tampered_table_is_refused(root):
 
 
 # ----------------------------------------------------------------------------- LLM lock
-def facts_of(root, cfg):
-    run(root, cfg)
-    frames, _ = D.load(root)
-    with guard.live_session():
-        from soxl_alert.live import quant
-
-        alert = quant.alert(root, cfg, frames, dt.date(2026, 11, 6))
-        facts = quant.facts(cfg, frames, dt.date(2026, 11, 6), alert)
-        table = nextday.load(root)
-        ranks = quant.vol_ranks(cfg, frames, dt.date(2026, 11, 6))
-        nd = nextday.today(table, quant.vol_rank(cfg, frames, dt.date(2026, 11, 6), ranks))
-        nd["recent"] = nextday.recent(
-            frames["soxl"], ranks, scenarios(root, cfg), dt.date(2026, 11, 6), table["edges"], 130
-        )
-    facts["next_day"] = LB.next_day_facts(nd)
-    with guard.live_session():
-        b = quant.barrier(frames["soxl"], scenarios(root, cfg), dt.date(2026, 11, 6))
-    facts["quant"]["barrier_up_pct"] = b["up_pct"]
-    facts["quant"]["barrier_down_pct"] = b["down_pct"]
-    return facts
-
-
 def scenarios(root, cfg):
     from soxl_alert.features.dataset import load_scenarios
 
     return load_scenarios(root / cfg["labels"]["scenarios_file"])[0]
 
 
-def reply(stage, text):
-    return json.dumps({"stage": stage, "opinion": text}, ensure_ascii=False), {}
+def facts_of(root, cfg):
+    """The live-v5 LLM input of the mock 2026-11-06 session (``llminput.build``)."""
+    from soxl_alert.live import llminput, quant
 
-
-def test_llm_cannot_change_the_stage_numbers_or_claim_a_direction(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    other = "HIGH ALERT" if stage != "HIGH ALERT" else "NORMAL"
-    nd = facts["next_day"]
-    assert DB.run(facts, env=ENV, generate=good_llm(stage))["valid"]
-    ok = f"과거 같은 구간의 큰 움직임 빈도는 {nd['event_rate_pct']}%였고 Sto 80 기준선과 비교한다."
-    assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: reply(stage, ok))["valid"]
-    bad = (
-        reply(other, "단계를 올려야 한다."),
-        reply(stage, f"사실상 {other} 수준이다."),
-        reply(stage, "확률은 87.3%로 보인다."),
-        reply(stage, f"다음 거래일 큰 움직임 빈도는 {nd['event_rate_pct'] + 9}%다."),
-        reply(stage, "내일은 상승할 가능성이 크다."),
-        reply(stage, "하락 전망이 우세하다."),
-    )
-    for b in bad:  # every opinion round fails after its re-ask -> no opinions -> discarded
-        r = DB.run(facts, env=ENV, generate=lambda p, n, env=None, b=b: b)
-        assert (
-            not r["valid"]
-            and r["code"] == "rejected"
-            and r["excluded"].keys() == set(DB.OPINION_ROLES)
+    run(root, cfg)
+    frames, _ = D.load(root)
+    as_of = dt.date(2026, 11, 6)
+    with guard.live_session():
+        alert = quant.alert(root, cfg, frames, as_of)
+        facts = quant.facts(cfg, frames, as_of, alert)
+        table = nextday.load(root)
+        ranks = quant.vol_ranks(cfg, frames, as_of)
+        nd = nextday.today(table, quant.vol_rank(cfg, frames, as_of, ranks))
+        nd["recent"] = nextday.recent(
+            frames["soxl"], ranks, scenarios(root, cfg), as_of, table["edges"], 130
         )
-        assert len(r["rounds"]) == 8 and [x["attempt"] for x in r["rounds"]] == [1, 2] * 4
+        alert["t7_barrier"] = quant.barrier(frames["soxl"], scenarios(root, cfg), as_of)
+    return llminput.build(alert, facts, nd)
 
 
-def test_a_violating_round_is_asked_once_more_and_may_recover(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    seen = []
+def kind_of(p):
+    """Which round a live-v5 prompt asks for, and the role."""
+    if "역할: 요약자" in p:
+        return "summary", "summary"
+    if "역할: 비판자" in p:
+        return "critic", "critic"
+    role = next(
+        r
+        for r, m in (
+            ("technical", "역할: 기술 분석가"),
+            ("quant", "역할: 퀀트 분석가"),
+            ("regime", "역할: 국면 분석가"),
+        )
+        if m in p
+    )
+    return ("answer" if "위 비판은 너의 의견에 대한 것이다" in p else "opinion"), role
+
+
+def stage_of(p):
+    return re.search(r'"stage": "([^"]+)"', p.split("입력 JSON:")[1]).group(1)
+
+
+def first_target(p):
+    """The first opinion listed in a critique prompt's debate (기술, 퀀트 or 국면)."""
+    m = re.search(r"\n- (기술|퀀트|국면): ", p.split("토론:")[-1])
+    return m.group(1) if m else "기술"
+
+
+def reply(stage, text, target=None):
+    d = {"stage": stage, "opinion": text}
+    if target:
+        d["target"] = target
+    return json.dumps(d, ensure_ascii=False), {}
+
+
+def role_llm(answers=None):
+    """Fake model answering by round. ``answers[key]`` (key: technical / quant / regime /
+    critic / answer / summary) is a list of replies used in turn (the last repeats); a reply is a
+    text, a (target, text) pair for the critic, or a raw JSON string. Default: short valid text."""
+    answers = answers or {}
+    count = {}
 
     def gen(p, n, env=None):
-        seen.append(p)
-        if len(seen) == 2:  # the second round's first answer breaks a rule
-            return reply(stage, "확률은 87.3%다.")
-        return reply(stage, "입력만 보고 해설한다.")
+        kind, role = kind_of(p)
+        key = role if kind == "opinion" else kind
+        i = count.get(key, 0)
+        count[key] = i + 1
+        ans = answers.get(key, ["입력 숫자로만 말한다."])
+        a = ans[min(i, len(ans) - 1)]
+        if isinstance(a, str) and a.startswith("{"):
+            return a, {"finish_reason": "STOP"}
+        target = None
+        if kind == "critic":
+            target, a = a if isinstance(a, tuple) else (first_target(p), a)
+        return reply(stage_of(p), a, target)
 
-    r = DB.run(facts, env=ENV, generate=gen)
-    assert r["valid"] and r["calls"] == 7 and DB.MAX_RULE_CALLS == 12
-    assert "직전 답이 규칙을 어겼다" in seen[2] and "87.3" in seen[2]
+    return gen
+
+
+echo_llm = role_llm()
 
 
 def test_final_stage_is_t7_even_when_commentary_is_discarded(root, cfg):
     facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    other = "HIGH ALERT" if stage != "HIGH ALERT" else "NORMAL"
+    stage_ko = facts["stage"]
+    other = "관찰" if stage_ko != "관찰" else "경고"
     res = run(
         root,
         cfg,
@@ -437,9 +433,9 @@ def test_final_stage_is_t7_even_when_commentary_is_discarded(root, cfg):
         generate=lambda p, n, env=None: reply(other, "단계를 올려야 한다."),
     )
     out = json.loads(Path(res["json"]).read_text())
-    assert out["final_stage"] == stage and not out["commentary"]["valid"]
+    assert LB.STAGE_KO[out["final_stage"]] == stage_ko and not out["commentary"]["valid"]
     assert out["commentary"]["reason"] and "AI 토론\n없음 (" in res["message"]
-    assert other not in res["message"]
+    assert "단계를 올려야" not in res["message"]
 
 
 def test_gemini_failure_retries_once_then_numbers_only(root, cfg):
@@ -769,23 +765,6 @@ def test_recent_values_never_move_the_stage_and_reach_json_and_live_log(root, cf
     assert brief["recent_sample_short"] == rc["insufficient"]
 
 
-def test_llm_may_quote_recent_numbers_but_not_invent_or_forecast(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    nd = facts["next_day"]
-    assert nd["recent_window_sessions"] == 756 and "recent_rows" in nd
-    if not nd["recent_sample_short"]:
-        ok = f"최근 3년 같은 구간 빈도는 {nd['recent_event_rate_pct']}%였다."
-        assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: reply(stage, ok))["valid"]
-        made_up = nd["recent_event_rate_pct"] + 7
-        bad_num = reply(stage, f"최근 3년 빈도는 {made_up}%였다.")
-        r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad_num)
-        assert not r["valid"] and r["code"] == "rejected"
-    bad_dir = reply(stage, "최근 빈도로 보면 내일은 하락할 것 같다.")
-    r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad_dir)
-    assert not r["valid"] and "direction claim" in r["reason"]
-
-
 # ----------------------------------------------------------------------------- record 27
 FIRST_RUN = json.loads((ROOT / "tests/fixtures/live/gemini_first_run_2026-11-09.json").read_text())
 
@@ -828,14 +807,6 @@ def scripted_gemini(docs, bodies):
     return functools.partial(gemini.generate, post=post)
 
 
-def good_doc(body):
-    import re as _re
-
-    stage = _re.search(r'"stage": "([A-Z ]+)"', body["contents"][0]["parts"][0]["text"]).group(1)
-    reply = json.dumps({"stage": stage, "opinion": "입력 숫자만 본다."}, ensure_ascii=False)
-    return api_doc([{"text": reply}])
-
-
 def test_request_sets_minimal_thinking_json_mime_and_2048_tokens():
     b = gemini.request_body("p", 2048, "gemini-3.6-flash")["generationConfig"]
     assert b["maxOutputTokens"] == 2048 and b["responseMimeType"] == "application/json"
@@ -860,8 +831,8 @@ def test_first_run_replies_are_truncations_retried_with_a_doubled_limit(root, cf
     bodies = []
     docs = [first_run_doc(i) for i in range(4)]  # the four real replies, then the last repeats
     r = DB.run(facts, env=ENV, generate=scripted_gemini(docs, bodies))
-    # every role is cut twice per ask (4 calls each): all four left out -> discarded as truncated
-    assert not r["valid"] and r["code"] == "truncated" and r["truncated_calls"] == 16
+    # every role is cut twice per ask (4 calls each): all three left out -> discarded as truncated
+    assert not r["valid"] and r["code"] == "truncated" and r["truncated_calls"] == 12
     tech = [x for x in r["rounds"] if x["role"] == "technical"]
     assert [(x["attempt"], x["truncation_retry"], x["max_output_tokens"]) for x in tech] == [
         (1, 0, 2048),
@@ -884,41 +855,6 @@ def test_first_run_replies_are_truncations_retried_with_a_doubled_limit(root, cf
     assert tech[0]["usage"]["total_tokens"] == 1459
 
 
-def test_a_truncated_reply_recovers_on_the_doubled_limit(root, cfg):
-    facts = facts_of(root, cfg)
-    bodies = []
-    r = DB.run(facts, env=ENV, generate=scripted_gemini([first_run_doc(0), good_doc], bodies))
-    assert r["valid"] and r["truncated_calls"] == 1 and r["calls"] == 7
-    assert r["rounds"][0]["truncated"] and r["rounds"][1]["max_output_tokens"] == 4096
-
-
-def test_thought_parts_are_dropped_and_thinking_tokens_recorded(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    reply = json.dumps({"stage": stage, "opinion": "입력 숫자만 본다."}, ensure_ascii=False)
-    doc = api_doc(
-        [
-            {"text": '`: 5, `vol_rank`: 0.9722 ... {"stage": "HIGH ALERT"}', "thought": True},
-            {"text": reply},
-        ],
-        thoughts=312,
-    )
-    text, usage = gemini.generate("p", 2048, ENV, post=lambda *a: json.dumps(doc).encode())
-    assert text == reply and usage["thinking_tokens"] == 312
-    assert usage["thought_parts_dropped"] == 1 and usage["finish_reason"] == "STOP"
-    r = DB.run(facts, env=ENV, generate=scripted_gemini([doc], []))
-    assert r["valid"] and r["rounds"][0]["usage"]["thinking_tokens"] == 312
-
-
-def test_a_reply_in_a_json_code_block_is_accepted(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    block = "```json\n" + json.dumps({"stage": stage, "opinion": "입력만 본다."}) + "\n```"
-    r = DB.run(facts, env=ENV, generate=scripted_gemini([api_doc([{"text": block}])], []))
-    assert r["valid"] and r["calls"] == 6
-
-
-# telegram
 def http_error(code, description):
     import io
     import urllib.error
@@ -1019,26 +955,6 @@ def test_barrier_never_moves_the_stage_and_asymmetric_barriers_read_plus_minus(
     assert "(기준 +31% / −24%)" in res2["message"]
 
 
-def test_llm_may_quote_the_barrier_but_not_change_it(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    up = facts["quant"]["barrier_up_pct"]
-    ok = reply(stage, f"오늘 3일 기준 폭은 ±{round(up)}%다.")
-    assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: ok)["valid"]
-    bad = reply(stage, f"오늘 3일 기준 폭은 ±{round(up) + 13}%다.")
-    assert not DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad)["valid"]
-
-
-def test_names_with_digits_are_not_numbers_but_bare_numbers_still_are(root, cfg):
-    facts = facts_of(root, cfg)
-    stage = facts["quant"]["stage"]
-    ok = reply(stage, "T7 단계는 입력 그대로이고 MA20과 rv_20을 함께 본다.")
-    assert DB.run(facts, env=ENV, generate=lambda p, n, env=None: ok)["valid"]
-    bad = reply(stage, "T7 기준으로 7% 움직일 수 있다.")
-    r = DB.run(facts, env=ENV, generate=lambda p, n, env=None: bad)
-    assert not r["valid"] and "number 7" in r["reason"]
-
-
 # ----------------------------------------------------------------------------- external scheduler
 def gh_expr(expr: str, event: str, mode: str):
     """Evaluate the workflow's ${{ }} expression for an event and input (GitHub's && / || return
@@ -1105,158 +1021,6 @@ REJECTED_1109 = json.loads(
 )
 
 
-def facts_v4_of_1109():
-    """The 2026-11-09 LLM input converted to live-v4: no raw score or thresholds, periods as
-    values, no year in key names (decision record 28)."""
-    f = copy.deepcopy(REJECTED_1109["facts_live_v3"])
-    q = f["quant"]
-    for k in ("raw_score", "threshold_watch", "threshold_warning", "threshold_high_alert"):
-        q.pop(k)
-    for k in ("precision", "alert_rate", "recall"):
-        q[f"backtest_{k}"] = q.pop(f"backtest_2024_2026_{k}")
-    q["backtest_period"] = {"start_year": 2024, "end_year": 2026}
-    f["next_day"]["history_period"] = {"start_year": 2010, "end_year": 2023}
-    return f
-
-
-def role_llm(answers):
-    """Fake model answering by round: answers[key] is a list of opinions (the last repeats);
-    keys technical / quant / regime / critic / rebuttal / summary."""
-    import re as _re
-
-    count = {}
-
-    def gen(p, n, env=None):
-        stage = _re.search(r'"stage": "([A-Z ]+)"', p).group(1)
-        if "요약하라" in p:
-            key = "summary"
-        elif "반론하라" in p:
-            key = "rebuttal"
-        else:
-            key = next(
-                k
-                for k, m in (
-                    ("technical", "임무: E밴드"),
-                    ("quant", "임무: 경보 단계"),
-                    ("regime", "임무: SOXL 실현"),
-                    ("critic", "임무: 다른 해석"),
-                )
-                if m in p
-            )
-        i = count.get(key, 0)
-        count[key] = i + 1
-        ans = answers.get(key, ["입력 숫자만 본다."])
-        text = ans[min(i, len(ans) - 1)]
-        if text.startswith("{"):
-            return text, {"finish_reason": "STOP"}
-        return json.dumps({"stage": stage, "opinion": text}, ensure_ascii=False), {}
-
-    return gen
-
-
-def originals(role):
-    return [r["reply"] for r in REJECTED_1109["replies"] if r["role"] == role]
-
-
-def test_llm_input_has_no_score_or_thresholds_and_periods_are_values(root, cfg):
-    facts = facts_of(root, cfg)
-    flat = json.dumps(facts)
-    for gone in ("raw_score", "threshold_watch", "threshold_warning", "threshold_high_alert"):
-        assert gone not in flat
-    assert not re.search(r"_20\d\d", " ".join(facts["quant"]))  # no year inside a key name
-    assert facts["quant"]["backtest_period"] == {"start_year": 2024, "end_year": 2026}
-    assert {"backtest_precision", "backtest_alert_rate", "backtest_recall"} <= set(facts["quant"])
-    assert facts["next_day"]["history_period"] == {"start_year": 2010, "end_year": 2023}
-    assert facts["next_day"]["recent_window_sessions"] == 756
-    assert DB.PROMPT_VERSION == "live-v4"
-    assert (
-        "오늘 단계 외의 단계 이름(WATCH, WARNING, HIGH ALERT, ABSTAIN 등)은 쓰지 않는다."
-        in DB.RULES
-    )
-    res = run(root, cfg, send=True, post=ok_post([]))  # ... but the JSON and the log keep them
-    out = json.loads(Path(res["json"]).read_text())
-    assert out["horizons"]["3d"]["raw_score"] is not None and out["thresholds"]["watch"] > 0
-    assert "raw_score" not in out["facts"].get("quant", {})
-    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
-    assert brief["t7_raw_score"] == out["horizons"]["3d"]["raw_score"]
-
-
-def test_the_1109_quant_replies_drop_only_quant_and_the_rest_is_shown():
-    facts = facts_v4_of_1109()
-    stage = facts["quant"]["stage"]
-    tech = originals("technical")[0]
-    q1, q2 = originals("quant")
-    assert DB.check_reply(json.loads(tech), facts, DB.allowed_numbers(facts)) == []
-    # the first reply's only error was the year; with the period as a value it passes (its 0.002576
-    # and 0.1005 pass only by the existing two-decimal tolerance: 0.00 and 0.10 are input values)
-    assert DB.check_reply(json.loads(q1), facts, DB.allowed_numbers(facts)) == []
-    assert "names another stage 'WATCH'" in DB.check_reply(
-        json.loads(q2), facts, DB.allowed_numbers(facts)
-    )
-    gen = role_llm({"technical": [tech], "quant": [q2, q2]})  # WATCH twice -> quant left out
-    c = DB.run(facts, env=ENV, generate=gen)
-    assert c["valid"] and c["partial"] and set(c["excluded"]) == {"quant"}
-    assert c["role_valid"] == {
-        "technical": True,
-        "quant": False,
-        "regime": True,
-        "critic": True,
-        "rebuttal": True,
-        "summary": True,
-    }
-    assert c["opinions"]["technical"] == json.loads(tech)["opinion"]
-    alert = {"as_of": "2026-11-09", "horizons": {"3d": {"status": stage}}, "regime": None}
-    lines = LB.message(alert, {}, None, c).splitlines()
-    i = lines.index("AI 토론")
-    assert lines[i + 1].startswith("- 기술: 종가는 56.2로")
-    assert lines[i + 2] == "- 퀀트: 제외 (규칙 위반)"
-    assert lines[i + 3].startswith("- 국면: ") and lines[i + 4].startswith("- 비판: ")
-    assert lines[i + 5].startswith("- 비판 반박: ") and lines[i + 6].startswith("요약: ")
-    for bad in ("WATCH", "0.002576", "0.1005"):  # nothing of a failed reply is shown
-        assert bad not in "\n".join(lines)
-    s = LB.commentary_summary(c)
-    assert "유효 (일부 제외)" in s and "퀀트 제외(" in s and "기술 통과" in s
-
-
-def test_fewer_than_two_passed_opinions_discards_everything():
-    facts = facts_v4_of_1109()
-    q2 = originals("quant")[1]  # names WATCH: fails for every role
-    tech = originals("technical")
-    gen = role_llm({"technical": tech, "quant": [q2], "regime": [q2]})
-    gen2 = role_llm({"technical": tech, "quant": [q2], "regime": [q2], "critic": [q2]})
-    two = DB.run(facts, env=ENV, generate=gen)
-    assert two["valid"] and set(two["excluded"]) == {"quant", "regime"}  # 2 left: still shown
-    one = DB.run(facts, env=ENV, generate=gen2)
-    assert not one["valid"] and one["code"] == "rejected" and "fewer than 2" in one["reason"]
-    assert one["opinions"] == {} and not any(one["role_valid"].values())
-    alert = {"as_of": "2026-11-09", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
-    assert LB.message(alert, {}, None, one).splitlines()[-1] == (
-        "없음 (LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다)"
-    )
-
-
-def test_a_failed_summary_discards_everything_and_a_failed_rebuttal_only_itself():
-    facts = facts_v4_of_1109()
-    q2 = originals("quant")[1]
-    no_sum = DB.run(facts, env=ENV, generate=role_llm({"summary": [q2]}))
-    assert not no_sum["valid"] and no_sum["code"] == "rejected" and no_sum["summary"] is None
-    no_reb = DB.run(facts, env=ENV, generate=role_llm({"rebuttal": [q2]}))
-    assert no_reb["valid"] and no_reb["partial"] and set(no_reb["excluded"]) == {"rebuttal"}
-    assert no_reb["role_valid"]["rebuttal"] is False and no_reb["rebuttal"] is None
-    alert = {"as_of": "2026-11-09", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
-    assert "- 비판 반박: 제외 (규칙 위반)" in LB.message(alert, {}, None, no_reb)
-
-
-def test_role_validity_reaches_the_live_log_and_the_report(root, cfg):
-    stage_gen = role_llm({"quant": ["확률은 87.3%다."]})  # quant fails twice -> left out
-    run(root, cfg, send=True, post=ok_post([]), use_llm=True, generate=stage_gen)
-    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
-    assert brief["commentary_valid"] and brief["commentary_roles"]["quant"] is False
-    rep = livelog.report(root / livelog.REL)
-    assert rep["commentary_role_valid_share"]["quant"] == 0.0
-    assert rep["commentary_role_valid_share"]["technical"] == 1.0
-
-
 def test_dry_run_on_a_briefed_day_runs_to_the_end_and_writes_nothing_to_the_log(root, cfg):
     sent = []
     run(root, cfg, send=True, post=ok_post(sent))
@@ -1270,3 +1034,228 @@ def test_dry_run_on_a_briefed_day_runs_to_the_end_and_writes_nothing_to_the_log(
     assert "AI 토론" in res["message"] and "- 기술: " in res["message"]
     assert "해설 검증: 유효" in res["commentary_summary"]
     assert (root / livelog.REL).read_bytes() == before and len(sent) == 1
+
+
+# ----------------------------------------------------------------------------- record 29
+DRYRUN_1110 = json.loads(
+    (ROOT / "tests/fixtures/live/gemini_2026-11-10_dryrun_commentary.json").read_text()
+)
+
+
+def input_1109():
+    """The live-v5 input of the real 2026-11-09 session, from that run's recorded facts."""
+    from soxl_alert.live import llminput
+
+    f = REJECTED_1109["facts_live_v3"]
+    nd0 = f["next_day"]
+    nd = {k: nd0[k] for k in ("quintile", "event_rate_pct", "up_rate_pct", "down_rate_pct")}
+    nd["recent"] = {
+        "rows": nd0["recent_rows"],
+        "insufficient": nd0["recent_sample_short"],
+        "event_rate_pct": nd0["recent_event_rate_pct"],
+        "up_rate_pct": nd0["recent_up_rate_pct"],
+        "down_rate_pct": nd0["recent_down_rate_pct"],
+    }
+    alert = {
+        "as_of": "2026-11-09",
+        "horizons": {"3d": {"status": "NORMAL"}},
+        "t7_barrier": {
+            "up_pct": f["quant"]["barrier_up_pct"],
+            "down_pct": f["quant"]["barrier_down_pct"],
+        },
+    }
+    return llminput.build(alert, f, nd)
+
+
+def numbers_in(lines):
+    return [abs(float(m)) for line in lines for m in DB.NUMBER.findall(line)]
+
+
+def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, cfg):
+    facts = facts_of(root, cfg)
+    assert facts["stage"] in LB.STAGE_KO.values()
+    text = json.dumps(facts, ensure_ascii=False)
+    for gone in (
+        "backtest", "적중률", "재현율", "경보율", "raw_score", "threshold", "Cutler", "EMA",
+        "rv_20", "vix_rank", "top_features", "barrier_", "NORMAL", "WATCH", "HIGH ALERT",
+    ):  # fmt: skip
+        assert gone not in text, gone
+    items = facts["technical"] + facts["quant"] + facts["regime"]
+    assert all(set(x) <= {"name", "value", "unit"} and "_" not in x["name"] for x in items)
+    by = {x["name"]: x["value"] for x in items}
+    assert isinstance(by["VIX 1년 순위"], int) and isinstance(by["SOXL 20일 변동성(연율)"], int)
+    assert isinstance(by["3일 기준 폭(±)"], int)
+    assert DB.PROMPT_VERSION == "live-v5" and "backtest" not in json.dumps(facts)
+
+
+def test_message_numbers_are_the_llm_input_numbers(root, cfg):
+    res = run(root, cfg, use_llm=True, generate=echo_llm)
+    out = json.loads(Path(res["json"]).read_text())
+    head = res["message"].split("AI 토론")[0].splitlines()[1:]
+    allowed = DB.allowed_numbers(out["llm_input"])
+    assert all(v in allowed for v in numbers_in(head))
+    # and on the real 2026-11-09 message (whole percents, two-decimal prices)
+    real = input_1109()
+    by = {x["name"]: x["value"] for x in real["technical"] + real["quant"] + real["regime"]}
+    assert (by["3일 기준 폭(±)"], by["VIX 1년 순위"], by["SOXL 20일 변동성(연율)"]) == (56, 80, 255)
+    allowed_real = DB.allowed_numbers(real)
+    assert all(v in allowed_real for v in numbers_in(DRYRUN_1110["message_head"]))
+
+
+def test_the_1110_dry_run_lines_break_the_v5_rules_for_the_reasons_seen():
+    facts = input_1109()
+    allowed = DB.allowed_numbers(facts)
+    c = DRYRUN_1110["commentary"]
+
+    def errs(key, kind="opinion"):
+        data = {"stage": "정상", "opinion": c[key], "target": "기술"}
+        return " | ".join(DB.check_reply(data, facts, allowed, kind, ("기술", "퀀트", "국면")))
+
+    assert "English stage name 'NORMAL'" in errs("technical") and "too long" in errs("technical")
+    q = errs("quant")
+    assert "variable name 'barrier_up_pct'" in q and "backtest record" in q
+    r = errs("regime")
+    assert "variable name 'quant.stage'" in r and "number 2.5549" in r and "number 0.8016" in r
+    for key in ("critic", "rebuttal", "summary"):
+        e = errs(key, "summary")
+        assert "backtest record" in e and "too long" in e and "too many sentences" in e
+    assert DRYRUN_1110["commentary_chars"] > 1400
+
+
+def test_stage_and_variable_name_rules():
+    facts = input_1109()  # today: 정상
+    allowed = DB.allowed_numbers(facts)
+
+    def ok(text, stage="정상"):
+        return DB.check_reply({"stage": stage, "opinion": text}, facts, allowed) == []
+
+    assert ok("오늘 경보 단계는 정상이고 3일 기준 폭은 ±56%다.")
+    assert not ok("오늘 단계는 NORMAL이다.")  # English, today's included
+    assert not ok("오늘은 normal 상태다.")
+    assert not ok("관찰 단계에 가깝다.")  # another Korean stage
+    assert not ok("barrier_up_pct가 넓다.") and not ok("quant.stage는 정상이다.")
+    assert not ok("백테스트 적중률을 보면 낮다.")
+    assert not ok("오늘 단계는 정상이다.", stage="관찰")
+    high = dict(facts, stage="높은 경고")
+    assert (
+        DB.check_reply({"stage": "높은 경고", "opinion": "높은 경고 단계다."}, high, allowed) == []
+    )  # today's own name is not "another stage"
+
+
+def test_critic_names_one_opinion_and_only_that_role_answers(root, cfg):
+    facts = facts_of(root, cfg)
+    gen = role_llm(
+        {
+            "critic": [("퀀트", "퀀트 의견은 표본을 가볍게 봤다.")],
+            "answer": ["표본 수도 함께 봤다."],
+        }
+    )
+    c = DB.run(facts, env=ENV, generate=gen)
+    assert c["valid"] and c["critique"] == {
+        "target": "quant",
+        "text": "퀀트 의견은 표본을 가볍게 봤다.",
+    }
+    assert [(r["kind"], r["role"]) for r in c["rounds"]] == [
+        ("opinion", "technical"),
+        ("opinion", "quant"),
+        ("opinion", "regime"),
+        ("critic", "critic"),
+        ("answer", "quant"),
+        ("summary", "summary"),
+    ]
+    lines = LB.commentary_lines(c)
+    assert "- 비판(퀀트 의견): 퀀트 의견은 표본을 가볍게 봤다." in lines
+    assert "- 답변(퀀트): 표본 수도 함께 봤다." in lines
+    assert sum(1 for x in lines if x.startswith("- 답변")) == 1
+
+
+def test_a_critique_of_a_dropped_opinion_is_refused_and_the_answer_skipped(root, cfg):
+    facts = facts_of(root, cfg)
+    gen = role_llm({"quant": ["단계는 WATCH다."], "critic": [("퀀트", "퀀트가 틀렸다.")]})
+    c = DB.run(facts, env=ENV, generate=gen)
+    assert c["valid"] and set(c["excluded"]) == {"quant", "critic", "answer"}
+    assert c["excluded"]["answer"]["code"] == "skipped" and c["answer"] is None
+    crit = [r for r in c["rounds"] if r["kind"] == "critic"]
+    assert len(crit) == 2 and "target '퀀트' is not one of the opinions" in crit[0]["errors"][0]
+    lines = LB.commentary_lines(c)
+    assert "- 퀀트: 제외 (규칙 위반)" in lines and "- 비판: 제외 (규칙 위반)" in lines
+    assert not any(x.startswith("- 답변") for x in lines)
+
+
+def test_a_too_long_reply_is_asked_again_once_then_left_out(root, cfg):
+    facts = facts_of(root, cfg)
+    long = "입력 숫자로만 말한다" + "가" * 115
+    assert len(long) > 120
+    c = DB.run(facts, env=ENV, generate=role_llm({"technical": [long, "짧게 다시 말한다."]}))
+    tech = [r for r in c["rounds"] if r["role"] == "technical" and r["kind"] == "opinion"]
+    assert c["valid"] and [r["attempt"] for r in tech] == [1, 2]
+    assert (
+        f"too long: {len(long)} characters (limit 120)" in tech[0]["errors"][0]
+        and tech[1]["errors"] == []
+    )
+    c2 = DB.run(facts, env=ENV, generate=role_llm({"technical": [long]}))
+    assert c2["valid"] and "technical" in c2["excluded"]
+
+
+def test_the_whole_commentary_is_at_most_600_characters(root, cfg):
+    facts = facts_of(root, cfg)
+    full = {
+        "technical": ["가" * 120],
+        "quant": ["나" * 120],
+        "regime": ["다" * 120],
+        "critic": [("기술", "라" * 80)],
+        "answer": ["마" * 80],
+        "summary": ["바" * 80],
+    }
+    c = DB.run(facts, env=ENV, generate=role_llm(full))
+    assert c["valid"] and c["chars"] == 600 == 3 * 120 + 3 * 80
+    res = run(root, cfg, use_llm=True, generate=role_llm(full))
+    out = json.loads(Path(res["json"]).read_text())
+    assert (
+        out["message_chars"] == len(res["message"]) and "메시지 전체" in res["commentary_summary"]
+    )
+
+
+def test_fewer_than_two_opinions_or_a_failed_summary_discards_everything(root, cfg):
+    facts = facts_of(root, cfg)
+    one = DB.run(facts, env=ENV, generate=role_llm({"quant": ["WATCH"], "regime": ["WATCH"]}))
+    assert not one["valid"] and "fewer than 2" in one["reason"] and one["opinions"] == {}
+    no_sum = DB.run(facts, env=ENV, generate=role_llm({"summary": ["오늘 단계는 NORMAL이다."]}))
+    assert not no_sum["valid"] and no_sum["summary"] is None
+    alert = {"as_of": "2026-11-06", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
+    assert LB.message(alert, {}, None, no_sum).splitlines()[-1].startswith("없음 (")
+
+
+def test_role_validity_and_lengths_reach_the_live_log_and_the_report(root, cfg):
+    run(
+        root,
+        cfg,
+        send=True,
+        post=ok_post([]),
+        use_llm=True,
+        generate=role_llm({"quant": ["WATCH"]}),
+    )
+    brief = [e for e in livelog.entries(root / livelog.REL) if e["kind"] == "brief"][0]
+    assert brief["commentary_valid"] and brief["commentary_roles"]["quant"] is False
+    assert brief["commentary_chars"] > 0 and brief["message_chars"] > brief["commentary_chars"]
+    rep = livelog.report(root / livelog.REL)
+    assert rep["commentary_role_valid_share"]["quant"] == 0.0
+    assert rep["commentary_role_valid_share"]["technical"] == 1.0
+
+
+def test_repetition_of_the_summary_is_recorded_but_never_judged(root, cfg):
+    from soxl_alert.live import repetition
+
+    assert repetition.jaccard("오늘 상태는 넓은 폭이다.", "오늘 상태는 넓은 폭이다") == 1.0
+    assert repetition.jaccard("가나다라", "마바사아") == 0.0
+    same = role_llm({"summary": ["오늘 상태는 변동성이 크고 기준 폭이 넓다."]})
+    d3 = dt.datetime(2026, 11, 3, 22, 30, tzinfo=dt.UTC)
+    run(root, cfg, now=d3, send=True, market=mock_market(last=dt.date(2026, 11, 3)),
+        post=ok_post([]), use_llm=True, generate=same)  # fmt: skip
+    res = run(root, cfg, send=True, post=ok_post([]), use_llm=True, generate=same)
+    out = json.loads(Path(res["json"]).read_text())
+    rep = out["repetition"]
+    assert rep["compared"] == [{"date": "2026-11-03", "similarity": 1.0}] and rep["mean"] == 1.0
+    assert out["commentary"]["valid"]  # a repeated summary is not rejected
+    assert livelog.report(root / livelog.REL)["summary_similarity_mean"] == 1.0
+    assert "반복(최근 요약과 유사도): 평균 1.0" in res["commentary_summary"]

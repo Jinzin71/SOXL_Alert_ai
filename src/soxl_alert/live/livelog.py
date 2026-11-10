@@ -168,6 +168,13 @@ def report(log: Path) -> dict:
             sum(1 for e in briefs if e.get("commentary_valid")) / len(briefs) if briefs else None
         ),
         "commentary_role_valid_share": _role_shares(briefs),
+        "summary_similarity_mean": _mean(
+            [
+                e["summary_similarity_mean"]
+                for e in briefs
+                if e.get("summary_similarity_mean") is not None
+            ]
+        ),
         "commentary_codes": {
             c: sum(1 for e in briefs if e.get("commentary_code") == c)
             for c in sorted({str(e.get("commentary_code")) for e in briefs})
@@ -176,6 +183,11 @@ def report(log: Path) -> dict:
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
     }
+
+
+def _mean(xs: list[float]) -> float | None:
+    """Descriptive average (decision record 29: repetition of the summaries, never a verdict)."""
+    return round(sum(xs) / len(xs), 3) if xs else None
 
 
 def _role_shares(briefs: list[dict]) -> dict:

@@ -24,23 +24,9 @@ from soxl_alert.alerting import tiers as TI
 from soxl_alert.features.dataset import load_scenarios
 from soxl_alert.live import data as D
 from soxl_alert.live import debate as DB
-from soxl_alert.live import guard, livelog, nextday, quant, secrets, telegram
+from soxl_alert.live import guard, livelog, llminput, nextday, quant, repetition, secrets, telegram
+from soxl_alert.live.llminput import ROLE_KO, STAGE_KO, TREND_KO, VOL_KO
 
-STAGE_KO = {
-    "NORMAL": "정상",
-    "WATCH": "관찰",
-    "WARNING": "경고",
-    "HIGH ALERT": "높은 경고",
-    "ABSTAIN": "판단 보류",
-}
-VOL_KO = {
-    "low_vol": "저변동",
-    "mid_vol": "중간 변동",
-    "high_vol": "고변동",
-    "unknown": "알 수 없음",
-}
-TREND_KO = {"uptrend": "상승 추세", "downtrend": "하락 추세", "unknown": "알 수 없음"}
-ROLE_KO = {"technical": "기술", "quant": "퀀트", "regime": "국면", "critic": "비판"}
 EXCLUDED_KO = {"rejected": "제외 (규칙 위반)", "truncated": "제외 (응답 잘림)"}
 WHY_KO = {
     "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
@@ -106,6 +92,30 @@ def next_day_facts(nd: dict) -> dict:
     return out
 
 
+def commentary_lines(c: dict) -> list[str]:
+    """The AI 토론 lines (decision record 29): opinions, critique, answer, summary; a failed round
+    reads "제외", a skipped answer is not shown."""
+    excluded = c.get("excluded") or {}
+    out = []
+    for role in DB.OPINION_ROLES:
+        if role in c["opinions"]:
+            out.append(f"- {ROLE_KO[role]}: {c['opinions'][role]}")
+        elif role in excluded:
+            out.append(f"- {ROLE_KO[role]}: {EXCLUDED_KO[excluded[role]['code']]}")
+    crit = c.get("critique")
+    if crit:
+        target = ROLE_KO[crit["target"]]
+        out.append(f"- 비판({target} 의견): {crit['text']}")
+        if c.get("answer") is not None:
+            out.append(f"- 답변({target}): {c['answer']}")
+        elif excluded.get("answer", {}).get("code") in EXCLUDED_KO:
+            out.append(f"- 답변({target}): {EXCLUDED_KO[excluded['answer']['code']]}")
+    elif "critic" in excluded:
+        out.append(f"- 비판: {EXCLUDED_KO[excluded['critic']['code']]}")
+    out.append(f"요약: {c['summary']}")
+    return out
+
+
 def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
     h = alert["horizons"]["3d"] or {}
     stage = h.get("status", "ABSTAIN")
@@ -143,17 +153,7 @@ def message(alert: dict, facts: dict, nd: dict | None, commentary: dict) -> str:
         o.append(f"VIX {_f2(r['vix'])} (1년 순위 {pct})")
     o += ["", "AI 토론"]
     if commentary and commentary.get("valid"):
-        excluded = commentary.get("excluded") or {}
-        for role in ROLE_KO:
-            if role in commentary["opinions"]:
-                o.append(f"- {ROLE_KO[role]}: {commentary['opinions'][role]}")
-            elif role in excluded:
-                o.append(f"- {ROLE_KO[role]}: {EXCLUDED_KO[excluded[role]['code']]}")
-        if commentary.get("rebuttal") is not None:
-            o.append(f"- 비판 반박: {commentary['rebuttal']}")
-        elif "rebuttal" in excluded:
-            o.append(f"- 비판 반박: {EXCLUDED_KO[excluded['rebuttal']['code']]}")
-        o.append(f"요약: {commentary['summary']}")
+        o += commentary_lines(commentary)
     else:
         o.append(f"없음 ({WHY_KO.get((commentary or {}).get('code'), '사용하지 않음')})")
     text = "\n".join(o)
@@ -238,13 +238,14 @@ def run(
                 facts["quant"]["barrier_down_pct"] = alert["t7_barrier"]["down_pct"]
             if h.get("status") != stage_before:
                 raise AssertionError("the stage changed after the descriptive additions")
+        llm_in = llminput.build(alert, facts, nd) if facts else None
         commentary = {"valid": False, "code": "disabled", "reason": "LLM disabled", "rounds": []}
-        if use_llm and facts:
+        if use_llm and llm_in:
             kw = {"env": env} | ({"generate": generate} if generate else {})
-            commentary = DB.run(facts, **kw)
+            commentary = DB.run(llm_in, **kw)
         stage = h.get("status")  # always the T7 value
         if commentary.get("valid") and any(
-            r.get("parsed", {}).get("stage") != stage
+            r.get("parsed", {}).get("stage") != STAGE_KO.get(stage)
             for r in commentary["rounds"]
             if not r.get("errors")
         ):
@@ -258,6 +259,10 @@ def run(
                 "truncated_calls": commentary.get("truncated_calls", 0),
             }
         text = message(alert, facts, nd, commentary)
+        rep = repetition.measure(
+            commentary.get("summary") if commentary.get("valid") else None,
+            repetition.recent_summaries(livelog.entries(log), log.parent / "briefs", str(as_of)),
+        )
         out = {
             **alert,
             "mode": "dry-run" if dry else "send",
@@ -271,6 +276,9 @@ def run(
             },
             "commentary": commentary,
             "facts": facts,
+            "llm_input": llm_in,
+            "repetition": rep,
+            "message_chars": len(text),
             "overlap_check": ov,
             "data_manifest": manifest,
             "final_stage": stage,
@@ -300,12 +308,18 @@ def run(
                 "commentary_valid": bool(commentary.get("valid")),
                 "commentary_code": commentary.get("code"),
                 "commentary_roles": commentary.get("role_valid"),
+                "commentary_chars": commentary.get("chars"),
+                "commentary_summary_text": commentary.get("summary")
+                if commentary.get("valid")
+                else None,
+                "summary_similarity_mean": rep["mean"],
+                "message_chars": len(text),
                 "sent": bool(sent and sent.get("ok")),
             }
         )
         return {
             "status": "BRIEFED",
-            "commentary_summary": commentary_summary(commentary),
+            "commentary_summary": commentary_summary(commentary, len(text), rep),
             "mode": out["mode"],
             "as_of": str(as_of),
             "stage": stage,
@@ -356,10 +370,10 @@ def _code(stage: str | None) -> int:
     return inv.get(stage, TI.ABSTAIN)
 
 
-def commentary_summary(c: dict) -> str:
-    """One stdout block: validity, per-role results, calls, truncations, reason (record 28)."""
+def commentary_summary(c: dict, message_chars: int | None = None, rep: dict | None = None) -> str:
+    """One stdout block: validity, per-role results, calls, truncations, lengths, reason."""
     roles = c.get("role_valid") or {}
-    names = {**ROLE_KO, "rebuttal": "비판 반박", "summary": "요약"}
+    names = {**ROLE_KO, "answer": "답변", "summary": "요약"}
     excl = c.get("excluded") or {}
     parts = []
     for k, ok in roles.items():
@@ -373,6 +387,10 @@ def commentary_summary(c: dict) -> str:
         f" · 잘림 {c.get('truncated_calls', 0)}회",
         "역할: " + (" / ".join(parts) if parts else "없음"),
     ]
+    if message_chars is not None:
+        lines.append(f"길이: 해설 {c.get('chars') or 0}자 · 메시지 전체 {message_chars}자")
+    if rep and rep.get("mean") is not None:
+        lines.append(f"반복(최근 요약과 유사도): 평균 {rep['mean']} · 최대 {rep['max']}")
     if c.get("reason"):
         lines.append(f"사유: {c['reason']}")
     return "\n".join(lines)
