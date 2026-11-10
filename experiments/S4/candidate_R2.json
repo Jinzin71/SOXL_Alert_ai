@@ -1,0 +1,6 @@
+{
+ "candidate": null,
+ "rule": "per target, among passing attempts the highest selection precision; ties: fewer mean features, then logreg < random_forest < lightgbm < xgboost; none passing -> no candidate, no quasi-independent test",
+ "status": "NO_CANDIDATE",
+ "target": "R2"
+}
