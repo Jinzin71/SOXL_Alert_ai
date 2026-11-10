@@ -1,0 +1,25 @@
+{
+ "label": "R1",
+ "families": [
+  "logreg",
+  "random_forest",
+  "lightgbm",
+  "xgboost"
+ ],
+ "groups": [],
+ "extra_groups": [
+  "trend_strength",
+  "ma_slope"
+ ],
+ "objective": "p5_lift",
+ "stability_penalty": 0.5,
+ "trials": 40,
+ "startup_trials": 10,
+ "calibration_methods": [
+  "none",
+  "platt",
+  "isotonic"
+ ],
+ "r_star": 0.15,
+ "seed": 20261110
+}

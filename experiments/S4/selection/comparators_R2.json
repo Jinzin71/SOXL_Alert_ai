@@ -1,0 +1,632 @@
+{
+ "always_no_reversal": {
+  "accuracy": 0.6621485943775101,
+  "brier": 0.33785140562248994
+ },
+ "base_rate": 0.33785140562248994,
+ "base_rate_by_state": {
+  "after_fall": 0.4758269720101781,
+  "after_rise": 0.24813278008298756
+ },
+ "comparators": {
+  "r2_null_252": {
+   "alert_days": 381,
+   "alert_rate": 0.19126506024096385,
+   "base_rate": 0.33785140562248994,
+   "by_state": {
+    "after_fall": {
+     "alert_days": 92,
+     "alert_rate": 0.11704834605597965,
+     "base_rate": 0.4758269720101781,
+     "events": 374,
+     "false_alarms_per_year": 9.938931297709924,
+     "hits": 61,
+     "miss_rate": 0.8368983957219251,
+     "precision": 0.6630434782608695,
+     "recall": 0.16310160427807488,
+     "rows": 786
+    },
+    "after_rise": {
+     "alert_days": 289,
+     "alert_rate": 0.23983402489626557,
+     "base_rate": 0.24813278008298756,
+     "events": 299,
+     "false_alarms_per_year": 46.6356846473029,
+     "hits": 66,
+     "miss_rate": 0.7792642140468228,
+     "precision": 0.22837370242214533,
+     "recall": 0.22073578595317725,
+     "rows": 1205
+    }
+   },
+   "by_year": {
+    "2016": {
+     "alert_days": 58,
+     "alert_rate": 0.23015873015873015,
+     "base_rate": 0.29365079365079366,
+     "events": 74,
+     "false_alarms_per_year": 36.0,
+     "hits": 22,
+     "miss_rate": 0.7027027027027026,
+     "precision": 0.3793103448275862,
+     "recall": 0.2972972972972973,
+     "rows": 252
+    },
+    "2017": {
+     "alert_days": 60,
+     "alert_rate": 0.23904382470119523,
+     "base_rate": 0.3346613545816733,
+     "events": 84,
+     "false_alarms_per_year": 40.1593625498008,
+     "hits": 20,
+     "miss_rate": 0.7619047619047619,
+     "precision": 0.3333333333333333,
+     "recall": 0.23809523809523808,
+     "rows": 251
+    },
+    "2018": {
+     "alert_days": 25,
+     "alert_rate": 0.099601593625498,
+     "base_rate": 0.450199203187251,
+     "events": 113,
+     "false_alarms_per_year": 5.0199203187251,
+     "hits": 20,
+     "miss_rate": 0.8230088495575221,
+     "precision": 0.8,
+     "recall": 0.17699115044247787,
+     "rows": 251
+    },
+    "2019": {
+     "alert_days": 40,
+     "alert_rate": 0.15873015873015872,
+     "base_rate": 0.3492063492063492,
+     "events": 88,
+     "false_alarms_per_year": 26.0,
+     "hits": 14,
+     "miss_rate": 0.8409090909090909,
+     "precision": 0.35,
+     "recall": 0.1590909090909091,
+     "rows": 252
+    },
+    "2020": {
+     "alert_days": 100,
+     "alert_rate": 0.3952569169960474,
+     "base_rate": 0.20553359683794467,
+     "events": 52,
+     "false_alarms_per_year": 84.66403162055336,
+     "hits": 15,
+     "miss_rate": 0.7115384615384616,
+     "precision": 0.15,
+     "recall": 0.28846153846153844,
+     "rows": 253
+    },
+    "2021": {
+     "alert_days": 65,
+     "alert_rate": 0.25793650793650796,
+     "base_rate": 0.3611111111111111,
+     "events": 91,
+     "false_alarms_per_year": 48.0,
+     "hits": 17,
+     "miss_rate": 0.8131868131868132,
+     "precision": 0.26153846153846155,
+     "recall": 0.18681318681318682,
+     "rows": 252
+    },
+    "2022": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.3705179282868526,
+     "events": 93,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 251
+    },
+    "2023": {
+     "alert_days": 33,
+     "alert_rate": 0.14347826086956522,
+     "base_rate": 0.3391304347826087,
+     "events": 78,
+     "false_alarms_per_year": 15.339130434782609,
+     "hits": 19,
+     "miss_rate": 0.7564102564102564,
+     "precision": 0.5757575757575758,
+     "recall": 0.24358974358974358,
+     "rows": 230
+    }
+   },
+   "events": 673,
+   "false_alarms_per_year": 32.13253012048193,
+   "hits": 127,
+   "lead": {
+    "clusters": 148,
+    "detected": 35,
+    "detected_share": 0.23648648648648649,
+    "lead_ge_1_share": 1.0,
+    "lead_median": 20.0
+   },
+   "miss_rate": 0.8112927191679049,
+   "precision": 0.3333333333333333,
+   "recall": 0.1887072808320951,
+   "rows": 1992,
+   "thresholds": {
+    "2016": 0.35853718990121275,
+    "2017": 0.35868735839922417,
+    "2018": 0.36130731109224884,
+    "2019": 0.36456987922399786,
+    "2020": 0.36181799152730554,
+    "2021": 0.37089129523263464,
+    "2022": 0.38206578542937697,
+    "2023": 0.3794731186236756
+   }
+  },
+  "r2_null_60": {
+   "alert_days": 279,
+   "alert_rate": 0.14006024096385541,
+   "base_rate": 0.33785140562248994,
+   "by_state": {
+    "after_fall": {
+     "alert_days": 86,
+     "alert_rate": 0.10941475826972011,
+     "base_rate": 0.4758269720101781,
+     "events": 374,
+     "false_alarms_per_year": 10.259541984732824,
+     "hits": 54,
+     "miss_rate": 0.8556149732620321,
+     "precision": 0.627906976744186,
+     "recall": 0.1443850267379679,
+     "rows": 786
+    },
+    "after_rise": {
+     "alert_days": 193,
+     "alert_rate": 0.16016597510373445,
+     "base_rate": 0.24813278008298756,
+     "events": 299,
+     "false_alarms_per_year": 29.696265560165976,
+     "hits": 51,
+     "miss_rate": 0.8294314381270903,
+     "precision": 0.26424870466321243,
+     "recall": 0.1705685618729097,
+     "rows": 1205
+    }
+   },
+   "by_year": {
+    "2016": {
+     "alert_days": 49,
+     "alert_rate": 0.19444444444444445,
+     "base_rate": 0.29365079365079366,
+     "events": 74,
+     "false_alarms_per_year": 34.0,
+     "hits": 15,
+     "miss_rate": 0.7972972972972973,
+     "precision": 0.30612244897959184,
+     "recall": 0.20270270270270271,
+     "rows": 252
+    },
+    "2017": {
+     "alert_days": 20,
+     "alert_rate": 0.0796812749003984,
+     "base_rate": 0.3346613545816733,
+     "events": 84,
+     "false_alarms_per_year": 18.07171314741036,
+     "hits": 2,
+     "miss_rate": 0.9761904761904762,
+     "precision": 0.1,
+     "recall": 0.023809523809523808,
+     "rows": 251
+    },
+    "2018": {
+     "alert_days": 36,
+     "alert_rate": 0.14342629482071714,
+     "base_rate": 0.450199203187251,
+     "events": 113,
+     "false_alarms_per_year": 9.03585657370518,
+     "hits": 27,
+     "miss_rate": 0.7610619469026548,
+     "precision": 0.75,
+     "recall": 0.23893805309734514,
+     "rows": 251
+    },
+    "2019": {
+     "alert_days": 39,
+     "alert_rate": 0.15476190476190477,
+     "base_rate": 0.3492063492063492,
+     "events": 88,
+     "false_alarms_per_year": 21.0,
+     "hits": 18,
+     "miss_rate": 0.7954545454545454,
+     "precision": 0.46153846153846156,
+     "recall": 0.20454545454545456,
+     "rows": 252
+    },
+    "2020": {
+     "alert_days": 54,
+     "alert_rate": 0.2134387351778656,
+     "base_rate": 0.20553359683794467,
+     "events": 52,
+     "false_alarms_per_year": 45.81818181818182,
+     "hits": 8,
+     "miss_rate": 0.8461538461538461,
+     "precision": 0.14814814814814814,
+     "recall": 0.15384615384615385,
+     "rows": 253
+    },
+    "2021": {
+     "alert_days": 36,
+     "alert_rate": 0.14285714285714285,
+     "base_rate": 0.3611111111111111,
+     "events": 91,
+     "false_alarms_per_year": 28.0,
+     "hits": 8,
+     "miss_rate": 0.9120879120879121,
+     "precision": 0.2222222222222222,
+     "recall": 0.08791208791208792,
+     "rows": 252
+    },
+    "2022": {
+     "alert_days": 10,
+     "alert_rate": 0.0398406374501992,
+     "base_rate": 0.3705179282868526,
+     "events": 93,
+     "false_alarms_per_year": 4.01593625498008,
+     "hits": 6,
+     "miss_rate": 0.935483870967742,
+     "precision": 0.6,
+     "recall": 0.06451612903225806,
+     "rows": 251
+    },
+    "2023": {
+     "alert_days": 35,
+     "alert_rate": 0.15217391304347827,
+     "base_rate": 0.3391304347826087,
+     "events": 78,
+     "false_alarms_per_year": 15.339130434782609,
+     "hits": 21,
+     "miss_rate": 0.7307692307692308,
+     "precision": 0.6,
+     "recall": 0.2692307692307692,
+     "rows": 230
+    }
+   },
+   "events": 673,
+   "false_alarms_per_year": 22.012048192771083,
+   "hits": 105,
+   "lead": {
+    "clusters": 148,
+    "detected": 31,
+    "detected_share": 0.20945945945945946,
+    "lead_ge_1_share": 1.0,
+    "lead_median": 20.0
+   },
+   "miss_rate": 0.8439821693907875,
+   "precision": 0.3763440860215054,
+   "recall": 0.15601783060921248,
+   "rows": 1992,
+   "thresholds": {
+    "2016": 0.35217682885345825,
+    "2017": 0.3584129444237093,
+    "2018": 0.3478196338117325,
+    "2019": 0.35188942764355113,
+    "2020": 0.3484866799794639,
+    "2021": 0.35275236163733603,
+    "2022": 0.3536222635159669,
+    "2023": 0.3486871337634343
+   }
+  },
+  "rule_cross": {
+   "alert_days": 314,
+   "alert_rate": 0.1576305220883534,
+   "base_rate": 0.33785140562248994,
+   "by_state": {
+    "after_fall": {
+     "alert_days": 153,
+     "alert_rate": 0.1946564885496183,
+     "base_rate": 0.4758269720101781,
+     "events": 374,
+     "false_alarms_per_year": 29.49618320610687,
+     "hits": 61,
+     "miss_rate": 0.8368983957219251,
+     "precision": 0.39869281045751637,
+     "recall": 0.16310160427807488,
+     "rows": 786
+    },
+    "after_rise": {
+     "alert_days": 161,
+     "alert_rate": 0.13360995850622406,
+     "base_rate": 0.24813278008298756,
+     "events": 299,
+     "false_alarms_per_year": 25.93195020746888,
+     "hits": 37,
+     "miss_rate": 0.8762541806020067,
+     "precision": 0.22981366459627328,
+     "recall": 0.12374581939799331,
+     "rows": 1205
+    }
+   },
+   "by_year": {
+    "2016": {
+     "alert_days": 23,
+     "alert_rate": 0.09126984126984126,
+     "base_rate": 0.29365079365079366,
+     "events": 74,
+     "false_alarms_per_year": 16.0,
+     "hits": 7,
+     "miss_rate": 0.9054054054054054,
+     "precision": 0.30434782608695654,
+     "recall": 0.0945945945945946,
+     "rows": 252
+    },
+    "2017": {
+     "alert_days": 35,
+     "alert_rate": 0.1394422310756972,
+     "base_rate": 0.3346613545816733,
+     "events": 84,
+     "false_alarms_per_year": 23.09163346613546,
+     "hits": 12,
+     "miss_rate": 0.8571428571428572,
+     "precision": 0.34285714285714286,
+     "recall": 0.14285714285714285,
+     "rows": 251
+    },
+    "2018": {
+     "alert_days": 39,
+     "alert_rate": 0.1553784860557769,
+     "base_rate": 0.450199203187251,
+     "events": 113,
+     "false_alarms_per_year": 25.099601593625497,
+     "hits": 14,
+     "miss_rate": 0.8761061946902655,
+     "precision": 0.358974358974359,
+     "recall": 0.12389380530973451,
+     "rows": 251
+    },
+    "2019": {
+     "alert_days": 36,
+     "alert_rate": 0.14285714285714285,
+     "base_rate": 0.3492063492063492,
+     "events": 88,
+     "false_alarms_per_year": 21.0,
+     "hits": 15,
+     "miss_rate": 0.8295454545454546,
+     "precision": 0.4166666666666667,
+     "recall": 0.17045454545454544,
+     "rows": 252
+    },
+    "2020": {
+     "alert_days": 36,
+     "alert_rate": 0.1422924901185771,
+     "base_rate": 0.20553359683794467,
+     "events": 52,
+     "false_alarms_per_year": 29.881422924901187,
+     "hits": 6,
+     "miss_rate": 0.8846153846153846,
+     "precision": 0.16666666666666666,
+     "recall": 0.11538461538461539,
+     "rows": 253
+    },
+    "2021": {
+     "alert_days": 53,
+     "alert_rate": 0.21031746031746032,
+     "base_rate": 0.3611111111111111,
+     "events": 91,
+     "false_alarms_per_year": 42.0,
+     "hits": 11,
+     "miss_rate": 0.8791208791208791,
+     "precision": 0.20754716981132076,
+     "recall": 0.12087912087912088,
+     "rows": 252
+    },
+    "2022": {
+     "alert_days": 37,
+     "alert_rate": 0.14741035856573706,
+     "base_rate": 0.3705179282868526,
+     "events": 93,
+     "false_alarms_per_year": 21.083665338645417,
+     "hits": 16,
+     "miss_rate": 0.8279569892473118,
+     "precision": 0.43243243243243246,
+     "recall": 0.17204301075268819,
+     "rows": 251
+    },
+    "2023": {
+     "alert_days": 55,
+     "alert_rate": 0.2391304347826087,
+     "base_rate": 0.3391304347826087,
+     "events": 78,
+     "false_alarms_per_year": 41.63478260869565,
+     "hits": 17,
+     "miss_rate": 0.782051282051282,
+     "precision": 0.3090909090909091,
+     "recall": 0.21794871794871795,
+     "rows": 230
+    }
+   },
+   "events": 673,
+   "false_alarms_per_year": 27.325301204819276,
+   "hits": 98,
+   "lead": {
+    "clusters": 148,
+    "detected": 55,
+    "detected_share": 0.3716216216216216,
+    "lead_ge_1_share": 1.0,
+    "lead_median": 19.0
+   },
+   "miss_rate": 0.8543833580980683,
+   "precision": 0.31210191082802546,
+   "recall": 0.14561664190193166,
+   "rows": 1992,
+   "thresholds": {
+    "2016": 0.004871592503134403,
+    "2017": 0.0034945377782790166,
+    "2018": 0.0028601603272569998,
+    "2019": -0.0007440835692817949,
+    "2020": 0.0010332566219861672,
+    "2021": 0.0001122567634959104,
+    "2022": 0.0032095495006688735,
+    "2023": 0.0038331461232843367
+   }
+  },
+  "rule_div": {
+   "alert_days": 22,
+   "alert_rate": 0.01104417670682731,
+   "base_rate": 0.33785140562248994,
+   "by_state": {
+    "after_fall": {
+     "alert_days": 8,
+     "alert_rate": 0.010178117048346057,
+     "base_rate": 0.4758269720101781,
+     "events": 374,
+     "false_alarms_per_year": 1.282442748091603,
+     "hits": 4,
+     "miss_rate": 0.9893048128342246,
+     "precision": 0.5,
+     "recall": 0.0106951871657754,
+     "rows": 786
+    },
+    "after_rise": {
+     "alert_days": 14,
+     "alert_rate": 0.011618257261410789,
+     "base_rate": 0.24813278008298756,
+     "events": 299,
+     "false_alarms_per_year": 1.8821576763485477,
+     "hits": 5,
+     "miss_rate": 0.9832775919732442,
+     "precision": 0.35714285714285715,
+     "recall": 0.016722408026755852,
+     "rows": 1205
+    }
+   },
+   "by_year": {
+    "2016": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.29365079365079366,
+     "events": 74,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 252
+    },
+    "2017": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.3346613545816733,
+     "events": 84,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 251
+    },
+    "2018": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.450199203187251,
+     "events": 113,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 251
+    },
+    "2019": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.3492063492063492,
+     "events": 88,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 252
+    },
+    "2020": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.20553359683794467,
+     "events": 52,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 253
+    },
+    "2021": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.3611111111111111,
+     "events": 91,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 252
+    },
+    "2022": {
+     "alert_days": 0,
+     "alert_rate": 0.0,
+     "base_rate": 0.3705179282868526,
+     "events": 93,
+     "false_alarms_per_year": 0.0,
+     "hits": 0,
+     "miss_rate": 1.0,
+     "precision": NaN,
+     "recall": 0.0,
+     "rows": 251
+    },
+    "2023": {
+     "alert_days": 22,
+     "alert_rate": 0.09565217391304348,
+     "base_rate": 0.3391304347826087,
+     "events": 78,
+     "false_alarms_per_year": 14.243478260869566,
+     "hits": 9,
+     "miss_rate": 0.8846153846153846,
+     "precision": 0.4090909090909091,
+     "recall": 0.11538461538461539,
+     "rows": 230
+    }
+   },
+   "events": 673,
+   "false_alarms_per_year": 1.644578313253012,
+   "hits": 9,
+   "lead": {
+    "clusters": 148,
+    "detected": 6,
+    "detected_share": 0.04054054054054054,
+    "lead_ge_1_share": 1.0,
+    "lead_median": 19.5
+   },
+   "miss_rate": 0.986627043090639,
+   "precision": 0.4090909090909091,
+   "recall": 0.01337295690936107,
+   "rows": 1992,
+   "thresholds": {
+    "2016": Infinity,
+    "2017": Infinity,
+    "2018": Infinity,
+    "2019": Infinity,
+    "2020": Infinity,
+    "2021": Infinity,
+    "2022": Infinity,
+    "2023": -0.0
+   }
+  }
+ },
+ "events": 673,
+ "pass_comparator": "r2_null_60",
+ "period": "selection (outer years 2016-2023, label outcome <= 2023-12-29)",
+ "rows": 1992,
+ "rows_first": "2016-01-04",
+ "rows_last": "2023-11-30",
+ "target": "R2"
+}
