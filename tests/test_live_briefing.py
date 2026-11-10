@@ -319,7 +319,7 @@ def test_abstain_and_missing_commentary_lines():
     }
     msg = LB.message(alert, {}, None, {"valid": False, "code": "unavailable"})
     assert "3일 내 큰 변동 경보: 판단 보류 (x)" in msg
-    assert msg.splitlines()[-2:] == ["AI 토론", "없음 (LLM 호출 실패)"]
+    assert msg.splitlines()[-2:] == [LB.TITLE, "없음 (LLM 호출 실패)"]
 
 
 # ----------------------------------------------------------------------------- next-day table
@@ -400,6 +400,14 @@ def reply(stage, text, target=None):
     return json.dumps(d, ensure_ascii=False), {}
 
 
+# Default replies that keep the live-v6 rules (decision record 33): a critique gives a reason, a
+# summary names a conditional watch point.
+DEFAULT_REPLY = {
+    "critic": "그 통상 해석은 오늘 맥락에서 약할 수 있다.",
+    "summary": "오늘 상태를 정리한다. E밴드 하단을 되찾는지 본다.",
+}
+
+
 def role_llm(answers=None):
     """Fake model answering by round. ``answers[key]`` (key: technical / quant / regime /
     critic / answer / summary) is a list of replies used in turn (the last repeats); a reply is a
@@ -412,7 +420,7 @@ def role_llm(answers=None):
         key = role if kind == "opinion" else kind
         i = count.get(key, 0)
         count[key] = i + 1
-        ans = answers.get(key, ["입력 숫자로만 말한다."])
+        ans = answers.get(key, [DEFAULT_REPLY.get(key, "입력 숫자로만 말한다.")])
         a = ans[min(i, len(ans) - 1)]
         if isinstance(a, str) and a.startswith("{"):
             return a, {"finish_reason": "STOP"}
@@ -440,7 +448,7 @@ def test_final_stage_is_t7_even_when_commentary_is_discarded(root, cfg):
     )
     out = json.loads(Path(res["json"]).read_text())
     assert LB.STAGE_KO[out["final_stage"]] == stage_ko and not out["commentary"]["valid"]
-    assert out["commentary"]["reason"] and "AI 토론\n없음 (" in res["message"]
+    assert out["commentary"]["reason"] and f"{LB.TITLE}\n없음 (" in res["message"]
     assert "단계를 올려야" not in res["message"]
 
 
@@ -1092,7 +1100,7 @@ def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, c
     by = {x["name"]: x["value"] for x in items}
     assert isinstance(by["VIX 1년 순위"], int) and isinstance(by["SOXL 20일 변동성(연율)"], int)
     assert isinstance(by["3일 기준 폭(±)"], int)
-    assert DB.PROMPT_VERSION == "live-v5" and "backtest" not in json.dumps(facts)
+    assert DB.PROMPT_VERSION == "live-v6" and "backtest" not in json.dumps(facts)
 
 
 def test_message_numbers_are_the_llm_input_numbers(root, cfg):
@@ -1153,14 +1161,14 @@ def test_critic_names_one_opinion_and_only_that_role_answers(root, cfg):
     facts = facts_of(root, cfg)
     gen = role_llm(
         {
-            "critic": [("퀀트", "퀀트 의견은 표본을 가볍게 봤다.")],
+            "critic": [("퀀트", "퀀트 의견은 표본이 작다는 한계를 가볍게 봤다.")],
             "answer": ["표본 수도 함께 봤다."],
         }
     )
     c = DB.run(facts, env=ENV, generate=gen)
     assert c["valid"] and c["critique"] == {
         "target": "quant",
-        "text": "퀀트 의견은 표본을 가볍게 봤다.",
+        "text": "퀀트 의견은 표본이 작다는 한계를 가볍게 봤다.",
     }
     assert [(r["kind"], r["role"]) for r in c["rounds"]] == [
         ("opinion", "technical"),
@@ -1171,7 +1179,7 @@ def test_critic_names_one_opinion_and_only_that_role_answers(root, cfg):
         ("summary", "summary"),
     ]
     lines = LB.commentary_lines(c)
-    assert "- 비판(퀀트 의견): 퀀트 의견은 표본을 가볍게 봤다." in lines
+    assert "- 비판(퀀트 의견): 퀀트 의견은 표본이 작다는 한계를 가볍게 봤다." in lines
     assert "- 답변(퀀트): 표본 수도 함께 봤다." in lines
     assert sum(1 for x in lines if x.startswith("- 답변")) == 1
 
@@ -1183,7 +1191,9 @@ def test_a_critique_of_a_dropped_opinion_is_refused_and_the_answer_skipped(root,
     assert c["valid"] and set(c["excluded"]) == {"quant", "critic", "answer"}
     assert c["excluded"]["answer"]["code"] == "skipped" and c["answer"] is None
     crit = [r for r in c["rounds"] if r["kind"] == "critic"]
-    assert len(crit) == 2 and "target '퀀트' is not one of the opinions" in crit[0]["errors"][0]
+    assert len(crit) == 2 and any(
+        "target '퀀트' is not one of the opinions" in e for e in crit[0]["errors"]
+    )
     lines = LB.commentary_lines(c)
     assert "- 퀀트: 제외 (규칙 위반)" in lines and "- 비판: 제외 (규칙 위반)" in lines
     assert not any(x.startswith("- 답변") for x in lines)
@@ -1210,9 +1220,9 @@ def test_the_whole_commentary_is_at_most_600_characters(root, cfg):
         "technical": ["가" * 120],
         "quant": ["나" * 120],
         "regime": ["다" * 120],
-        "critic": [("기술", "라" * 80)],
+        "critic": [("기술", "약할 수 있다" + "라" * 73)],  # live-v6: a reason
         "answer": ["마" * 80],
-        "summary": ["바" * 80],
+        "summary": ["되찾는지" + "바" * 76],  # live-v6: a conditional watch point
     }
     c = DB.run(facts, env=ENV, generate=role_llm(full))
     assert c["valid"] and c["chars"] == 600 == 3 * 120 + 3 * 80
@@ -1255,7 +1265,9 @@ def test_repetition_of_the_summary_is_recorded_but_never_judged(root, cfg):
 
     assert repetition.jaccard("오늘 상태는 넓은 폭이다.", "오늘 상태는 넓은 폭이다") == 1.0
     assert repetition.jaccard("가나다라", "마바사아") == 0.0
-    same = role_llm({"summary": ["오늘 상태는 변동성이 크고 기준 폭이 넓다."]})
+    same = role_llm(
+        {"summary": ["오늘 상태는 변동성이 크고 기준 폭이 넓다. 폭이 좁아지는지 본다."]}
+    )
     d3 = dt.datetime(2026, 11, 3, 22, 30, tzinfo=dt.UTC)
     run(root, cfg, now=d3, send=True, market=mock_market(last=dt.date(2026, 11, 3)),
         post=ok_post([]), use_llm=True, generate=same)  # fmt: skip

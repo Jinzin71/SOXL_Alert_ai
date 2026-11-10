@@ -38,6 +38,7 @@ from soxl_alert.live import (
 )
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO, TREND_KO, VOL_KO
 
+TITLE = "AI 토론 (통상 해석, 검증된 예측 아님)"  # decision record 33
 EXCLUDED_KO = {"rejected": "제외 (규칙 위반)", "truncated": "제외 (응답 잘림)"}
 WHY_KO = {
     "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
@@ -166,7 +167,7 @@ def message(
         rank = r.get("vix_rank_252")
         pct = "?" if rank is None else f"{round(100 * rank)}%"
         o.append(f"VIX {_f2(r['vix'])} (1년 순위 {pct})")
-    o += ["", "AI 토론"]
+    o += ["", TITLE]
     if commentary and commentary.get("valid"):
         o += commentary_lines(commentary)
     else:

@@ -22,6 +22,8 @@ FIXED_NOTES = (
     "방향(급등/급락) 정보 없음",
     "경보 시 큰 움직임은 대략 열에 3~4번, 큰 움직임의 약 70%는 경보 없이 온다(2024~2026 백테스트)",
     "매매 지시 아님",
+    # decision record 33 (live-v6: usual interpretation allowed in the commentary)
+    "이 프로젝트 백테스트(Phase 5, S2~S4)에서 보조지표의 방향 해석은 예측력이 확인되지 않았다.",
 )
 BACKTEST_2024_2026 = {
     "source": "reports/phase8c_f_walkforward_report.md section 6 (T7 frozen card, 2024-01-02.."
