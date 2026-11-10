@@ -1,0 +1,195 @@
+# Study S4 (decision record section 31). Fixed before any data were read.
+study_id: S4
+created: '2026-11-10'
+question: Can a regime (trend) change be seen in advance from chart indicators and moving-average
+  slopes? Two targets (R1 slope flip of SMA20, R2 momentum reversal), walk-forward as in S2/S3. A model
+  must beat the mechanical flat-price projection (R1) or the best simple rule (R2) at the same alert
+  rate; otherwise nothing is added to the live briefing (decision record section 31).
+t7_reference:
+  registration_id: REG-4bb43ef43d6d4636
+  result_path: experiments/oos/result.json
+  result_fields:
+    final_verdict: FAIL
+    operational_recommendation: withhold adoption
+    operational_approval: NOT_GRANTED
+    registration_id: REG-4bb43ef43d6d4636
+  files:
+    experiments/oos/result.json: 92f3a176e6e34bc627ab518effd8bfda58ec21959d42daddce81effea962a2c8
+    experiments/oos/LOCK: a9ba434b96d8c3aa2a622281dde7fd12db89023e1d1f2e1376291b5ca4a3164f
+    experiments/oos/registration.json: 8cc86eb4990859345ee7bac98b8822d9d2bf60deda44ae5da1e3b20b3b9a01ba
+    models/registry/T7-F6-20261104T235208Z/card.json: 66066cbb7d48650a2b129d2e0bc580f86abd881198da1e571653435f0cafacc8
+periods:
+  old_oos_first_row: '2024-01-02'
+  old_oos_last_outcome_bar: '2026-11-03'
+  new_data_first_bar: '2026-11-04'
+  development:
+    approved_unblock:
+      decision: D1-B
+      decided: '2026-11-10'
+      record: reports/phase8c_decision_record.md section 31
+      label_outcome_max: '2026-11-03'
+      scope: 'selection on outer years 2016-2023 only; 2024-01-02..2026-11-03 scored once per target
+        as a quasi-independent test, only for a passing candidate, after the committed candidate fix
+        (fourth use of that period: T7 evaluation, S2 quasi-independent test, live-briefing
+        reproduction and reference table); T7 result and verdict unchanged'
+  evaluation:
+    start_rule: registration_commit_plus_embargo
+    embargo_sessions: 5
+sample_rule: null
+registered_files:
+- pyproject.toml
+- requirements-lock.txt
+- config/default.yaml
+- data/manifest.yaml
+- data/store_manifest.json
+- data/store_manifest_oos.json
+development_plan:
+  decided: '2026-11-10'
+  record: reports/phase8c_decision_record.md section 31
+  r_star: 0.15
+  inner_years: 3
+  slope:
+    ma: 20
+    lag: 5
+    basis: 'B(t) = sum5(C)(t) - sum5(C)(t-20) = 20*(SMA20(t) - SMA20(t-5)); s(t) = sign(B(t))'
+  targets:
+    R1:
+      name: slope flip
+      horizon: 10
+      confirm: 3
+      definition: 's(t) != 0 (else no sample); event = some u in t+1..t+8 with s(u) = s(u+1) = s(u+2)
+        = -s(t); the three sessions lie inside t+1..t+10; last 10 rows undefined; t1 = t+10'
+      comparator: mechanical
+    R2:
+      name: momentum reversal
+      horizon: 20
+      past: 20
+      vol_k: 0.5
+      vol_window: 20
+      definition: 'p = C(t)/C(t-20)-1, f = C(t+20)/C(t)-1, thr = 0.5*sigma20(t)*sqrt(20) with sigma20
+        the sample std (ddof 1) of the last 20 daily log returns (not annualized); event = sign(p)*sign(f)
+        = -1 and |f| >= thr; p = 0 -> 0; last 20 rows undefined; t1 = t+20'
+      comparator: best_simple_rule
+  roles:
+    selection:
+      outer_years:
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      - 2020
+      - 2021
+      - 2022
+      - 2023
+      label_outcome_max: '2023-12-29'
+      data_last_bar: '2023-12-29'
+    quasi_independent:
+      outer_years:
+      - 2024
+      - 2025
+      - 2026
+      label_outcome_max: '2026-11-03'
+      use: once per target, only with a committed passing candidate
+    never_read_after: '2026-11-03'
+  comparators:
+    alert_rule: threshold t(r*) from the comparator's scores on the inner test rows of each outer year
+      (the rows of the model's inner out-of-fold reference); alert = score >= t(r*)
+    mechanical:
+      assumption: future closes equal today's close
+      forecast: F(t) = 1 when the R1 event condition holds on the projected path (reported at its own
+        alert rate)
+      scores:
+        mech_margin_raw: m(t) = max over u in t+1..t+8 of min over k in 0..2 of -s(t)*Bhat(u+k), divided
+          by 20*C(t); F = 1 iff m > 0
+        mech_margin: m(t) / sigma20(t)
+      pass_comparator: the variant with the higher selection precision at r* (fixed with the candidate)
+    simple_rules:
+      state: R1 s(t); R2 sign(p(t)); 0 -> no score
+      rule_cross: -state * (C/SMA20 - 1)
+      rule_div: 'minus the sessions since the latest opposing divergence flag (state +1: bear_div_20,
+        state -1: bull_div_20; 0 today), -61 when none within 60 sessions; needs 60 defined flags'
+      best_rule_min_alert_days: 30
+      best_simple_rule: among rules with at least 30 selection alert days, the higher selection precision
+        (fixed with the candidate)
+    reported_only:
+    - base rate
+    - 'R2: always no reversal (accuracy and Brier)'
+  feature_groups:
+    standard:
+    - bands
+    - market
+    - price
+    - rsi
+    - stochastic
+    - volatility
+    - volume
+    extra:
+    - trend_strength
+    - ma_slope
+    companion_only:
+    - mech
+    ma_slope_duplicates_of_existing: sma20_slope_5 = e_center_slope_5, ma_gap_5_20 = ma5_vs_ma20, px_vs_sma5
+      = close_vs_ma5, px_vs_sma20 = dist_e_center, px_vs_sma200 = close_vs_ma200, rsi_slope_5 = rsi_chg_5
+  attempt_space:
+    families:
+    - logreg
+    - random_forest
+    - lightgbm
+    - xgboost
+    objectives:
+    - p5_lift
+    - inner_precision
+    stability_penalty: 0.5
+    trials_max: 40
+    startup_trials: 10
+    calibration_methods:
+    - none
+    - platt
+    - isotonic
+    r_star: 0.15
+    seed: 20261110
+    seed_rule: seed + outer year
+  planned_order:
+  - all nine groups, four families, p5_lift
+  - ma_slope and trend_strength only
+  - 'chart only: ma_slope, trend_strength, rsi, stochastic, bands'
+  - from the fourth attempt on chosen from earlier results inside attempt_space; the reason goes into
+    the declaration (also when the planned order is changed)
+  attempt_definition: one pre-declared configuration (target, feature groups, families, Optuna objective
+    and settings, calibration candidates, alert rate, seed) run through the whole selection-period nested
+    walk-forward; aborted and failed runs count; a re-run with another seed is a new attempt
+  budget:
+    max_attempts_per_target: 8
+    increase_needs: user approval
+    early_stop: per target, 3 consecutive attempts without precision > best + 1.645*sqrt(p(1-p)/N_alerts)
+  attempts_log: experiments/S4/attempts.jsonl
+  not_attempts: comparator scoring and the R1 companion runs (mech only, once; attempt groups + mech,
+    with every R1 attempt); they can never become the candidate
+  pass_rule:
+    delta_min: 0.03
+    positive_years_min: 5
+    of_years: 8
+    year_without_alerts_on_either_side: not positive
+    bootstrap:
+      kind: non-circular moving block, paired
+      block: 20
+      reps: 2000
+      seed: 20261110
+      interval: 0.9
+      role: reported, not a condition
+  candidate_rule: 'per target, among passing attempts the highest selection precision; ties: fewer mean
+    features, then logreg < random_forest < lightgbm < xgboost; none passing -> no candidate, no quasi-independent
+    test'
+  r1_reports: rank correlation of the model score with mech_margin (pooled and by year), share of shared
+    alert days, increment precision(attempt groups + mech) - precision(mech only) with interval and
+    positive years, F at its own alert rate and the model matched to that rate, results by direction
+  r1_interpretation_rule: an attempt that beats the mechanical comparator while the increment over the
+    mech-only model is <= 0 is reported as better use of known-price arithmetic, not as indicator information
+  r2_reports: results by the sign of the past 20-session return; accuracy and Brier against always no
+    reversal
+  adoption_recommendation: on the quasi-independent period, candidate precision above the pass comparator
+    fixed with the candidate and false alarms per year equal or lower; other comparators above the candidate
+    are stated; personal reference only; the user decides
+  operations: no live-briefing code is changed in this study; a design draft goes into reports/s4_regime_study.md
+    only for a target with an adoption recommendation
+  llm: never backtested on past dates; the backtest covers the quantitative models and rules only
