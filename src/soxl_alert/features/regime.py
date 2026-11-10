@@ -9,12 +9,19 @@
   alert rate. This group is the comparator and a companion-run input, never a candidate feature.
 - ``simple_rule_scores``: the two simple rules (price beyond SMA20 against the state, recency of
   the opposing RSI divergence flag) as scores for the same alert rule.
+- ``r2_null_scores``: the random-walk null for target R2. The R2 threshold scales with the last
+  20 sessions' volatility, so even when returns have no memory the event rate depends on known
+  quantities (that volatility against the longer-run level, and the sign of the past return).
+  The score is the event probability of a driftless random walk; a model that does not beat it
+  has learned the threshold arithmetic, not a reversal.
 
 Every value at t uses closes dated t or earlier. Same metadata format as ``features.build``.
 ``build_features`` (T7, Phase 3-6) is unchanged. This module never imports ``soxl_alert.labels``.
 """
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 import pandas as pd
@@ -39,6 +46,9 @@ STEP = 5  # sessions over which a slope or a change is taken
 HORIZON, CONFIRM = 10, 3  # the R1 window and confirmation (decision record 31-1)
 VOL_WINDOW = 20
 DIV_CAP = 60
+R2_HORIZON, R2_PAST, R2_VOL_K = 20, 20, 0.5  # the R2 definition (decision record 31-1)
+NULL_WINDOWS = (60, 252)
+NULL_SCORES = tuple(f"r2_null_{n}" for n in NULL_WINDOWS)
 
 
 def daily_sigma(close: pd.Series, window: int = VOL_WINDOW) -> pd.Series:
@@ -277,3 +287,36 @@ def simple_rule_scores(
         index=close.index,
     ).where(st.notna())
     return pd.DataFrame({"rule_cross": cross, "rule_div": -since}, index=close.index)
+
+
+# ----------------------------------------------------------------------------- R2 random-walk null
+def _norm_cdf(x: pd.Series) -> pd.Series:
+    erf = np.frompyfunc(math.erf, 1, 1)
+    return 0.5 * (1 + erf(x / math.sqrt(2)).astype(float))
+
+
+def r2_null_scores(
+    close: pd.Series,
+    state: pd.Series | None = None,
+    windows: tuple[int, ...] = NULL_WINDOWS,
+) -> pd.DataFrame:
+    """``r2_null_{n}``: the probability of the R2 event at t if the next 20 sessions were a
+    driftless random walk with the daily volatility of the last ``n`` sessions.
+
+    thr = 0.5 * sigma20(t) * sqrt(20) is the label's threshold. After a rise (state +1) the event
+    needs a 20-session return <= -thr: P = Phi(ln(1 - thr) / (sigma_n * sqrt(20))). After a fall
+    (state -1) it needs >= +thr: P = 1 - Phi(ln(1 + thr) / (sigma_n * sqrt(20))). ``state``
+    defaults to the sign of the past 20-session return; 0 or NaN gives no score."""
+    if state is None:
+        state = np.sign(close / close.shift(R2_PAST) - 1)
+    st = state.where(state != 0)
+    thr = R2_VOL_K * daily_sigma(close, VOL_WINDOW) * math.sqrt(R2_HORIZON)
+    out = {}
+    for n in windows:
+        scale = daily_sigma(close, n) * math.sqrt(R2_HORIZON)
+        scale = scale.where(scale > 0)
+        fall = _norm_cdf(np.log((1 - thr).clip(lower=1e-300)) / scale)  # thr >= 1: probability 0
+        rise = 1 - _norm_cdf(np.log(1 + thr) / scale)
+        score = pd.Series(np.where(st > 0, fall, rise), index=close.index)
+        out[f"r2_null_{n}"] = score.where(st.notna() & thr.notna() & scale.notna())
+    return pd.DataFrame(out, index=close.index)

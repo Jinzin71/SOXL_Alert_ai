@@ -36,7 +36,12 @@ from soxl_alert.develop import run as S2
 from soxl_alert.develop import wf
 from soxl_alert.develop.s3 import block_bootstrap_diff
 from soxl_alert.features.extra import build_extra_features
-from soxl_alert.features.regime import build_regime_features, simple_rule_scores
+from soxl_alert.features.regime import (
+    NULL_SCORES,
+    build_regime_features,
+    r2_null_scores,
+    simple_rule_scores,
+)
 from soxl_alert.labels import regime as RL
 from soxl_alert.optimize import nested as N
 from soxl_alert.optimize.calibration import SIMPLEST_FIRST
@@ -55,6 +60,7 @@ HORIZON = {"R1": RL.R1_HORIZON, "R2": RL.R2_HORIZON}
 MECH_SCORES = ("mech_margin", "mech_margin_raw")  # tie -> the first
 MECH_FLAG = "mech_flip"
 RULES = ("rule_cross", "rule_div")  # tie -> the first
+R2_COMPARATOR_MODES = ("best_simple_rule", "best_of_rules_and_null")
 STATES = {
     "R1": {1.0: "up_to_down", -1.0: "down_to_up"},
     "R2": {1.0: "after_rise", -1.0: "after_fall"},
@@ -134,6 +140,8 @@ def prepare(ds, p: dict, target: str, period: str, cfg: dict) -> Loaded:
     )
     if target == "R1":
         comp = comp.join(reg[[*MECH_SCORES, MECH_FLAG]])
+    else:
+        comp = comp.join(r2_null_scores(ds.prices["close"], state=lab["r2__state"]))
     X = N.aligned(feats, rows)
     folds = N.nested_folds(rows, list(role["outer_years"]), int(p["inner_years"]))
     for of in folds:
@@ -184,19 +192,31 @@ def comparator_folds(L: Loaded, target: str, r: float) -> dict[str, list[wf.Fold
         for name in MECH_SCORES:
             out[name] = score_alerts(L.comp[name].to_numpy(), L.folds, r)
         out[MECH_FLAG] = flag_alerts(L.comp[MECH_FLAG].to_numpy(), L.folds)
-    for name in RULES:
+    for name in RULES if target == "R1" else (*RULES, *NULL_SCORES):
         out[name] = score_alerts(L.comp[name].to_numpy(), L.folds, r)
     return out
 
 
-def pick_comparator(target: str, metrics: dict[str, dict], min_alert_days: int) -> str:
-    """The comparator an attempt must beat: R1 the mechanical score variant with the higher
-    precision, R2 the simple rule with the higher precision among those with enough alert days."""
-    names = MECH_SCORES if target == "R1" else RULES
+def pick_comparator(
+    target: str, metrics: dict[str, dict], min_alert_days: int, mode: str = "best_simple_rule"
+) -> str:
+    """The comparator an attempt must beat. R1: the mechanical score variant with the higher
+    precision. R2: among the scores with enough alert days the highest precision, taken from the
+    simple rules (``best_simple_rule``) or from the simple rules and the random-walk null scores
+    (``best_of_rules_and_null``); ``mode`` is the plan's ``targets.R2.comparator``."""
+    if target == "R1":
+        names = MECH_SCORES
+    elif mode == "best_simple_rule":
+        names = RULES
+    elif mode == "best_of_rules_and_null":
+        names = (*RULES, *NULL_SCORES)
+    else:
+        raise StudyRefused(f"unknown R2 comparator mode {mode!r}")
     ok = [
         n
         for n in names
-        if np.isfinite(metrics[n]["precision"])
+        if n in metrics
+        and np.isfinite(metrics[n]["precision"])
         and (target == "R1" or metrics[n]["alert_days"] >= min_alert_days)
     ]
     if not ok:
@@ -372,6 +392,10 @@ def score_run(L: Loaded, target: str, p: dict, cfgm: dict, name: str, tried, ref
                 "brier_calibrated": brier_pooled(tried, "brier_cal"),
             },
             "always_no_reversal": {"accuracy": 1 - base, "brier": base},
+            "delta_vs_random_walk_null": out["paired"]["attempt"]["precision"]
+            - max(out["versus"][k]["precision"] for k in NULL_SCORES),
+            "note": "an attempt above the simple rules but not above the random-walk null by the "
+            "pass margin has learned the threshold arithmetic, not a reversal",
         }
     return out
 
@@ -498,7 +522,10 @@ def cmd_comparators(target: str, root=ROOT) -> Path:
             for v, name in STATES[target].items()
         },
         "pass_comparator": pick_comparator(
-            target, metrics, int(p["comparators"]["simple_rules"]["best_rule_min_alert_days"])
+            target,
+            metrics,
+            int(p["comparators"]["simple_rules"]["best_rule_min_alert_days"]),
+            str(p["targets"][target]["comparator"]),
         ),
         "comparators": {
             k: metrics[k]
@@ -608,6 +635,8 @@ def cmd_attempt(target: str, n: int, root=ROOT) -> dict:
             summary["increment_over_mech_only"] = (
                 inc["paired"]["delta"] if "paired" in inc else None
             )
+        else:
+            summary["delta_vs_random_walk_null"] = scored["r2"]["delta_vs_random_walk_null"]
         status_, err = "COMPLETE", None
     except Exception as e:  # recorded, never retried silently
         sha, summary, status_, err = None, None, "FAILED", f"{type(e).__name__}: {e}"

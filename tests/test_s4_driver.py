@@ -110,6 +110,9 @@ def test_s4_configuration_matches_the_code_and_the_record(plan):
     assert plan["feature_groups"]["extra"] == ["trend_strength", "ma_slope"]
     assert plan["feature_groups"]["companion_only"] == ["mech"]
     assert plan["comparators"]["simple_rules"]["best_rule_min_alert_days"] == 30
+    assert plan["targets"]["R1"]["comparator"] == "mechanical"
+    assert plan["targets"]["R2"]["comparator"] in s4.R2_COMPARATOR_MODES
+    assert sorted(plan["comparators"]["random_walk_null"]["scores"]) == sorted(s4.NULL_SCORES)
     assert AT.verify(ROOT, use_git=False, rel=s4.REL) >= 0
     assert access_log.verify(ROOT, "S4", use_git=False) >= 1
     first = json.loads(access_log.log_path(ROOT, "S4").read_text().splitlines()[0])
@@ -153,7 +156,12 @@ def test_rows_are_past_the_warmup_known_and_inside_the_cap(loaded, synthetic, pl
         "mech_margin_raw",
         "mech_flip",
     ]
-    assert list(loaded["R2"].comp.columns) == ["rule_cross", "rule_div"]
+    assert list(loaded["R2"].comp.columns) == [
+        "rule_cross",
+        "rule_div",
+        "r2_null_60",
+        "r2_null_252",
+    ]
 
 
 def test_rows_stop_at_the_cap_even_when_later_data_are_present(loaded, synthetic, plan):
@@ -211,7 +219,19 @@ def test_the_mechanical_forecast_carries_information_on_a_random_walk(loaded):
     m = {k: s4.wf.period_metrics(L.rows, v) for k, v in cf.items()}
     assert m["mech_margin"]["precision"] > 1.5 * m["mech_margin"]["base_rate"]
     assert m["mech_flip"]["precision"] > 1.5 * m["mech_flip"]["base_rate"]
-    assert set(s4.comparator_folds(loaded["R2"], "R2", 0.15)) == {"rule_cross", "rule_div"}
+
+
+def test_the_r2_event_is_predictable_from_known_volatility_on_a_random_walk(loaded):
+    """Placebo finding (decision record 31 addendum): the R2 threshold scales with the last 20
+    sessions' volatility, so a random walk's event rate depends on known quantities. The
+    random-walk null score is the comparator for that arithmetic."""
+    L = loaded["R2"]
+    cf = s4.comparator_folds(L, "R2", 0.15)
+    assert set(cf) == {"rule_cross", "rule_div", "r2_null_60", "r2_null_252"}
+    m = {k: s4.wf.period_metrics(L.rows, v) for k, v in cf.items()}
+    base = m["rule_cross"]["base_rate"]
+    assert max(m[k]["precision"] for k in s4.NULL_SCORES) > base + 0.03
+    assert max(m[k]["precision"] for k in s4.NULL_SCORES) > m["rule_cross"]["precision"] + 0.03
 
 
 def test_pick_comparator():
@@ -222,10 +242,17 @@ def test_pick_comparator():
     assert s4.pick_comparator("R1", r1, 30) == "mech_margin_raw"  # the harder mechanical variant
     r1["mech_margin_raw"] = m(0.60, 300)
     assert s4.pick_comparator("R1", r1, 30) == "mech_margin"  # tie: the first listed
-    r2 = {"rule_cross": m(0.30, 280), "rule_div": m(0.50, 12)}
+    null = {"r2_null_60": m(0.40, 300), "r2_null_252": m(0.45, 20)}
+    r2 = {"rule_cross": m(0.30, 280), "rule_div": m(0.50, 12)} | null
     assert s4.pick_comparator("R2", r2, 30) == "rule_cross"  # too few alert days to be eligible
     r2["rule_div"] = m(0.50, 30)
     assert s4.pick_comparator("R2", r2, 30) == "rule_div"
+    # the stronger option: the random-walk null scores join the simple rules
+    r2["rule_div"] = m(0.35, 30)
+    assert s4.pick_comparator("R2", r2, 30, "best_simple_rule") == "rule_div"
+    assert s4.pick_comparator("R2", r2, 30, "best_of_rules_and_null") == "r2_null_60"
+    with pytest.raises(StudyRefused):
+        s4.pick_comparator("R2", r2, 30, "something else")
     with pytest.raises(StudyRefused):
         s4.pick_comparator("R2", {"rule_cross": m(0.3, 5), "rule_div": m(float("nan"), 0)}, 30)
 
@@ -437,6 +464,11 @@ def test_end_to_end_on_synthetic_data(tmp_path, monkeypatch, synthetic, plan, ta
         assert not any("mech" in c for f in res["folds"] for c in f["info"]["spec"]["columns"])
     else:
         assert res["r2"]["always_no_reversal"]["accuracy"] == pytest.approx(1 - comp["base_rate"])
+        best_null = max(comp["comparators"][k]["precision"] for k in s4.NULL_SCORES)
+        assert res["r2"]["delta_vs_random_walk_null"] == pytest.approx(
+            res["paired"]["attempt"]["precision"] - best_null
+        )
+        assert "delta_vs_random_walk_null" in entry["summary"]
     assert all(c == dt.date(2023, 12, 29) for c in calls)  # nothing past the selection cap so far
     with pytest.raises(StudyRefused):  # a second run of the same attempt
         s4.cmd_attempt(target, 1, tmp_path)

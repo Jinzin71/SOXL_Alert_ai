@@ -41,6 +41,7 @@ BUILDERS = {
     "features": lambda d: FR.build_regime_features(d)[0],
     "projection": lambda d: FR.projected_basis(d["close"]),
     "rules": _rules,
+    "r2_null": lambda d: FR.r2_null_scores(d["close"]),
 }
 
 
@@ -232,6 +233,60 @@ def test_rule_div_is_the_recency_of_the_opposing_divergence_flag():
     assert r.iloc[150] == -30 and r.iloc[180] == -60  # state -1 reads the bullish flag
     assert r.iloc[181] == -61
     assert math.isnan(r.iloc[160])  # no state, no score
+
+
+# ----------------------------------------------------------------------------- R2 random-walk null
+def _phi(x: float) -> float:
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def test_r2_null_is_the_event_probability_of_a_driftless_random_walk(long_ohlcv):
+    c = long_ohlcv["close"]
+    out = FR.r2_null_scores(c)
+    assert list(out.columns) == ["r2_null_60", "r2_null_252"] == list(FR.NULL_SCORES)
+    logret = np.log(c).diff()
+    hit = {1.0: False, -1.0: False}
+    for t in (300, 301, 350, 420, 555, 640):
+        s20 = logret.iloc[t - 19 : t + 1].std(ddof=1)
+        thr = 0.5 * s20 * math.sqrt(20)  # the R2 label's threshold at t
+        state = np.sign(c.iloc[t] / c.iloc[t - 20] - 1)
+        for n in (60, 252):
+            scale = logret.iloc[t - n + 1 : t + 1].std(ddof=1) * math.sqrt(20)
+            if state > 0:  # a fall of at least thr is needed
+                expect = _phi(math.log(1 - thr) / scale)
+            else:  # a rise of at least thr
+                expect = 1 - _phi(math.log(1 + thr) / scale)
+            assert out[f"r2_null_{n}"].iloc[t] == pytest.approx(expect, rel=1e-9), (t, n)
+        hit[state] = True
+    assert all(hit.values())  # both branches were checked
+    assert out["r2_null_60"].iloc[:60].isna().all() and out["r2_null_252"].iloc[:252].isna().all()
+    assert out.iloc[260:].notna().all().all()
+    assert ((out.iloc[260:] > 0) & (out.iloc[260:] < 0.5)).all().all()
+
+
+def test_r2_null_rises_when_recent_volatility_is_low_and_has_no_score_without_a_state():
+    rng = np.random.default_rng(5)
+    idx = pd.bdate_range("2020-01-02", periods=400, name="date")
+    calm = np.concatenate([rng.normal(0, 0.04, 370), rng.normal(0, 0.01, 30)])
+    wild = np.concatenate([rng.normal(0, 0.04, 370), rng.normal(0, 0.08, 30)])
+    low = FR.r2_null_scores(pd.Series(20 * np.exp(np.cumsum(calm)), index=idx))
+    high = FR.r2_null_scores(pd.Series(20 * np.exp(np.cumsum(wild)), index=idx))
+    assert low["r2_null_252"].iloc[-1] > 0.3 > high["r2_null_252"].iloc[-1]
+    flat = pd.Series(np.linspace(20, 30, 400), index=idx)
+    state = pd.Series(1.0, index=idx)
+    state.iloc[300] = 0.0
+    out = FR.r2_null_scores(flat, state=state)
+    assert math.isnan(out["r2_null_60"].iloc[300]) and not math.isnan(out["r2_null_60"].iloc[301])
+
+
+def test_feature_side_constants_equal_the_label_definitions():
+    assert (FR.HORIZON, FR.CONFIRM) == (LR.R1_HORIZON, LR.R1_CONFIRM)
+    assert (FR.R2_HORIZON, FR.R2_PAST, FR.R2_VOL_K, FR.VOL_WINDOW) == (
+        LR.R2_HORIZON,
+        LR.R2_PAST,
+        LR.R2_VOL_K,
+        LR.R2_VOL_WINDOW,
+    )
 
 
 def test_regime_feature_module_does_not_import_labels():
