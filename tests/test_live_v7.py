@@ -49,23 +49,23 @@ def test_the_1110_critique_now_passes(facts, fx):
     assert fx["critic"]["reply_in_log"] is False  # reconstruction, see the fixture's note
     e = errs(facts, c["opinion"], "critic", "critic", ops(fx), c["target"])
     assert e == []
-    # the same sentence was refused under live-v6 (no opinions given = the v6 behaviour)
-    assert any("usual interpretation" in x for x in errs(facts, c["opinion"], "critic", "critic"))
+    # live-v8 (addendum 3): the frame no longer needs the addressed opinion; it passes either way
+    assert errs(facts, c["opinion"], "critic", "critic") == []
 
 
-def test_the_word_must_be_in_the_addressed_opinion_with_an_evaluative_word(facts, fx):
+def test_the_addressed_opinion_condition_was_replaced_by_the_frame(facts, fx):
+    """Addendum 2 required the word to be in the addressed opinion; addendum 3 (live-v8) replaced
+    that with the sentence frame (신호/해석 + a fixed evaluative phrase)."""
     o = ops(fx)
-    # 과매수 is not in the technical opinion
-    bad = "고변동에서는 과매수 신호라는 해석이 약할 수 있습니다."
-    assert any("usual interpretation" in x for x in errs(facts, bad, "critic", "critic", o))
-    # the word is there, but no evaluative word in the sentence
+    # 과매수 is not in the technical opinion: refused under v7, a framed sentence under v8
+    framed = "고변동에서는 과매수 신호라는 해석이 약할 수 있습니다."
+    assert errs(facts, framed, "critic", "critic", o) == []
+    # no signal / interpretation and no evaluative phrase: refused under both
     plain = "기술 의견은 반등을 말했습니다."
     assert any("usual interpretation" in x for x in errs(facts, plain, "critic", "critic", o))
-    # 과매도 appears in the regime opinion, not in the technical one the critique names
+    # the target no longer matters
     other = "스토캐스틱의 과매도 해석은 약할 수 있습니다."
-    assert any(
-        "usual interpretation" in x for x in errs(facts, other, "critic", "critic", o, "기술")
-    )
+    assert errs(facts, other, "critic", "critic", o, "기술") == []
     assert errs(facts, other, "critic", "critic", o, "국면") == []
 
 
@@ -73,7 +73,7 @@ def test_an_answer_may_name_its_own_interpretation(facts, fx):
     o = ops(fx)
     ok = "반등 신호라는 해석은 고변동에서 제한적이라는 점을 받아들입니다."
     assert errs(facts, ok, "answer", "technical", o) == []
-    assert any("usual interpretation" in x for x in errs(facts, ok, "answer", "quant", o))
+    assert errs(facts, ok, "answer", "quant", o) == []  # live-v8: the frame, whoever answers
 
 
 @pytest.mark.parametrize(
@@ -107,7 +107,12 @@ def test_polite_usual_forms_pass(facts, text):
 # ----------------------------------------------------------------------------- 20-day line phrase
 def test_the_phrase_belongs_to_the_technical_role(facts, fx):
     r = fx["replies"]
-    assert errs(facts, r["technical"]) == []
+    # live-v8 (addendum 3): the technical opinion must also quote it in single quotes
+    assert any("single quotes" in x for x in errs(facts, r["technical"]))
+    quoted = r["technical"].replace(
+        "가격이 그대로면 10일 안 전환 없음", "'가격이 그대로면 10일 안 전환 없음'"
+    )
+    assert errs(facts, quoted) == []
     for role, kind in (("regime", "opinion"), ("quant", "opinion"), ("summary", "summary")):
         text = (
             "고변동 하락 추세 국면이고 VIX 1년 순위가 높은 편입니다. 가격이 그대로면 10일 안 전환 "
@@ -142,7 +147,7 @@ def test_the_regime_opinion_rests_on_market_context(facts):
 
 def test_the_1110_v6_replies_under_v7(facts, fx):
     r = fx["replies"]
-    assert errs(facts, r["technical"]) == []
+    assert all("single quotes" in x for x in errs(facts, r["technical"]))  # v8: quoting only
     assert errs(facts, r["quant"], "opinion", "quant") == []
     reg = errs(facts, r["regime"], "opinion", "regime")
     assert any("technical indicator" in x for x in reg) and any("phrase" in x for x in reg)
@@ -155,4 +160,4 @@ def test_v7_prompt_and_rules(facts):
     p = DB.prompt("opinion", "regime", json.dumps(facts, ensure_ascii=False))
     assert "~습니다/~입니다 체" in p and "기술 역할만" in p
     assert "200일선" in p and "VIX" in p
-    assert DB.PROMPT_VERSION == "live-v7" and DB.MAX_CALLS == 24
+    assert DB.PROMPT_VERSION in ("live-v7", "live-v8") and DB.MAX_CALLS == 24

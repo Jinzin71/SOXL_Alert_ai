@@ -33,7 +33,7 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.live import gemini, secrets
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO
 
-PROMPT_VERSION = "live-v7"  # v7: 33 addendum 2; v6: usual interpretation (32, 33); v5: debate
+PROMPT_VERSION = "live-v8"  # v8: 33 addendum 3; v7: addendum 2; v6: 32, 33; v5: debate (29)
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # three opinions, one critique, one answer, one summary
 MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
@@ -117,17 +117,33 @@ PREDICTION_TERMS = (
     "목표 가격",
     "목표치",
 )
-ADVICE_TERMS = (
-    "매수하",
-    "매도하",
-    "매수를",
-    "매도를",
-    "사라",
-    "팔라",
+ADVICE_TERMS = (  # 33, extended by addendum 3
+    "위험 관리",
+    "전략",
+    "대응",
+    "비중",
     "진입",
+    "청산",
     "손절",
     "익절",
-    "비중",
+    "매수",
+    "매도",
+    "사라",
+    "팔라",
+)
+# Fixed indicator wording removed before the advice scan (addendum 3); 과매수 / 과매도 are
+# interpretation words, not advice.
+ADVICE_EXCEPTIONS = (
+    "매수·매도 압력",
+    "매수/매도 압력",
+    "매수 압력",
+    "매도 압력",
+    "매수세",
+    "매도세",
+    "매수 신호",
+    "매도 신호",
+    "과매수",
+    "과매도",
 )
 ARITH_NAME = "20일선 산술"
 ARITH_MENTIONS = ("20일선", "산술")
@@ -146,8 +162,27 @@ ARITH_PARAPHRASE = (
     "뒤",
 )
 # Addendum 2: an evaluative word that lets a critique / answer name an interpretation the
-# addressed opinion made.
+# addressed opinion made (superseded by addendum 3's frame, kept for reference).
 EVAL_TERMS = ("해석", "신호", "본다", "봅니다", "약하", "약할", "제한적")
+# Addendum 3: in a critique / answer a direction word stands only in a sentence that judges a
+# signal or an interpretation ("신호" / "해석") with one of these fixed evaluative phrases.
+FRAME_EVAL = (
+    "보기 어렵",
+    "약할 수 있",
+    "신뢰도가 낮",
+    "제한적",
+    "유효하다고 봅",
+    "근거가 부족",
+    "신뢰하기 어렵",
+    "단정하기 어렵",
+)
+FRAME_EXAMPLES = (
+    "하락 추세와 높은 변동성에서는 과매도 해석을 반등 신호로 보기 어렵습니다.",
+    "SOXX가 200일선 아래에 있어 이 반등 신호는 신뢰도가 낮을 수 있습니다.",
+)
+DIRECTION_WORDS_CA = ("상승", "하락")  # added to the interpretation words in critiques / answers
+NAME_PHRASES = ("상승 추세", "하락 추세", "상승 중", "하락 중")  # regime / line names, not claims
+QUOTED = re.compile(r"[‘']([^’']*)[’']")
 # Addendum 2: technical-group items the regime opinion may not use.
 TECHNICAL_TERMS = ("RSI", "Signal", "스토캐스틱", "%K", "%D", "E밴드", "이동평균")
 REASON_TERMS = (
@@ -183,18 +218,25 @@ TITLES = {
     "critic": "비판자",
     "summary": "요약자",
 }
+# Addendum 3: the sentence frame given to the critique and the answer, with the two examples.
+FRAME_RULE = (
+    "방향 단어(반등, 조정, 상승, 하락, 과매수, 과매도 등)는 신호나 해석의 신뢰도를 평가하는 "
+    "문장에서만 쓴다. 이 틀로 쓴다: " + " / ".join(f'"{x}"' for x in FRAME_EXAMPLES)
+)
 MANDATES = {
     "technical": "입력 technical의 E밴드 위치, RSI와 Signal, 스토캐스틱, 20일선 산술을 근거로 "
-    "오늘 지표 상태의 통상 해석을 1~2개 말한다. 20일선 산술의 phrase는 이 역할만 인용할 수 있다.",
+    "오늘 지표 상태의 통상 해석을 1~2개 말한다. 20일선 산술의 phrase는 이 역할만 인용할 수 있고, "
+    "작은따옴표로 감싸 그대로 인용한다. 예: 20일선 산술은 '<입력 phrase>'입니다.",
     "quant": "입력 quant의 경보 단계, 3일 기준 폭, 다음 거래일 ±5% 이상 빈도가 오늘 무엇을 "
     "뜻하는지 변동성 관점에서 말한다.",
     "regime": "입력 regime의 SOXX·QQQ·SPY 200일선 대비 위치, VIX 수준·순위, 국면 이름 가운데 "
     "2가지 이상을 근거로 오늘 SOXL이 시장 맥락에서 어디에 있는지 말한다. RSI·스토캐스틱·E밴드 같은 "
     "기술 지표는 쓰지 않는다.",
     "critic": "아래 의견 가운데 하나를 골라, 오늘 맥락(예: 고변동 하락 추세, 큰 기준 폭)에서 그 "
-    "통상 해석이 약할 수 있는 이유를 든다. 그 의견에 나온 해석 표현(예: 반등 신호)을 그대로 짚어도 "
-    "된다. 숫자를 되풀이하는 것만으로는 비판이 아니다.",
-    "answer": "비판자가 너의 의견에 반론했다. 그 반론을 받아들이거나 이유를 들어 반박한다.",
+    "해석이 신호로서 얼마나 믿을 만한지 평가한다. 숫자를 되풀이하는 것만으로는 비판이 아니다. "
+    + FRAME_RULE,
+    "answer": "비판자가 너의 의견에 반론했다. 그 반론을 받아들이거나 이유를 들어 반박한다. "
+    + FRAME_RULE,
     "summary": "의견, 비판, 답변을 모두 반영해 오늘 상태와 조건형 관전 포인트(예: E밴드 하단을 "
     "되찾는지)를 말한다. 20일선은 관전 포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 예측하지 "
     "않는다.",
@@ -209,12 +251,13 @@ RULES = """규칙:
 - 백테스트 성적(적중률·재현율·경보율 등) 얘기는 하지 않는다.
 - 보조지표 상태의 통상 해석은 말해도 된다. 과매수·과매도·반등·조정·상승 신호·하락 신호 같은 말은
   "통상 ~로 봅니다", "통상 ~로 해석합니다", "통상 ~신호로 여겨집니다" 형태로만 쓴다. 비판·답변은
-  지목된 의견에 나온 해석 표현을 "해석", "신호", "약할 수 있습니다", "제한적" 같은 평가 표현과 함께
-  짚을 수 있다.
+  방향 단어를 신호나 해석의 신뢰도를 평가하는 문장("~를 반등 신호로 보기 어렵습니다")에서만 쓴다.
 - 앞날을 단정하거나 예측하지 않는다("오를 것이다", "가능성이 높다", "예상된다" 금지). 확률·목표가를
-  말하지 않고 매매를 권하지 않는다. 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
+  말하지 않고 매매를 권하지 않는다(위험 관리·전략·대응·비중·진입·청산·손절·매수·매도 같은 말을 쓰지
+  않는다). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
 - 20일선 산술은 가격이 변하지 않는다는 가정의 계산이다. 가격 방향 예측으로 바꿔 말하지 않는다.
-  phrase는 기술 역할만 그대로 인용한다. 다른 역할은 인용하지 않는다(요약은 조건형 관전 포인트로만).
+  phrase는 기술 역할만 작은따옴표로 감싸 그대로 인용한다. 다른 역할은 인용하지 않는다(요약은 조건형
+  관전 포인트로만).
 - {limit}"""
 FORMATS = {
     "opinion": '{"stage": "<입력 stage 그대로>", "opinion": "<한국어>"}',
@@ -291,38 +334,47 @@ def check_v6(
     opinions: dict | None = None,
     target: str | None = None,
 ) -> list[str]:
-    """The live-v6/v7 checks (decision record 33 and its addendum 2); every one only adds a reason
-    to refuse, except the v7 allowance for a critique or answer that evaluates an interpretation
-    already present in the opinion it addresses. ``role`` is the speaking role (opinion roles,
-    "critic", "summary"); ``opinions`` maps Korean role names to the passed opinions."""
+    """The live-v6..v8 checks (decision record 33 and its addenda 2-3); every one only adds a
+    reason to refuse, except the addendum-3 frame: in a critique or answer a direction word may
+    stand in a sentence that judges a signal or interpretation with a fixed evaluative phrase.
+    ``role`` is the speaking role (opinion roles, "critic", "summary"). ``opinions`` and ``target``
+    are accepted for the call signature of addendum 2 and no longer change the outcome."""
     errs = []
     phrase, direction = arith_phrase(facts)
     bare = text.replace(phrase, " ") if phrase else text
-    addressed = None
-    if opinions and kind == "critic":
-        addressed = opinions.get(target)
-    elif opinions and kind == "answer" and role in ROLE_KO:
-        addressed = opinions.get(ROLE_KO[role])
-    if (
-        phrase
-        and phrase in text
-        and role is not None
-        and not (kind == "opinion" and role == "technical")
-    ):
+    technical = kind == "opinion" and role == "technical"
+    if phrase and role is not None and not technical and (phrase in text or "그대로면" in text):
         errs.append("20-day line phrase quoted outside the technical opinion (addendum 2)")
+    elif phrase and "그대로면" in text:  # addendum 3: exactly the input phrase, in single quotes
+        for q in QUOTED.findall(text):
+            if "그대로면" in q and q != phrase:
+                errs.append(f"quoted 20-day line phrase {q!r} differs from the input phrase")
+        if "그대로면" in QUOTED.sub(" ", text):
+            errs.append("20-day line phrase changed or not in single quotes (quote it exactly)")
+    critique = kind in ("critic", "answer")
     for sent in split_sentences(bare):
         words = [w for w in INTERPRETATION_WORDS if w in sent]
+        if critique:
+            named = sent
+            for n in NAME_PHRASES:
+                named = named.replace(n, " ")
+            words += [w for w in DIRECTION_WORDS_CA if w in named and w not in words]
         usual = "통상" in sent and (USUAL_FORM.search(sent) or "해석" in sent)
-        evaluated = (  # v7: a critique / answer weighing an interpretation the opinion made
-            addressed is not None
-            and all(w in addressed for w in words)
-            and any(e in sent for e in EVAL_TERMS)
+        framed = (
+            critique and ("신호" in sent or "해석" in sent) and any(e in sent for e in FRAME_EVAL)
         )
-        if words and not usual and not evaluated:
-            errs.append(
-                f"usual interpretation: {words[0]!r} needs '통상' and a '~로 본다 / 해석한다 / "
-                "여겨진다' form"
-            )
+        if words and not usual and not framed:
+            if critique:
+                errs.append(
+                    f"usual interpretation or frame: {words[0]!r} in a critique / answer only in "
+                    "a sentence judging a signal or interpretation (신호/해석 + an evaluative "
+                    "phrase such as '보기 어렵습니다')"
+                )
+            else:
+                errs.append(
+                    f"usual interpretation: {words[0]!r} needs '통상' and a '~로 본다 / 해석한다 "
+                    "/ 여겨진다' form"
+                )
         if any(m in sent for m in ARITH_MENTIONS):
             rest = sent.replace(direction, " ") if direction else sent
             for m in ARITH_MENTIONS:
@@ -341,8 +393,11 @@ def check_v6(
     for t in PREDICTION_TERMS:
         if t in bare:
             errs.append(f"prediction, probability or target term {t!r}")
+    advice = bare
+    for x in ADVICE_EXCEPTIONS:
+        advice = advice.replace(x, " ")
     for t in ADVICE_TERMS:
-        if t in bare:
+        if t in advice:
             errs.append(f"trade advice term {t!r}")
     values = value_numbers(facts)
     no_period = PERIOD_NUMBER.sub(" ", bare)

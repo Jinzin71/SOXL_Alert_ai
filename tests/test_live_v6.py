@@ -87,7 +87,8 @@ def test_probability_target_and_advice_are_refused(facts, text):
 
 # ----------------------------------------------------------------------------- 20-day line
 def test_the_arithmetic_may_be_quoted_verbatim_only(facts):
-    ok = "20일선은 하락 중이며 가격이 그대로면 3일 뒤 상승 전환이라는 산술이다."
+    # addendum 3 (live-v8): the phrase is quoted in single quotes
+    ok = "20일선은 하락 중이며 '가격이 그대로면 3일 뒤 상승 전환'이라는 산술이다."
     assert errs(facts, ok) == []
     for bad in (
         "20일선이 곧 오른다.",
@@ -98,7 +99,7 @@ def test_the_arithmetic_may_be_quoted_verbatim_only(facts):
 
 
 def test_numbers_inside_the_quoted_phrase_are_not_counted(facts):
-    text = "종가 56.06은 E밴드 하단 70.64 아래다. 가격이 그대로면 3일 뒤 상승 전환이다."
+    text = "종가 56.06은 E밴드 하단 70.64 아래다. '가격이 그대로면 3일 뒤 상승 전환'이다."
     assert errs(facts, text) == []
     three = "종가 56.06은 E밴드 하단 70.64 아래이고 RSI는 32.93이다."
     assert any("numbers" in e for e in errs(facts, three))
@@ -188,7 +189,7 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
     p = prompts[0]
     assert "통상" in p and "20일선 산술은 가격이 변하지 않는다는 가정의 계산이다" in p
     assert "숫자의 의미를 말한다" in p
-    assert DB.PROMPT_VERSION in ("live-v6", "live-v7") and DB.MAX_CALLS == 24  # v7: addendum 2
+    assert DB.PROMPT_VERSION in ("live-v6", "live-v7", "live-v8") and DB.MAX_CALLS == 24
 
 
 # ----------------------------------------------------------------------------- display
