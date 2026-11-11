@@ -1,0 +1,168 @@
+{
+ "source": "GitHub Actions run 42946867570 (live-brief, dry-run, 2026-11-10 close, live-v8, commit 9432d25), job log 130281657382; the six replies are copied verbatim from the printed message (all six passed under live-v8). The LLM input is the 2026-11-10 input of gemini_2026-11-10_v6_dryrun.json with the one value this run printed differently (최근 3년 같은 분위 ±5% 이상 빈도 55, was 56); the run's own input JSON stayed on the runner. Decision record 35.",
+ "prompt_version": "live-v8",
+ "llm_input": {
+  "date": "2026-11-10",
+  "stage": "정상",
+  "technical": [
+   {
+    "name": "종가",
+    "value": 56.06,
+    "unit": "달러"
+   },
+   {
+    "name": "전일 대비",
+    "value": -0.25,
+    "unit": "%"
+   },
+   {
+    "name": "E밴드 상단",
+    "value": 95.57,
+    "unit": "달러"
+   },
+   {
+    "name": "E밴드 하단",
+    "value": 70.64,
+    "unit": "달러"
+   },
+   {
+    "name": "20일 이동평균(E밴드 중심)",
+    "value": 83.11,
+    "unit": "달러"
+   },
+   {
+    "name": "5일 이동평균",
+    "value": 53.16,
+    "unit": "달러"
+   },
+   {
+    "name": "RSI",
+    "value": 32.93
+   },
+   {
+    "name": "전일 RSI",
+    "value": 35.62
+   },
+   {
+    "name": "Signal",
+    "value": 31.47
+   },
+   {
+    "name": "스토캐스틱 %K",
+    "value": 17.06
+   },
+   {
+    "name": "스토캐스틱 %D",
+    "value": 15.56
+   },
+   {
+    "name": "20일선 산술",
+    "direction": "하락 중",
+    "flip_days": null,
+    "phrase": "가격이 그대로면 10일 안 전환 없음"
+   }
+  ],
+  "quant": [
+   {
+    "name": "경보 단계",
+    "value": "정상"
+   },
+   {
+    "name": "3일 기준 폭(±)",
+    "value": 56,
+    "unit": "%"
+   },
+   {
+    "name": "오늘 변동성 분위",
+    "value": 5,
+    "unit": "분위(1~5)"
+   },
+   {
+    "name": "다음 거래일 ±5% 이상 빈도(같은 분위, 2010~2023)",
+    "value": 42,
+    "unit": "%"
+   },
+   {
+    "name": "그 가운데 상승(2010~2023)",
+    "value": 23,
+    "unit": "%"
+   },
+   {
+    "name": "그 가운데 하락(2010~2023)",
+    "value": 19,
+    "unit": "%"
+   },
+   {
+    "name": "최근 3년 같은 분위 표본",
+    "value": 214,
+    "unit": "일"
+   },
+   {
+    "name": "최근 3년 같은 분위 ±5% 이상 빈도",
+    "value": 55,
+    "unit": "%"
+   },
+   {
+    "name": "최근 3년 그 가운데 상승",
+    "value": 34,
+    "unit": "%"
+   },
+   {
+    "name": "최근 3년 그 가운데 하락",
+    "value": 21,
+    "unit": "%"
+   }
+  ],
+  "regime": [
+   {
+    "name": "국면",
+    "value": "고변동 · 하락 추세"
+   },
+   {
+    "name": "SOXL 20일 변동성(연율)",
+    "value": 256,
+    "unit": "%"
+   },
+   {
+    "name": "VIX",
+    "value": 19.46
+   },
+   {
+    "name": "VIX 1년 순위",
+    "value": 77,
+    "unit": "%"
+   },
+   {
+    "name": "SPY 200일선 대비",
+    "value": 2.97,
+    "unit": "%"
+   },
+   {
+    "name": "QQQ 200일선 대비",
+    "value": -0.82,
+    "unit": "%"
+   },
+   {
+    "name": "SOXX 200일선 대비",
+    "value": -8.24,
+    "unit": "%"
+   }
+  ]
+ },
+ "replies": {
+  "technical": "종가가 E밴드 하단 아래에 위치하고 스토캐스틱 %K가 %D를 상향 돌파하여 통상 반등 신호로 해석합니다. 20일선 산술은 '가격이 그대로면 10일 안 전환 없음'입니다.",
+  "quant": "경보 단계는 정상이나 3일 기준 폭이 커 변동성이 확대된 상태입니다. 다음 거래일 급등락 과거 빈도는 단기 가격 흔들림이 커질 수 있음을 나타냅니다.",
+  "regime": "오늘 시장은 고변동 · 하락 추세 국면입니다. 주요 지수인 SOXX와 QQQ가 모두 200일선 아래에 머물러 있습니다.",
+  "critic": {
+   "target": "기술",
+   "opinion": "스토캐스틱 %K의 상향 돌파는 통상 반등 신호로 해석합니다. 그러나 고변동 하락 추세에서는 이 반등 신호의 신뢰도가 낮을 수 있습니다."
+  },
+  "answer": "지수가 장기 이평선 아래에 있는 하락 추세와 높은 변동성에서는 과매도나 골든크로스 해석을 반등 신호로 보기 어렵습니다. 비판자의 지적대로 국면 여건상 해당 지표의 신뢰도가 낮을 수 있습니다.",
+  "summary": "오늘 시장은 고변동 하락 추세 국면입니다. 스토캐스틱 %K의 상향 돌파는 통상 반등 신호로 해석하나 추세상 이를 반등 신호로 보기 어려우며 E밴드 하단을 되찾는지 관찰합니다."
+ },
+ "commentary_chars": 521,
+ "gemini": {
+  "requests": 7,
+  "rate_limited": 0
+ }
+}

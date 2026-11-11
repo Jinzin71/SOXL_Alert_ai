@@ -59,8 +59,10 @@ def test_the_usual_form_passes(facts, text):
 @pytest.mark.parametrize(
     "text,why",
     [
-        ("RSI 30 부근은 과매도 구간이다.", "usual interpretation"),
-        ("RSI 30 부근은 과매도 구간으로 본다.", "usual interpretation"),  # the form without 통상
+        # live-v9 (decision record 35): 과매도 as a definitional term passes without 통상; the
+        # same test now uses a signal word, which still needs the usual form
+        ("RSI 30 부근은 반등 구간이다.", "usual interpretation"),
+        ("RSI 30 부근은 반등 신호로 본다.", "usual interpretation"),  # the form without 통상
         ("스토캐스틱 교차는 반등 신호다.", "usual interpretation"),
         ("통상 과매도지만 곧 반등한다.", "usual interpretation"),
         ("RSI가 낮아 반등할 것이다.", "direction claim"),
@@ -189,7 +191,7 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
     p = prompts[0]
     assert "통상" in p and "20일선 산술은 가격이 변하지 않는다는 가정의 계산이다" in p
     assert "숫자의 의미를 말한다" in p
-    assert DB.PROMPT_VERSION in ("live-v6", "live-v7", "live-v8") and DB.MAX_CALLS == 24
+    assert DB.PROMPT_VERSION in ("live-v6", "live-v7", "live-v8", "live-v9") and DB.MAX_CALLS == 24
 
 
 # ----------------------------------------------------------------------------- display

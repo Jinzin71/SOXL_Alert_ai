@@ -163,14 +163,16 @@ def test_the_wait_budget_is_per_run_and_capped_at_240_seconds():
     assert [s for s in c.sleeps if s >= 20] == [90.0, 90.0] and cl.waited == 180.0
 
 
-def test_a_503_retries_once_without_quota_waits_and_is_diagnosed():
+def test_a_503_waits_10_then_20_seconds_then_gives_up_and_is_diagnosed():
+    # decision record 35: a 503 waits (it was one immediate retry under record 34)
     body = {"error": {"code": 503, "message": "overloaded", "status": "UNAVAILABLE"}}
     cl, c = client([http_error(503, body)])
     with pytest.raises(gemini.GeminiUnavailable) as e:
         cl("p", 10)
-    assert not isinstance(e.value, gemini.GeminiQuota) and "after 2 tries" in str(e.value)
-    assert cl.stats()["rate_limited"] == 0 and cl.waited == 0
-    assert [x["status"] for x in cl.stats()["errors"]] == ["UNAVAILABLE", "UNAVAILABLE"]
+    assert not isinstance(e.value, gemini.GeminiQuota) and "503" in str(e.value)
+    assert [s for s in c.sleeps if s >= 10] == [10.0, 20.0] and cl.waited == 30.0
+    assert cl.stats()["rate_limited"] == 0 and cl.stats()["requests"] == 3
+    assert [x["status"] for x in cl.stats()["errors"]] == ["UNAVAILABLE"] * 3
 
 
 # ----------------------------------------------------------------------------- pacing

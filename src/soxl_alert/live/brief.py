@@ -39,13 +39,18 @@ from soxl_alert.live import (
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO, TREND_KO, VOL_KO
 
 TITLE = "AI 토론 (통상 해석, 검증된 예측 아님)"  # decision record 33
-EXCLUDED_KO = {"rejected": "제외 (규칙 위반)", "truncated": "제외 (응답 잘림)"}
+EXCLUDED_KO = {
+    "rejected": "제외 (규칙 위반)",
+    "truncated": "제외 (응답 잘림)",
+    "capped": "제외 (요청 상한)",  # decision record 35
+}
 WHY_KO = {
     "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
     "truncated": "LLM 응답이 길이 한도에서 잘려 버렸다",
     "unavailable": "LLM 호출 실패",
     "quota_rate": "Gemini 사용량 한도",  # decision record 34
     "quota_daily": "Gemini 일일 한도",
+    "request_cap": "Gemini 요청 상한",  # decision record 35
     "disabled": "사용하지 않음",
 }
 
@@ -126,7 +131,10 @@ def commentary_lines(c: dict) -> list[str]:
             out.append(f"- 답변({target}): {EXCLUDED_KO[excluded['answer']['code']]}")
     elif "critic" in excluded:
         out.append(f"- 비판: {EXCLUDED_KO[excluded['critic']['code']]}")
-    out.append(f"요약: {c['summary']}")
+    if c.get("summary"):
+        out.append(f"요약: {c['summary']}")
+    elif excluded.get("summary", {}).get("code") in EXCLUDED_KO:  # decision record 35
+        out.append(f"요약: {EXCLUDED_KO[excluded['summary']['code']]}")
     return out
 
 

@@ -30,10 +30,10 @@ import re
 import time
 
 from soxl_alert.agents.debate import Debate, sha256_text
-from soxl_alert.live import gemini, secrets
+from soxl_alert.live import gemini, repetition, secrets
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO
 
-PROMPT_VERSION = "live-v8"  # v8: 33 addendum 3; v7: addendum 2; v6: 32, 33; v5: debate (29)
+PROMPT_VERSION = "live-v9"  # v9: 35; v8: 33 addendum 3; v7: addendum 2; v6: 32, 33; v5: debate (29)
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # three opinions, one critique, one answer, one summary
 MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
@@ -85,8 +85,6 @@ MAX_VALUES = 2  # input values one reply may repeat (decision record 33)
 # The usual interpretation (decision record 33): these words only in a sentence with "통상" and a
 # "~로 본다 / 해석한다 / 해석된다 / 여겨진다" form (or the noun "해석", as in a critique).
 INTERPRETATION_WORDS = (
-    "과매수",
-    "과매도",
     "반등",
     "조정",
     "되돌림",
@@ -99,6 +97,43 @@ INTERPRETATION_WORDS = (
     "상승 전환",
     "하락 전환",
     "추세 전환",
+)
+# Decision record 35: 과매수 / 과매도 are the definitional names of an RSI / stochastic state,
+# allowed without the usual form, but not in a sentence with a prediction form.
+DEFINITION_WORDS = ("과매수", "과매도")
+DEFINITION_PREDICTION = (
+    "곧",
+    "오를",
+    "내릴",
+    "반등할",
+    "상승할",
+    "하락할",
+    "회복할",
+    "반등하겠",
+    "오르겠",
+    "내리겠",
+    "상승하겠",
+    "하락하겠",
+)
+# Decision record 35: indicator names the input does not carry (a fixed list).
+FOREIGN_INDICATORS = (
+    "골든크로스",
+    "골든 크로스",
+    "데드크로스",
+    "데드 크로스",
+    "MACD",
+    "볼린저",
+    "일목",
+    "이격도",
+    "CCI",
+    "ADX",
+    "OBV",
+    "피보나치",
+    "엘리엇",
+)
+CROSS_RULE = (
+    "스토캐스틱 교차는 '%K의 %D 상향 교차' 또는 '%K의 %D 하향 교차'로 쓴다. 골든크로스·데드크로스·"
+    "MACD처럼 입력에 없는 지표 이름은 쓰지 않는다."
 )
 USUAL_FORM = re.compile(
     r"(으로|로)\s*(본다|봅니다|해석한다|해석합니다|해석된다|해석됩니다|여겨진다|여겨집니다)"
@@ -220,7 +255,7 @@ TITLES = {
 }
 # Addendum 3: the sentence frame given to the critique and the answer, with the two examples.
 FRAME_RULE = (
-    "방향 단어(반등, 조정, 상승, 하락, 과매수, 과매도 등)는 신호나 해석의 신뢰도를 평가하는 "
+    "방향 단어(반등, 조정, 상승, 하락 등)는 신호나 해석의 신뢰도를 평가하는 "
     "문장에서만 쓴다. 이 틀로 쓴다: " + " / ".join(f'"{x}"' for x in FRAME_EXAMPLES)
 )
 MANDATES = {
@@ -238,8 +273,8 @@ MANDATES = {
     "answer": "비판자가 너의 의견에 반론했다. 그 반론을 받아들이거나 이유를 들어 반박한다. "
     + FRAME_RULE,
     "summary": "의견, 비판, 답변을 모두 반영해 오늘 상태와 조건형 관전 포인트(예: E밴드 하단을 "
-    "되찾는지)를 말한다. 20일선은 관전 포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 예측하지 "
-    "않는다.",
+    "되찾는지)를 말한다. 비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다. 20일선은 관전 "
+    "포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 예측하지 않는다.",
 }
 RULES = """규칙:
 - 모든 문장은 ~습니다/~입니다 체로 쓴다.
@@ -249,9 +284,12 @@ RULES = """규칙:
 - 경보 단계는 입력의 stage(한국어) 그대로다. 단계를 바꾸거나 다른 단계 이름을 쓰지 않는다.
 - 영어 단계 이름(NORMAL, WATCH, WARNING, HIGH ALERT, ABSTAIN)은 쓰지 않는다.
 - 백테스트 성적(적중률·재현율·경보율 등) 얘기는 하지 않는다.
-- 보조지표 상태의 통상 해석은 말해도 된다. 과매수·과매도·반등·조정·상승 신호·하락 신호 같은 말은
+- 과매수·과매도는 RSI·스토캐스틱 상태의 이름으로 그대로 쓸 수 있다(예: "RSI는 과매도 구간입니다").
+  같은 문장에서 앞날을 말하지 않는다.
+- 보조지표 상태의 통상 해석은 말해도 된다. 반등·조정·상승 신호·하락 신호 같은 말은
   "통상 ~로 봅니다", "통상 ~로 해석합니다", "통상 ~신호로 여겨집니다" 형태로만 쓴다. 비판·답변은
   방향 단어를 신호나 해석의 신뢰도를 평가하는 문장("~를 반등 신호로 보기 어렵습니다")에서만 쓴다.
+- {cross}
 - 앞날을 단정하거나 예측하지 않는다("오를 것이다", "가능성이 높다", "예상된다" 금지). 확률·목표가를
   말하지 않고 매매를 권하지 않는다(위험 관리·전략·대응·비중·진입·청산·손절·매수·매도 같은 말을 쓰지
   않는다). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
@@ -266,6 +304,14 @@ FORMATS = {
     "answer": '{"stage": "<입력 stage 그대로>", "opinion": "<한국어>"}',
     "summary": '{"stage": "<입력 stage 그대로>", "opinion": "<한국어>"}',
 }
+
+
+class Capped(RuntimeError):
+    """The run's Gemini request cap is reached (decision record 35): the remaining rounds are
+    skipped and what passed is kept."""
+
+
+CAP_ERRORS = (Capped, gemini.GeminiBudget)
 
 
 class Violation(ValueError):
@@ -390,6 +436,17 @@ def check_v6(
                 errs.append("20-day line in the summary only as a conditional watch point")
     if kind == "opinion" and role == "regime":
         errs += regime_focus(text, facts)
+    for sent in split_sentences(bare):  # decision record 35
+        defined = [w for w in DEFINITION_WORDS if w in sent]
+        future = [t for t in (*PREDICTION_TERMS, *DEFINITION_PREDICTION) if t in sent]
+        if defined and future:
+            errs.append(f"{defined[0]!r} with a prediction form {future[0]!r} in one sentence")
+    facts_text = json.dumps(facts, ensure_ascii=False).lower()
+    for name in FOREIGN_INDICATORS:
+        if name.lower() in text.lower() and name.lower() not in facts_text:
+            errs.append(
+                f"indicator {name!r} is not in the input (stochastic cross: '%K의 %D 상향 교차')"
+            )
     for t in PREDICTION_TERMS:
         if t in bare:
             errs.append(f"prediction, probability or target term {t!r}")
@@ -504,7 +561,9 @@ def prompt(
         f"{MAX_SENTENCES}문장 이하, {MAX_CHARS[kind] if chars is None else chars}자 이하로 쓴다. "
         f"답은 JSON 하나만: {FORMATS[kind]}"
     )
-    head = f"역할: {TITLES[role]}\n임무: {mandate}\n\n{RULES.format(limit=limit)}\n"
+    head = (
+        f"역할: {TITLES[role]}\n임무: {mandate}\n\n{RULES.format(limit=limit, cross=CROSS_RULE)}\n"
+    )
     body = f"\n입력 JSON:\n{facts_json}\n"
     if context:
         body += f"\n토론:\n{context}\n"
@@ -519,6 +578,10 @@ def run(facts: dict, env=None, generate=None) -> dict:
     if generate is None:
         generate = gemini.Client(env)
     stats = getattr(generate, "stats", None)
+
+    def requests_used() -> int:  # HTTP requests (a client), else calls (a plain function)
+        return stats()["requests"] if stats else calls
+
     facts_json = json.dumps(facts, ensure_ascii=False)
     if len(facts_json) > MAX_INPUT_CHARS:
         return {"valid": False, "rounds": [], "summary": None, "reason": "input too large"}
@@ -534,6 +597,8 @@ def run(facts: dict, env=None, generate=None) -> dict:
         for retry in range(1 + TRUNCATION_RETRIES):
             if calls >= MAX_CALLS:
                 raise Violation("call limit reached")
+            if requests_used() >= gemini.REQUEST_CAP:  # decision record 35
+                raise Capped(f"Gemini request cap {gemini.REQUEST_CAP} reached")
             calls += 1
             t0 = time.time()
             raw, usage = generate(p, tokens, env)
@@ -611,6 +676,11 @@ def run(facts: dict, env=None, generate=None) -> dict:
         roles |= {"critic": critique is not None, "answer": answer is not None}
         roles["summary"] = summary is not None
         texts = [*ops.values(), *(x for x in (critique and critique["text"], answer, summary) if x)]
+        sim = (
+            round(repetition.jaccard(summary, critique["text"]), 3)
+            if valid and summary and critique
+            else None
+        )
         return {
             "valid": valid,
             "code": code,
@@ -627,7 +697,16 @@ def run(facts: dict, env=None, generate=None) -> dict:
             "calls": calls,
             "truncated_calls": sum(1 for r in rounds if r.get("truncated")),
             "gemini": stats() if stats else None,
+            "summary_critique_similarity": sim,  # descriptive only (decision record 35)
         }
+
+    capped: str | None = None
+
+    def cap(e: Exception, rounds_left: tuple[str, ...]) -> None:
+        nonlocal capped
+        capped = str(secrets.safe(e, env))[:300]
+        for r in rounds_left:
+            excluded.setdefault(r, {"code": "capped", "reason": capped})
 
     try:
         for i, r in enumerate(OPINION_ROLES):  # a failing role is left out (record 28)
@@ -636,7 +715,12 @@ def run(facts: dict, env=None, generate=None) -> dict:
                 ops[r] = ask(1, r, "opinion", remaining=later)["opinion"]
             except Violation as e:
                 excluded[r] = exclusion(e)
+            except CAP_ERRORS as e:
+                cap(e, (*OPINION_ROLES[i:], "critic", "answer", "summary"))
+                break
         if len(ops) < MIN_OPINIONS:
+            if capped:
+                return result(False, "request_cap", capped)
             why = "; ".join(f"{r}: {x['reason']}" for r, x in excluded.items())
             code = (
                 "truncated"
@@ -645,25 +729,32 @@ def run(facts: dict, env=None, generate=None) -> dict:
             )
             return result(False, code, f"fewer than {MIN_OPINIONS} opinions passed ({why})"[:300])
         targets = tuple(ROLE_KO[r] for r in ops)
-        try:
-            c = ask(2, "critic", "critic", lines(), targets, remaining=2)
-            critique = {"target": TARGET_KO[c["target"]], "text": c["opinion"]}
-        except Violation as e:
-            excluded["critic"] = exclusion(e)
-            excluded["answer"] = {"code": "skipped", "reason": "no critique"}
-        if critique:
+        if not capped:
+            try:
+                c = ask(2, "critic", "critic", lines(), targets, remaining=2)
+                critique = {"target": TARGET_KO[c["target"]], "text": c["opinion"]}
+            except Violation as e:
+                excluded["critic"] = exclusion(e)
+                excluded["answer"] = {"code": "skipped", "reason": "no critique"}
+            except CAP_ERRORS as e:
+                cap(e, ("critic", "answer", "summary"))
+        if critique and not capped:
             t = critique["target"]
             ctx = lines() + "\n위 비판은 너의 의견에 대한 것이다."
             try:
                 answer = ask(3, t, "answer", ctx, remaining=1)["opinion"]
             except Violation as e:
                 excluded["answer"] = exclusion(e)
-        try:
-            summary = ask(4, "summary", "summary", lines())["opinion"]
-        except Violation as e:  # the summary must pass, or the whole commentary goes
-            x = exclusion(e)
-            summary = None
-            return result(False, x["code"], x["reason"])
+            except CAP_ERRORS as e:
+                cap(e, ("answer", "summary"))
+        if not capped:
+            try:
+                summary = ask(4, "summary", "summary", lines())["opinion"]
+            except Violation as e:  # decision record 35: only the summary is left out
+                excluded["summary"] = exclusion(e)
+                summary = None
+            except CAP_ERRORS as e:
+                cap(e, ("summary",))
     except gemini.GeminiQuota as e:  # a 429 given up on (decision record 34)
         return result(False, e.kind, str(secrets.safe(e, env))[:300])
     except Exception as e:  # noqa: BLE001 (any failure -> numbers only; message masked)

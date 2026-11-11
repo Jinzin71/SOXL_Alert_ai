@@ -14,6 +14,9 @@ the client waits ``retryDelay`` (capped at 90 s) or 20 s then 40 s, at most two 
 most 240 s of waiting per run (``Client``), then gives up ("quota_rate"). Consecutive calls of one
 run are at least ``GEMINI_MIN_INTERVAL_S`` (default 4) seconds apart.
 
+Decision record 35: a 503 waits ``retryDelay`` (capped at 90 s) or 10 s then 20 s, within the same
+240 s budget; one run sends at most ``REQUEST_CAP`` (12) HTTP requests (``GeminiBudget``).
+
 Response handling (decision record 27; Gemini API reference
 https://ai.google.dev/api/generate-content and thinking guide
 https://ai.google.dev/gemini-api/docs/thinking, both read 2026-11-09):
@@ -63,6 +66,8 @@ RATE_WAITS_S = (20.0, 40.0)  # a rate 429 without retryDelay
 RETRY_DELAY_CAP_S = 90.0
 WAIT_BUDGET_S = 240.0  # all 429 waiting in one run
 MIN_INTERVAL_S = 4.0
+UNAVAILABLE_WAITS_S = (10.0, 20.0)  # a 503 without retryDelay (decision record 35)
+REQUEST_CAP = 12  # HTTP requests per run (decision record 35)
 DIAGNOSED = (429, 503)
 DAILY_CODES = frozenset({"quota_exceeded"})  # documented: "You have exceeded your daily quota."
 DAILY_MARKS = ("perday", "per_day")  # in quotaId / quotaMetric: an observed form, not documented
@@ -88,6 +93,12 @@ class GeminiQuota(GeminiUnavailable):
     def __init__(self, message: str, kind: str, diagnostics: dict | None = None):
         super().__init__(message, diagnostics)
         self.kind = kind
+
+
+class GeminiBudget(GeminiUnavailable):
+    """The run's request cap would be passed (decision record 35); nothing more is sent."""
+
+    kind = "request_cap"
 
 
 def min_interval(env=None) -> float:
@@ -214,8 +225,16 @@ def parse_response(doc: dict) -> tuple[str, dict]:
 class Client:
     """One run's Gemini calls: pacing, the 429 waits and their budget, and the counts."""
 
-    def __init__(self, env=None, post=http_post, sleep=time.sleep, clock=time.monotonic):
+    def __init__(
+        self,
+        env=None,
+        post=http_post,
+        sleep=time.sleep,
+        clock=time.monotonic,
+        max_requests: int = REQUEST_CAP,
+    ):
         self.env, self.post, self.sleep, self.clock = env, post, sleep, clock
+        self.max_requests = max_requests
         self.min_interval = min_interval(env)
         self.requests = 0
         self.rate_limited = 0
@@ -236,6 +255,7 @@ class Client:
             "rate_limited": self.rate_limited,
             "waited_s": round(self.waited, 1),
             "min_interval_s": self.min_interval,
+            "request_cap": self.max_requests,
             "errors": self.errors[-5:],
             "error_docs": ERROR_DOCS,
         }
@@ -247,8 +267,10 @@ class Client:
         model = model_name(env)
         body = json.dumps(request_body(prompt, max_output_tokens, model)).encode()
         headers = {"Content-Type": "application/json", "x-goog-api-key": key}
-        failures, rate_retries, last = 0, 0, None
+        failures, rate_retries, busy_retries, last = 0, 0, 0, None
         while True:
+            if self.requests >= self.max_requests:
+                raise GeminiBudget(f"Gemini request cap {self.max_requests} reached")
             self._pace()
             self.requests += 1
             try:
@@ -269,11 +291,31 @@ class Client:
                     self.sleep(wait)
                     self.waited += wait
                     continue
+                if e.code == 503:
+                    wait = self._busy_wait(diag, busy_retries, last)
+                    busy_retries += 1
+                    self.sleep(wait)
+                    self.waited += wait
+                    continue
             except Exception as e:  # noqa: BLE001 (masked and re-raised below)
                 last = secrets.safe(e, env)
             failures += 1
             if failures > RETRIES:
                 raise GeminiUnavailable(f"Gemini call failed after {failures} tries: {last}")
+
+    def _busy_wait(self, diag: dict, done: int, last) -> float:
+        """Seconds to wait after a 503 (decision record 35), or GeminiUnavailable."""
+        if done >= len(UNAVAILABLE_WAITS_S):
+            raise GeminiUnavailable(f"Gemini call failed after {done} waits on 503: {last}", diag)
+        d = diag.get("retry_delay_s")
+        wait = min(d, RETRY_DELAY_CAP_S) if d is not None else UNAVAILABLE_WAITS_S[done]
+        if self.waited + wait > WAIT_BUDGET_S:
+            raise GeminiUnavailable(
+                f"Gemini 503: waiting {wait:.0f} s more would pass the "
+                f"{WAIT_BUDGET_S:.0f} s budget",
+                diag,
+            )
+        return wait
 
     def _rate_wait(self, diag: dict, done: int) -> float:
         """Seconds to wait before calling again after a 429, or GeminiQuota."""

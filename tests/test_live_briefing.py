@@ -1104,7 +1104,7 @@ def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, c
     by = {x["name"]: x["value"] for x in items}
     assert isinstance(by["VIX 1년 순위"], int) and isinstance(by["SOXL 20일 변동성(연율)"], int)
     assert isinstance(by["3일 기준 폭(±)"], int)
-    assert DB.PROMPT_VERSION == "live-v8" and "backtest" not in json.dumps(facts)
+    assert DB.PROMPT_VERSION in ("live-v8", "live-v9") and "backtest" not in json.dumps(facts)
 
 
 def test_message_numbers_are_the_llm_input_numbers(root, cfg):
@@ -1237,14 +1237,17 @@ def test_the_whole_commentary_is_at_most_600_characters(root, cfg):
     )
 
 
-def test_fewer_than_two_opinions_or_a_failed_summary_discards_everything(root, cfg):
+def test_fewer_than_two_opinions_discards_everything_a_failed_summary_only_itself(root, cfg):
     facts = facts_of(root, cfg)
     one = DB.run(facts, env=ENV, generate=role_llm({"quant": ["WATCH"], "regime": ["WATCH"]}))
     assert not one["valid"] and "fewer than 2" in one["reason"] and one["opinions"] == {}
+    # decision record 35 (live-v9): a failed summary leaves out the summary alone (it used to
+    # discard the whole commentary)
     no_sum = DB.run(facts, env=ENV, generate=role_llm({"summary": ["오늘 단계는 NORMAL이다."]}))
-    assert not no_sum["valid"] and no_sum["summary"] is None
+    assert no_sum["valid"] and no_sum["partial"] and no_sum["summary"] is None
+    assert no_sum["excluded"]["summary"]["code"] == "rejected" and len(no_sum["opinions"]) == 3
     alert = {"as_of": "2026-11-06", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
-    assert LB.message(alert, {}, None, no_sum).splitlines()[-1].startswith("없음 (")
+    assert LB.message(alert, {}, None, no_sum).splitlines()[-1] == "요약: 제외 (규칙 위반)"
 
 
 def test_role_validity_and_lengths_reach_the_live_log_and_the_report(root, cfg):
