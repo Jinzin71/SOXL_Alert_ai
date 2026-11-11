@@ -1509,8 +1509,10 @@ def test_range_5d_also_null_then_the_session_is_rebuilt_from_intraday_bars(root,
     assert all(u.startswith("https://query1.finance.yahoo.com/") for u in urls)
 
 
-def test_a_rebuilt_close_off_by_more_than_0_1_percent_is_refused(root, cfg):
-    g = yahoo(mock_market(), null_last=("SOXL",), null_5d=("SOXL",), rmp_shift=0.002)
+def test_a_last_bar_off_by_more_than_1_percent_is_refused(root, cfg):
+    # record 30 addendum 2: the close is regularMarketPrice, checked within 1% of the last bar
+    # (was 0.1% of the rebuilt close)
+    g = yahoo(mock_market(), null_last=("SOXL",), null_5d=("SOXL",), rmp_shift=0.0105)
     said = []
     res = run(root, cfg, send=True, post=ok_post([]), getter=g, say=said.append)
     assert res["status"] == "NO_DATA" and res["missing"] == ["SOXL"]
@@ -1518,7 +1520,7 @@ def test_a_rebuilt_close_off_by_more_than_0_1_percent_is_refused(root, cfg):
     assert a["row_state"] == "null" and a["null_columns"] == ["open", "high", "low", "close"]
     assert "regularMarketPrice" in a["fill_tried"][-1]["refused"]
     assert any("행 있음·값 비어 있음" in x and "보완 거부" in x for x in said)
-    ok = yahoo(mock_market(), null_last=("SOXL",), null_5d=("SOXL",), rmp_shift=0.0009)
+    ok = yahoo(mock_market(), null_last=("SOXL",), null_5d=("SOXL",), rmp_shift=0.009)
     assert run(root, cfg, send=True, post=ok_post([]), getter=ok)["status"] == "BRIEFED"
 
 
@@ -1542,7 +1544,7 @@ def test_four_null_rows_and_a_complete_vix_are_briefed(root, cfg):
 
 def test_a_missing_row_and_a_null_row_are_told_apart(root):
     m = market_where({"SOXL": dt.date(2026, 11, 5)})  # no row at all
-    g = yahoo(m, null_last=("SOXX",), null_5d=("SOXX",), rmp_shift=0.01)  # a null, unfillable row
+    g = yahoo(m, null_last=("SOXX",), null_5d=("SOXX",), rmp_shift=0.02)  # a null, unfillable row
     manifest = D.fetch(root, NOW, get=g)
     st = D.ticker_status(manifest, dt.date(2026, 11, 6))
     assert st["SOXL"]["row_state"] == "missing" and st["SOXL"]["null_columns"] is None

@@ -80,7 +80,13 @@ def chart_url(symbol: str, start: dt.date, end: dt.date, host: str = HOSTS[0]) -
     p1 = int(dt.datetime.combine(start, dt.time(), dt.UTC).timestamp())
     p2 = int(dt.datetime.combine(end + dt.timedelta(days=1), dt.time(), dt.UTC).timestamp())
     q = urllib.parse.urlencode(
-        {"period1": p1, "period2": p2, "interval": "1d", "includeAdjustedClose": "true"}
+        {
+            "period1": p1,
+            "period2": p2,
+            "interval": "1d",
+            "includeAdjustedClose": "true",
+            "events": "div|split",  # record 30 addendum 2: close_from_meta checks the date
+        }
     )
     if host not in HOSTS:
         raise ValueError(f"unknown chart host {host}")
@@ -157,7 +163,9 @@ def fetch(
         null_expected = next((r for r in nulls if r["date"] == str(last)), None)
         filled = None
         if null_expected and pd.Timestamp(last) not in df.index:  # record 30 addition
-            row, filled = FL.fill(sym, last, df.iloc[-1], host, get_with_retry, get, sleep)
+            row, filled = FL.fill(
+                sym, last, df.iloc[-1], host, get_with_retry, get, sleep, payload=payload
+            )
             if row is not None:
                 add = pd.DataFrame([row], index=pd.DatetimeIndex([pd.Timestamp(last)], name="date"))
                 df = pd.concat([df, add[df.columns]]).sort_index()
