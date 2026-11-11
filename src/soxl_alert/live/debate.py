@@ -511,9 +511,14 @@ def prompt(
     return (head + body)[: MAX_INPUT_CHARS + len(head)]
 
 
-def run(facts: dict, env=None, generate=gemini.generate) -> dict:
+def run(facts: dict, env=None, generate=None) -> dict:
     """Returns {"valid", "opinions", "critique", "answer", "summary", "excluded", "role_valid",
-    "rounds", "calls", ...}; ``facts`` is the live-v5 input (``llminput.build``)."""
+    "rounds", "calls", "gemini", ...}; ``facts`` is the live-v5 input (``llminput.build``).
+    Without ``generate`` one ``gemini.Client`` serves the whole run (pacing and the 429 budget,
+    decision record 34)."""
+    if generate is None:
+        generate = gemini.Client(env)
+    stats = getattr(generate, "stats", None)
     facts_json = json.dumps(facts, ensure_ascii=False)
     if len(facts_json) > MAX_INPUT_CHARS:
         return {"valid": False, "rounds": [], "summary": None, "reason": "input too large"}
@@ -621,6 +626,7 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
             "reason": reason,
             "calls": calls,
             "truncated_calls": sum(1 for r in rounds if r.get("truncated")),
+            "gemini": stats() if stats else None,
         }
 
     try:
@@ -658,6 +664,8 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
             x = exclusion(e)
             summary = None
             return result(False, x["code"], x["reason"])
+    except gemini.GeminiQuota as e:  # a 429 given up on (decision record 34)
+        return result(False, e.kind, str(secrets.safe(e, env))[:300])
     except Exception as e:  # noqa: BLE001 (any failure -> numbers only; message masked)
         return result(False, "unavailable", str(secrets.safe(e, env))[:300])
     return result(True, None, None)

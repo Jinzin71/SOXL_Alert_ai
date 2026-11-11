@@ -130,7 +130,7 @@ def test_telegram_and_gemini_errors_are_masked():
         telegram.send("hi", env=ENV, post=boom)
     assert all(v not in str(e.value) for v in ENV.values())
     with pytest.raises(gemini.GeminiUnavailable) as e2:
-        gemini.generate("p", 10, env=ENV, post=boom)
+        gemini.generate("p", 10, env=ENV, post=boom, sleep=lambda s: None)
     assert all(v not in str(e2.value) for v in ENV.values())
 
 
@@ -462,13 +462,15 @@ def test_gemini_failure_retries_once_then_numbers_only(root, cfg):
         raise TimeoutError("timed out")
 
     with pytest.raises(gemini.GeminiUnavailable):
-        gemini.generate("p", 10, env=ENV, post=flaky)
+        gemini.generate("p", 10, env=ENV, post=flaky, sleep=lambda s: None)
     assert len(calls) == 2
     res = run(
         root,
         cfg,
         use_llm=True,
-        generate=lambda p, n, env=None: gemini.generate(p, n, env=env, post=flaky),
+        generate=lambda p, n, env=None: gemini.generate(
+            p, n, env=env, post=flaky, sleep=lambda s: None
+        ),
     )
     assert res["status"] == "BRIEFED" and "없음 (LLM 호출 실패)" in res["message"]
 

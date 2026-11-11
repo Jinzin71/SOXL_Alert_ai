@@ -269,9 +269,23 @@ def report(log: Path) -> dict:
         },
         "next_day_t8": _t8_summary(es),
         "ma20_arithmetic": _ma20_summary(es),
+        "gemini_by_date": _gemini_by_date(briefs),
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
     }
+
+
+def _gemini_by_date(briefs: list[dict]) -> dict:
+    """Gemini HTTP requests and 429 responses per brief date (decision record 34); briefs from
+    before the counts were logged are left out."""
+    out: dict[str, dict] = {}
+    for e in briefs:
+        if e.get("gemini_requests") is None:
+            continue
+        d = out.setdefault(e["date"], {"requests": 0, "rate_limited": 0})
+        d["requests"] += e["gemini_requests"]
+        d["rate_limited"] += e.get("gemini_429") or 0
+    return dict(sorted(out.items()))
 
 
 def _mean(xs: list[float]) -> float | None:

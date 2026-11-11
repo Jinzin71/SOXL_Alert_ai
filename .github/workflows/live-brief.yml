@@ -28,12 +28,13 @@ jobs:
   brief:
     # pinned: ubuntu-latest moves to 26.04 between 2026-10-19 and 2026-11-19 (record 27)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30  # decision record 34: data ~4 min + 24 paced calls + 429 waits <= 4 min
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      GEMINI_MIN_INTERVAL_S: ${{ vars.GEMINI_MIN_INTERVAL_S }}  # empty: 4 s (record 34)
     steps:
       - name: Preflight (skip quietly until the three secrets are registered; values never shown)
         id: pre

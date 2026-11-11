@@ -44,6 +44,8 @@ WHY_KO = {
     "rejected": "LLM 출력의 단계·수치·표현이 규칙과 달라 버렸다",
     "truncated": "LLM 응답이 길이 한도에서 잘려 버렸다",
     "unavailable": "LLM 호출 실패",
+    "quota_rate": "Gemini 사용량 한도",  # decision record 34
+    "quota_daily": "Gemini 일일 한도",
     "disabled": "사용하지 않음",
 }
 
@@ -306,6 +308,7 @@ def run(
                 "role_valid": {k: False for k in commentary.get("role_valid", {})},
                 "calls": commentary.get("calls"),
                 "truncated_calls": commentary.get("truncated_calls", 0),
+                "gemini": commentary.get("gemini"),
             }
         text = message(alert, facts, nd, commentary, arith)
         rep = repetition.measure(
@@ -369,6 +372,7 @@ def run(
                 "commentary_code": commentary.get("code"),
                 "commentary_roles": commentary.get("role_valid"),
                 "commentary_chars": commentary.get("chars"),
+                **_gemini_log(commentary),
                 "commentary_summary_text": commentary.get("summary")
                 if commentary.get("valid")
                 else None,
@@ -467,7 +471,38 @@ def commentary_summary(c: dict, message_chars: int | None = None, rep: dict | No
         lines.append(f"반복(최근 요약과 유사도): 평균 {rep['mean']} · 최대 {rep['max']}")
     if c.get("reason"):
         lines.append(f"사유: {c['reason']}")
+    g = c.get("gemini")
+    if g:
+        lines.append(
+            f"Gemini: 요청 {g['requests']}회 · 429 {g['rate_limited']}회 · 대기 {g['waited_s']}초"
+            f" · 호출 간격 {g['min_interval_s']}초"
+        )
+        if g.get("errors"):
+            lines.append("Gemini 마지막 오류: " + gemini_error_text(g["errors"][-1]))
     return "\n".join(lines)
+
+
+def gemini_error_text(d: dict) -> str:
+    """One error diagnosis (decision record 34); a field the body did not carry reads 없음."""
+
+    def v(x):
+        return "없음" if x in (None, "", []) else x
+
+    quota = ", ".join(f"{v(q['quota_id'])}/{v(q['quota_metric'])}" for q in d.get("quota") or [])
+    return (
+        f"HTTP {d['http_status']} · code {v(d.get('code'))} · status {v(d.get('status'))}"
+        f" · quotaId/quotaMetric {v(quota)} · retryDelay {v(d.get('retry_delay'))}"
+        f" · message {v(d.get('message'))}"
+    )
+
+
+def _gemini_log(c: dict) -> dict:
+    g = c.get("gemini") or {}
+    return {
+        "gemini_requests": g.get("requests"),
+        "gemini_429": g.get("rate_limited"),
+        "gemini_wait_s": g.get("waited_s"),
+    }
 
 
 def failure_hint(exc: BaseException) -> str | None:
