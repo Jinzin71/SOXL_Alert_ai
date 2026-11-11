@@ -1055,6 +1055,40 @@ Yahoo 시도 2 (query2.finance.yahoo.com): SOXL 마지막 2026-11-06 (있음, �
 
 **사용자에게:** 수정 뒤 Actions에서 `mode: dry-run`을 실행하면 11-09(또는 그 뒤 최신 거래일) 해설(live-v5)을 확인할 수 있다. 실행 로그의 "Yahoo 시도" 줄에 티커별 상태가 나온다. 예: `보완함 range_5d`, `행 있음·값 비어 있음 …`
 
+### 13-6. 보충 2: 종가만 비어 있는 행 (30절 보충 2, 2026-11-11)
+
+**현상 (dry-run run 42937592969, 2026-11-11 01:15 UTC)**
+- SOXL 2026-11-10 행: `row_state` null, `null_columns` `["close"]`뿐. 시가·고가·저가는 있었다.
+- `regularMarketTime` 2026-11-10T21:00Z(16:00 ET), 마지막 timestamp 14:30Z, 행 수 1,199.
+- `range_5d`도 비어 있었다. `intraday_rebuild`는 5분봉 78개로 만들었지만, 마지막 봉 종가 55.90이 `regularMarketPrice` 56.06과 0.29% 달라(기준 0.1%) 거부했다.
+- SOXX(146.45 / 146.59), QQQ(674.81 / 674.76), SPY(749.94 / 749.92)는 같은 실행에서 `intraday_rebuild`로 채워졌다(마지막 봉 / `regularMarketPrice`).
+- 결과는 4회 가져오기 뒤 `no_data`. 같은 날 22:30 UTC 정기 실행에서는 이 행이 완전했다(56.06).
+- 원인: 미국 공식 종가는 마감 동시호가 가격이라 마지막 5분봉 종가와 다를 수 있다.
+
+**수정**
+1. **새 1단계 `close_from_meta`:** 기대 거래일 행에서 종가만 비어 있을 때. 모두 만족해야 쓴다.
+   - 거래량이 있다(없으면 만들지 않고 다음 단계).
+   - 같은 응답의 `regularMarketTime`이 그날 16:00 ET 이후, 다음 거래일 09:30 ET 전이다.
+   - 그날 배당·분할이 없다. 이를 보려고 일봉 요청에 `events=div|split`를 붙였다(가격 처리는 그대로).
+   - `regularMarketPrice`가 그 행의 저가~고가 안이다.
+   - 종가 = `regularMarketPrice`. 시가·고가·저가·거래량은 행의 값. 수정주가 계수는 직전 완전한 행의 수정 종가 / 원 종가.
+2. **순서:** `close_from_meta` → `range_5d` → `intraday_rebuild`. 종가 외에도 비면 `close_from_meta`는 건너뛴다.
+3. **`intraday_rebuild`:** 종가 = `regularMarketPrice`. 쓰는 조건: `regularMarketTime`이 그날, 가격이 재구성 저가~고가 안, 마지막 5분봉 종가와 차이 1% 이내, 배당·분할 없음(일봉·5일·장중 응답 모두). 차이는 `close_diff`(마지막 봉 / `regularMarketPrice` − 1)로 남긴다. 11-10 SOXL 값(−0.29%)은 통과한다.
+4. 로그 표기: `보완함 close_from_meta` / `보완함 range_5d` / `보완함 intraday_rebuild`. `fill_check`는 그대로다.
+
+**시험 (`tests/test_live_fill_close.py`, 12개)**
+- 종가만 null → `close_from_meta`로 채움. 다른 요청은 보내지 않음. 시가·고가·저가·거래량은 행의 값, 종가는 계수 적용
+- `regularMarketTime`이 마감 전(15:55 ET) → 거부, 뒤 단계로 채움
+- `regularMarketTime`이 다음 거래일 개장(09:30 ET) 이후 → 거부
+- 가격이 행 범위 밖(×1.04, ×0.96) → 거부
+- 배당일 → 모든 단계 거부, `no_data`
+- 거래량도 비면 → 거부(만들어내지 않음)
+- 시가~종가 모두 null → `close_from_meta` 없이 `range_5d` → `intraday_rebuild`
+- 11-10 실제 값(55.90 / 56.06): `intraday_rebuild` 통과, 종가 56.06, `close_diff` −0.29%
+- 마지막 봉과 1% 넘게 차이(−1.18%) → 거부. 가격이 재구성 범위 밖 → 거부. 다른 날의 `regularMarketTime` → 거부
+- 기존 시험 두 개는 기준이 바뀌어 수정했다: 0.2% 차이는 이제 통과하므로 거부 사례를 1.05% 차이로, 보완 불가 사례를 2% 차이로 바꿨다.
+- 결함 주입 8가지(마감 전·개장 후 조건, 범위 조건 두 곳, 종가를 마지막 봉으로 되돌림, 1% 대신 0.1%, 거래량 조건, 종가만 빈 행 조건)를 모두 시험이 잡았다.
+
 ## 14. 20일선 산술 줄 (결정 기록 32절, 사용자 결정 2026-11-11)
 
 ### 14-1. 무엇인가
@@ -1380,3 +1414,73 @@ AI 토론 (통상 해석, 검증된 예측 아님)
   - 이번 변경과 무관하게 가끔 실패하는 기존 방화벽 시험이다. 단독으로 5번 다시 돌려 5번 모두 통과했다(15-6 참고).
 
 **사용자에게:** Actions에서 `live-brief`를 `mode: dry-run`으로 실행해 비판과 답변이 나오는지 확인한다. 기술 의견이 phrase를 작은따옴표로 정확히 인용하는지도 그 실행에서 처음 확인된다.
+
+## 16. Gemini 429 대응 (결정 기록 34절, 사용자 결정 2026-11-11)
+
+### 16-1. 현상
+- dry-run run 42934592987(2026-11-11 00:51 UTC): "GeminiUnavailable: Gemini call failed after 2 tries: HTTPError: HTTP Error 429: Too Many Requests"로 해설 전체가 빠졌다.
+- 무료 등급 한도로 보인다. 응답 본문을 읽지 않아 어느 한도였는지는 남지 않았다.
+- 그 뒤 사용자가 API 키를 다른 계정 것으로 바꿨다. 키 값은 기록하지 않는다.
+
+### 16-2. 공식 문서의 오류 형식 (2026-11-11 읽음, 갱신일 표시 없음)
+
+| 항목 | 문서 | 내용 |
+|---|---|---|
+| 본문 형식 | aistudio.google.com/docs/api-errors | `{"error": {"code": "<snake_case>", "message": ...}}` |
+| 429 코드 | 같은 곳 | `rate_limit_exceeded`(분당·초당), `quota_exceeded`(일일), `too_many_requests` |
+| 503 코드 | 같은 곳 | `service_unavailable` |
+| 재시도 권고 | aistudio.google.com/docs/troubleshooting | 429·503은 지수 백오프·지터·최대 횟수 |
+| 일일 한도 초기화 | aistudio.google.com/docs/rate-limits | RPD는 태평양 시간 자정, 한도는 프로젝트 단위 |
+| 공통 형식 | google.aip.dev/193 | `code`(숫자)·`message`·`status`·`details` |
+| `error.status`, `details` | Gemini 문서 | 없음 |
+| `QuotaFailure`(`quotaId`, `quotaMetric`) | Gemini 문서, AIP-193 | 없음 |
+| `RetryInfo`(`retryDelay`) | Gemini 문서, AIP-193 | 없음 |
+
+- api-errors 페이지는 "Interactions API" 오류라고 적혀 있고, `generateContent`에도 같은지는 적혀 있지 않다.
+- 그래서 두 형식을 모두 읽는다. 응답에 없는 필드는 추측하지 않고 null("없음")로 남긴다.
+- 일일 한도 판단: 문서의 `code` `quota_exceeded`, 또는 `quotaId`·`quotaMetric`에 "PerDay"·"per_day". 뒤의 이름 규칙은 문서에 없는 관찰 형식이다.
+
+### 16-3. 수정
+- **진단:** 429·503 본문의 HTTP 상태, `code`, `status`, `message`(키 가림, 300자), `quotaId`·`quotaMetric`, `retryDelay`를 결과 JSON `commentary.gemini.errors`와 실행 로그에 남긴다.
+- **재시도:**
+  - 일일 한도 429 → 기다리지 않고 해설을 버린다(`quota_daily`). 정량 메시지는 보낸다.
+  - 그 밖의 429 → `retryDelay`만큼(상한 90초), 없으면 20초·40초 기다려 최대 2회 더. 실행당 대기 상한 240초. 넘으면 버린다(`quota_rate`).
+  - 429 아닌 실패(503, 시간 초과) → 지금처럼 1회 더.
+- **호출 간격:** 한 실행 안의 연속 호출 사이 최소 4초. `GEMINI_MIN_INTERVAL_S`(저장소 변수, 비우면 4초)로 바꾼다. 실행 하나가 `gemini.Client` 하나를 쓴다.
+- **표시:** "없음 (Gemini 사용량 한도)", "없음 (Gemini 일일 한도)", "없음 (LLM 호출 실패)".
+- **기록:** brief 줄에 `gemini_requests`, `gemini_429`, `gemini_wait_s`. `live-report`의 `gemini_by_date`에 날짜별 요청 수와 429 횟수. dry-run은 실시간 기록을 쓰지 않는다.
+- **워크플로:** `timeout-minutes` 20 → 30. 데이터 최악 약 4분, 해설 24회 × (4초 + 응답 약 15초) ≈ 7.6분, 429 대기 상한 4분, 설치 등 약 2분, 합계 약 17.6분이라 20분은 여유가 없었다.
+- live-v8 해설 규칙, 호출 상한 24회, 예측·확률·목표가·매매 권유 금지, 수치·단계 잠금은 바꾸지 않았다.
+
+### 16-4. 실행 로그 예시 (모의 응답, 실제 Gemini 호출 없음)
+```
+없음 (Gemini 사용량 한도)
+해설 검증: 버림 · 코드 quota_rate · 호출 1회 · 잘림 0회
+사유: GeminiQuota: Gemini still 429 after 2 waits
+Gemini: 요청 3회 · 429 3회 · 대기 60.0초 · 호출 간격 4.0초
+Gemini 마지막 오류: HTTP 429 · code 429 · status RESOURCE_EXHAUSTED · quotaId/quotaMetric GenerateRequestsPerMinutePerProjectPerModel-FreeTier/generativelanguage.googleapis.com/generate_content_free_tier_requests · retryDelay 30s · message You exceeded your current quota. key ***
+```
+- 일일 한도 예시는 "없음 (Gemini 일일 한도)", 요청 1회, 대기 0초였다.
+- 위 본문은 시험용으로 만든 모의 응답이다. 실제 Gemini가 이 필드를 주는지는 다음 dry-run에서 확인된다.
+
+### 16-5. 시험 (`tests/test_live_gemini_quota.py`, 15개, 모두 모의)
+- `retryDelay` 17초 → 17초 기다린 뒤 성공, 진단 필드와 키 가림
+- `retryDelay` 300초 → 90초로 상한
+- `retryDelay` 없음 → 20초, 40초 기다린 뒤 `quota_rate`
+- JSON 아닌 본문 → 20초 기다림, 필드는 없음
+- 일일 한도(`quotaId` PerDay, 문서의 `quota_exceeded`) → 기다리지 않고 `quota_daily`
+- 대기 상한: 90 + 90초 뒤 세 번째 90초는 기다리지 않고 버림
+- 503 → 1회만 더, 429 대기 없음, 진단 기록
+- 호출 간격 4초, 환경변수 1.5초, 잘못된 값은 4초, 이미 간격이 길면 기다리지 않음
+- 메시지 표시 두 가지, JSON·실행 로그·brief 줄·live-report, 기존 "LLM 호출 실패", 실행당 Client 하나, 워크플로 30분
+- 기존 시험 세 곳은 실제 대기를 하지 않도록 `sleep`을 넘기게 바꿨다.
+- 결함 주입 8가지(`retryDelay` 무시, 상한 없음, 일일 한도 무시, 대기 상한 없음, 호출 간격 없음, 재시도 횟수, 진단 기록 안 함, 문서 코드 무시)를 모두 시험이 잡았다.
+
+### 16-6. 확인
+- `pytest -q`: 첫 실행 488 통과 / 9 건너뜀. 보고서 수정 뒤 다시 돌렸을 때 487 통과 / 9 건너뜀 / 1 실패였다.
+  - 실패는 이번 변경과 무관한 기존 불안정 시험 `test_study_firewall.py::test_sample_gate_answers_one_bit_once_per_approved_checkpoint`이다(줄의 시각·해시에 "71"이 우연히 들어가면 실패). 단독 재실행 3/3 통과.
+- `ruff check`, `ruff format --check` 통과.
+
+### 16-7. 사용자에게
+- dry-run 한 번으로 새 API 키, 429 처리, live-v8 비판 규칙을 함께 확인할 수 있다.
+- 같은 날 dry-run은 2~3회 이내로 한다. 무료 등급 일일 한도는 프로젝트 단위로, 태평양 시간 자정에 초기화된다.
