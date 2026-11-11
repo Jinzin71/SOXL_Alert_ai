@@ -1615,3 +1615,57 @@
 - 미래 단정("반등할", "~할 것", "예상", "전망", "가능성"), 확률, 목표가, 매매 권유는 틀과 상관없이 모든 문장에서 검사한다.
 - 2와 3은 검사를 늘리기만 한다.
 - 단계·수치 잠금은 그대로이고, 최종 단계는 언제나 T7 값이다.
+
+## 34. Gemini 429 대응: 진단, 재시도와 호출 간격, 표시 (사용자 결정 2026-11-11, 코드 전)
+
+**현상 (dry-run run 42934592987, 2026-11-11 00:51 UTC)**
+- 해설 전체가 빠졌다. 사유는 "GeminiUnavailable: Gemini call failed after 2 tries: HTTPError: HTTP Error 429: Too Many Requests"였다.
+- 무료 등급의 사용량 한도로 보인다. 응답 본문은 읽지 않았으므로, 어느 한도(분당·일일)였는지는 기록에 없다.
+- 그 뒤 사용자가 API 키를 다른 계정의 것으로 바꿨다. 키 값은 어디에도 기록하지 않는다.
+- 지금까지는 실패하면 곧바로 한 번 더 호출했다(`RETRIES = 1`). 429에는 기다림 없는 재시도가 거의 소용없다.
+
+**공식 문서로 확인한 오류 형식 (2026-11-11 읽음, 페이지에 갱신일 표시 없음)**
+- https://aistudio.google.com/docs/api-errors (옛 주소 ai.google.dev에서 이동):
+  - 본문 형식은 `{"error": {"code": "<snake_case 문자열>", "message": "..."}}`이다.
+  - 429: `rate_limit_exceeded`(분당·초당 요청·토큰 한도), `quota_exceeded`(일일 할당량), `too_many_requests`. 503: `service_unavailable`.
+  - 이 페이지는 "Interactions API" 오류 코드라고 적혀 있다. `generateContent`에 그대로 적용되는지는 적혀 있지 않다.
+- https://aistudio.google.com/docs/troubleshooting: "429 RESOURCE_EXHAUSTED", "503 UNAVAILABLE"이면 재시도하라고 하고, 지수 백오프(예 1·2·4·8초)와 지터, 최대 재시도 수를 권한다. 본문 예시는 없다.
+- https://aistudio.google.com/docs/rate-limits: 한도는 RPM·TPM·RPD로 재고, 키가 아니라 프로젝트 단위다. "Requests per day (RPD) quotas reset at midnight Pacific time."
+- Google API 공통 오류 모델(https://google.aip.dev/193): `{"error": {"code": 429, "message", "status": "RESOURCE_EXHAUSTED", "details": [...]}}` 형식이다. 그 예시의 details는 ErrorInfo·LocalizedMessage·Help이다.
+- **문서에 없음:** Gemini 페이지에는 `error.status`, `error.details`, `google.rpc.QuotaFailure`(`quotaId`, `quotaMetric`), `google.rpc.RetryInfo`(`retryDelay`)가 없다. AIP-193에도 QuotaFailure·RetryInfo는 없다.
+- 그래서 추측해 채우지 않는다. 응답에 그 필드가 있으면 읽고, 없으면 "없음"(null)으로 기록한다.
+
+**수정 1, 진단**
+- 429·503 응답 본문을 읽어 다음을 실행 로그와 결과 JSON(`commentary.gemini`)에 남긴다. API 키는 가린다(`secrets.safe`). 메시지는 300자로 자른다.
+  - HTTP 상태, `error.code`, `error.status`, `error.message`
+  - details의 `QuotaFailure` 위반마다 `quotaId`, `quotaMetric`
+  - details의 `RetryInfo.retryDelay`(초)
+  - 본문이 JSON이 아니거나 필드가 없으면 그 값은 null(없음)이다.
+
+**수정 2, 재시도와 호출 간격**
+- **429:**
+  - 일일 한도이면 기다리지 않고 바로 해설을 버린다(코드 `quota_daily`). 정량 메시지는 그대로 보낸다.
+  - 일일 한도의 판단: 문서의 `error.code`가 `quota_exceeded`이거나, `quotaId`·`quotaMetric`에 "PerDay"·"per_day"가 들어 있을 때. 뒤의 이름 규칙은 문서에 없는 관찰 형식이므로 그렇다고 적어 둔다.
+  - 그 밖의 429는 `retryDelay`가 있으면 그만큼(상한 90초), 없으면 20초, 40초를 기다리며 최대 2회 더 호출한다.
+  - 실행당 전체 대기 상한은 4분(240초)이다. 다음 대기가 상한을 넘으면 기다리지 않고 해설을 버린다(코드 `quota_rate`).
+  - 끝까지 429면 해설을 버린다(코드 `quota_rate`).
+- **429 아닌 실패(503, 시간 초과 등):** 지금처럼 한 번 더 호출한다(`RETRIES = 1`). 503의 본문도 위처럼 기록한다.
+- **호출 간격:** 한 실행 안에서 연속 호출 사이를 최소 4초 둔다. 환경변수 `GEMINI_MIN_INTERVAL_S`로 바꿀 수 있다(0 이상의 숫자, 잘못된 값이면 4초). 재시도도 이 간격을 지킨다.
+- 해설 규칙(live-v8), 호출 상한 24회, 라운드 구성은 바꾸지 않는다.
+
+**수정 3, 표시**
+- "없음 (LLM 호출 실패)"를 셋으로 나눈다.
+  - `quota_rate`: "없음 (Gemini 사용량 한도)"
+  - `quota_daily`: "없음 (Gemini 일일 한도)"
+  - 그 밖의 호출 실패(`unavailable`): "없음 (LLM 호출 실패)"
+- 실행 로그의 해설 검증 블록에 HTTP 요청 수, 429 횟수, 기다린 초, 마지막 오류 진단을 찍는다.
+- 실시간 기록 brief 줄에 `gemini_requests`(HTTP 요청 수), `gemini_429`(429 횟수), `gemini_wait_s`를 남긴다. `live-report`에 날짜별 요청 수와 429 횟수를 더한다. 이 기록은 send·retry 실행만 남긴다(dry-run은 실시간 기록을 쓰지 않는다, 기존 규칙).
+
+**워크플로 시간 한도**
+- 지금 `timeout-minutes: 20`이다.
+- 데이터 가져오기는 재시도 대기(30·60·120초)와 보완 요청을 합쳐 최악 약 4분이다(11-11 01:15 실행의 Brief 단계가 3.6분).
+- 해설은 호출 상한 24회 × (간격 4초 + 응답 약 15초) ≈ 7.6분, 여기에 429 대기 상한 4분을 더하면 약 11.6분이다.
+- 설치·체크아웃·기록 푸시가 약 2분이다. 합계 약 17.6분으로 20분에 가깝다.
+- 30분으로 올린다. concurrency `cancel-in-progress: false`라 늦은 실행은 기다리기만 하고, 07:30 전송 뒤의 retry 실행과 겹쳐도 문제가 없다.
+
+**바꾸지 않는 것:** live-v8 해설 규칙과 프롬프트, 예측·확률·목표가·매매 권유 금지, 수치·단계 잠금, T7, 고정 파라미터, `next_day_table.json`, `sync-store`, 데이터 출처. 이 작업에서는 실제 Gemini를 호출하지 않는다(모의 시험만).
