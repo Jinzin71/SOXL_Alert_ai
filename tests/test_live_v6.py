@@ -173,7 +173,10 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
             if "위 비판은 너의 의견에 대한 것이다" in p
             else "opinion"
         )
-        d = {"stage": facts["stage"], "opinion": texts[kind]}
+        text = texts[kind]
+        if kind == "opinion" and "역할: 국면 분석가" in p:  # live-v7: market context
+            text = "고변동 하락 추세 국면이고 VIX 1년 순위가 높은 편이라 불안한 시장으로 봅니다."
+        d = {"stage": facts["stage"], "opinion": text}
         if kind == "critic":
             d["target"] = "기술"
         return json.dumps(d, ensure_ascii=False), {"finish_reason": "STOP"}
@@ -185,7 +188,7 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
     p = prompts[0]
     assert "통상" in p and "20일선 산술은 가격이 변하지 않는다는 가정의 계산이다" in p
     assert "숫자의 의미를 말한다" in p
-    assert DB.PROMPT_VERSION == "live-v6" and DB.MAX_CALLS == 24
+    assert DB.PROMPT_VERSION in ("live-v6", "live-v7") and DB.MAX_CALLS == 24  # v7: addendum 2
 
 
 # ----------------------------------------------------------------------------- display

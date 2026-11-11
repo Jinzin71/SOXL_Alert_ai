@@ -33,7 +33,7 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.live import gemini, secrets
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO
 
-PROMPT_VERSION = "live-v6"  # v6: usual interpretation, arithmetic line (32, 33); v5: debate (29)
+PROMPT_VERSION = "live-v7"  # v7: 33 addendum 2; v6: usual interpretation (32, 33); v5: debate
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # three opinions, one critique, one answer, one summary
 MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
@@ -145,6 +145,11 @@ ARITH_PARAPHRASE = (
     "곧",
     "뒤",
 )
+# Addendum 2: an evaluative word that lets a critique / answer name an interpretation the
+# addressed opinion made.
+EVAL_TERMS = ("해석", "신호", "본다", "봅니다", "약하", "약할", "제한적")
+# Addendum 2: technical-group items the regime opinion may not use.
+TECHNICAL_TERMS = ("RSI", "Signal", "스토캐스틱", "%K", "%D", "E밴드", "이동평균")
 REASON_TERMS = (
     "통상",
     "해석",
@@ -180,18 +185,22 @@ TITLES = {
 }
 MANDATES = {
     "technical": "입력 technical의 E밴드 위치, RSI와 Signal, 스토캐스틱, 20일선 산술을 근거로 "
-    "오늘 지표 상태의 통상 해석을 1~2개 말한다.",
+    "오늘 지표 상태의 통상 해석을 1~2개 말한다. 20일선 산술의 phrase는 이 역할만 인용할 수 있다.",
     "quant": "입력 quant의 경보 단계, 3일 기준 폭, 다음 거래일 ±5% 이상 빈도가 오늘 무엇을 "
     "뜻하는지 변동성 관점에서 말한다.",
-    "regime": "입력 regime의 시장(SPY·QQQ·SOXX)과 VIX 맥락에서 오늘 SOXL 상태가 어디에 있는지 "
-    "말한다.",
+    "regime": "입력 regime의 SOXX·QQQ·SPY 200일선 대비 위치, VIX 수준·순위, 국면 이름 가운데 "
+    "2가지 이상을 근거로 오늘 SOXL이 시장 맥락에서 어디에 있는지 말한다. RSI·스토캐스틱·E밴드 같은 "
+    "기술 지표는 쓰지 않는다.",
     "critic": "아래 의견 가운데 하나를 골라, 오늘 맥락(예: 고변동 하락 추세, 큰 기준 폭)에서 그 "
-    "통상 해석이 약할 수 있는 이유를 든다. 숫자를 되풀이하는 것만으로는 비판이 아니다.",
+    "통상 해석이 약할 수 있는 이유를 든다. 그 의견에 나온 해석 표현(예: 반등 신호)을 그대로 짚어도 "
+    "된다. 숫자를 되풀이하는 것만으로는 비판이 아니다.",
     "answer": "비판자가 너의 의견에 반론했다. 그 반론을 받아들이거나 이유를 들어 반박한다.",
     "summary": "의견, 비판, 답변을 모두 반영해 오늘 상태와 조건형 관전 포인트(예: E밴드 하단을 "
-    "되찾는지)를 말한다. 앞날을 예측하지 않는다.",
+    "되찾는지)를 말한다. 20일선은 관전 포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 예측하지 "
+    "않는다.",
 }
 RULES = """규칙:
+- 모든 문장은 ~습니다/~입니다 체로 쓴다.
 - 입력의 숫자만 쓴다. 입력에 없는 숫자를 만들지 않는다. 뉴스·웹·도구를 쓰지 않는다.
 - 메시지 위쪽에 이미 있는 숫자를 다시 나열하지 않는다(한 답에 숫자 2개 이하). 숫자의 의미를 말한다.
 - 입력 항목은 "name"의 한국어 이름으로 말한다. 변수명(밑줄이나 점이 들어간 영문 이름)은 쓰지 않는다.
@@ -199,11 +208,13 @@ RULES = """규칙:
 - 영어 단계 이름(NORMAL, WATCH, WARNING, HIGH ALERT, ABSTAIN)은 쓰지 않는다.
 - 백테스트 성적(적중률·재현율·경보율 등) 얘기는 하지 않는다.
 - 보조지표 상태의 통상 해석은 말해도 된다. 과매수·과매도·반등·조정·상승 신호·하락 신호 같은 말은
-  "통상 ~로 본다", "통상 ~로 해석한다", "통상 ~신호로 여겨진다" 형태로만 쓴다.
+  "통상 ~로 봅니다", "통상 ~로 해석합니다", "통상 ~신호로 여겨집니다" 형태로만 쓴다. 비판·답변은
+  지목된 의견에 나온 해석 표현을 "해석", "신호", "약할 수 있습니다", "제한적" 같은 평가 표현과 함께
+  짚을 수 있다.
 - 앞날을 단정하거나 예측하지 않는다("오를 것이다", "가능성이 높다", "예상된다" 금지). 확률·목표가를
   말하지 않고 매매를 권하지 않는다. 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
 - 20일선 산술은 가격이 변하지 않는다는 가정의 계산이다. 가격 방향 예측으로 바꿔 말하지 않는다.
-  말할 때는 입력의 phrase를 그대로 인용한다.
+  phrase는 기술 역할만 그대로 인용한다. 다른 역할은 인용하지 않는다(요약은 조건형 관전 포인트로만).
 - {limit}"""
 FORMATS = {
     "opinion": '{"stage": "<입력 stage 그대로>", "opinion": "<한국어>"}',
@@ -272,15 +283,42 @@ def split_sentences(text: str) -> list[str]:
     return [x for x in re.split(r"(?<=[.!?。])\s+", text.strip()) if x.strip()]
 
 
-def check_v6(text: str, facts: dict, kind: str) -> list[str]:
-    """The live-v6 checks (decision record 33); every one only adds a reason to refuse."""
+def check_v6(
+    text: str,
+    facts: dict,
+    kind: str,
+    role: str | None = None,
+    opinions: dict | None = None,
+    target: str | None = None,
+) -> list[str]:
+    """The live-v6/v7 checks (decision record 33 and its addendum 2); every one only adds a reason
+    to refuse, except the v7 allowance for a critique or answer that evaluates an interpretation
+    already present in the opinion it addresses. ``role`` is the speaking role (opinion roles,
+    "critic", "summary"); ``opinions`` maps Korean role names to the passed opinions."""
     errs = []
     phrase, direction = arith_phrase(facts)
     bare = text.replace(phrase, " ") if phrase else text
+    addressed = None
+    if opinions and kind == "critic":
+        addressed = opinions.get(target)
+    elif opinions and kind == "answer" and role in ROLE_KO:
+        addressed = opinions.get(ROLE_KO[role])
+    if (
+        phrase
+        and phrase in text
+        and role is not None
+        and not (kind == "opinion" and role == "technical")
+    ):
+        errs.append("20-day line phrase quoted outside the technical opinion (addendum 2)")
     for sent in split_sentences(bare):
         words = [w for w in INTERPRETATION_WORDS if w in sent]
         usual = "통상" in sent and (USUAL_FORM.search(sent) or "해석" in sent)
-        if words and not usual:
+        evaluated = (  # v7: a critique / answer weighing an interpretation the opinion made
+            addressed is not None
+            and all(w in addressed for w in words)
+            and any(e in sent for e in EVAL_TERMS)
+        )
+        if words and not usual and not evaluated:
             errs.append(
                 f"usual interpretation: {words[0]!r} needs '통상' and a '~로 본다 / 해석한다 / "
                 "여겨진다' form"
@@ -294,6 +332,12 @@ def check_v6(text: str, facts: dict, kind: str) -> list[str]:
                 errs.append(
                     f"20-day line arithmetic paraphrased ({hit[0]!r}); quote the phrase verbatim"
                 )
+            if kind == "summary" and (
+                not WATCH_POINT.search(sent) or (direction and direction in sent)
+            ):
+                errs.append("20-day line in the summary only as a conditional watch point")
+    if kind == "opinion" and role == "regime":
+        errs += regime_focus(text, facts)
     for t in PREDICTION_TERMS:
         if t in bare:
             errs.append(f"prediction, probability or target term {t!r}")
@@ -309,6 +353,30 @@ def check_v6(text: str, facts: dict, kind: str) -> list[str]:
         errs.append("critique without a reason (numbers only)")
     if kind == "summary" and not WATCH_POINT.search(text):
         errs.append("summary without a conditional watch point (e.g. '…를 되찾는지')")
+    return errs
+
+
+def regime_focus(text: str, facts: dict) -> list[str]:
+    """Addendum 2: the regime opinion rests on at least two of the 200-day line positions, VIX and
+    the regime name, and names no item of the technical group."""
+    errs = []
+    names = [x.get("name", "") for x in facts.get("technical") or []]
+    used = [t for t in TECHNICAL_TERMS if t in text and any(t in n for n in names)]
+    if used:
+        errs.append(f"technical indicator {used[0]!r} in the regime opinion (use market context)")
+    regime_value = next(
+        (str(x.get("value")) for x in facts.get("regime") or [] if x.get("name") == "국면"), ""
+    )
+    parts = [p.strip() for p in regime_value.split("·") if p.strip()]
+    kinds = [
+        any(m in text for m in ("SOXX", "QQQ", "SPY", "200일선")),
+        "VIX" in text,
+        "국면" in text or any(p in text for p in parts),
+    ]
+    if sum(kinds) < 2:
+        errs.append(
+            "regime opinion needs two of: SOXX/QQQ/SPY vs the 200-day line, VIX, the regime name"
+        )
     return errs
 
 
@@ -331,6 +399,8 @@ def check_reply(
     kind: str = "opinion",
     targets: tuple[str, ...] = (),
     limit: int | None = None,
+    role: str | None = None,
+    opinions: dict | None = None,
 ) -> list[str]:
     stage = facts["stage"]  # Korean
     errs = []
@@ -360,7 +430,7 @@ def check_reply(
         v = abs(float(m))
         if v not in allowed and round(v, 2) not in allowed:
             errs.append(f"number {m} is not in the input")
-    errs += check_v6(text, facts, kind)
+    errs += check_v6(text, facts, kind, role, opinions, data.get("target"))
     limit = MAX_CHARS[kind] if limit is None else limit
     if len(text) > limit:
         errs.append(f"too long: {len(text)} characters (limit {limit})")
@@ -396,6 +466,8 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
     rounds, calls = [], 0
 
     def call(round_no, role, kind, context, attempt, targets, chars) -> tuple[dict | None, list]:
+        # opinions passed so far, by Korean role name: what a critique / answer may address (v7)
+        opinions = {ROLE_KO[r]: o for r, o in ops.items()}
         nonlocal calls
         p = prompt(kind, role, facts_json, context, chars)
         tokens = MAX_OUTPUT_TOKENS
@@ -432,7 +504,9 @@ def run(facts: dict, env=None, generate=gemini.generate) -> dict:
                 return None, rec["errors"]
             rec["parsed"] = data
             rec["char_limit"] = chars
-            rec["errors"] = check_reply(data, facts, allowed, kind, targets, chars)
+            rec["errors"] = check_reply(
+                data, facts, allowed, kind, targets, chars, role=role, opinions=opinions
+            )
             rounds.append(rec)
             return (None if rec["errors"] else data), rec["errors"]
         return None, rounds[-1]["errors"]

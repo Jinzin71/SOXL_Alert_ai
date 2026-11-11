@@ -403,6 +403,8 @@ def reply(stage, text, target=None):
 # Default replies that keep the live-v6 rules (decision record 33): a critique gives a reason, a
 # summary names a conditional watch point.
 DEFAULT_REPLY = {
+    # live-v7 (decision record 33 addendum 2): the regime opinion rests on market context
+    "regime": "국면과 VIX 수준으로 보면 시장 전체보다 반도체 쪽 흔들림이 큰 상태로 봅니다.",
     "critic": "그 통상 해석은 오늘 맥락에서 약할 수 있다.",
     "summary": "오늘 상태를 정리한다. E밴드 하단을 되찾는지 본다.",
 }
@@ -1100,7 +1102,7 @@ def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, c
     by = {x["name"]: x["value"] for x in items}
     assert isinstance(by["VIX 1년 순위"], int) and isinstance(by["SOXL 20일 변동성(연율)"], int)
     assert isinstance(by["3일 기준 폭(±)"], int)
-    assert DB.PROMPT_VERSION == "live-v6" and "backtest" not in json.dumps(facts)
+    assert DB.PROMPT_VERSION == "live-v7" and "backtest" not in json.dumps(facts)
 
 
 def test_message_numbers_are_the_llm_input_numbers(root, cfg):
@@ -1219,7 +1221,7 @@ def test_the_whole_commentary_is_at_most_600_characters(root, cfg):
     full = {
         "technical": ["가" * 120],
         "quant": ["나" * 120],
-        "regime": ["다" * 120],
+        "regime": ["국면과 VIX" + "다" * 113],  # live-v7: market context
         "critic": [("기술", "약할 수 있다" + "라" * 73)],  # live-v6: a reason
         "answer": ["마" * 80],
         "summary": ["되찾는지" + "바" * 76],  # live-v6: a conditional watch point
