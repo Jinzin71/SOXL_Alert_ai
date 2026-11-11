@@ -132,7 +132,7 @@ def parse_error(http_status: int, body: bytes | None, env=None) -> dict:
     out["code"] = err.get("code")
     out["status"] = err.get("status")
     msg = err.get("message")
-    out["message"] = None if msg is None else str(secrets.safe(RuntimeError(str(msg)), env))[:300]
+    out["message"] = None if msg is None else secrets.mask(str(msg), env)[:300]
     for d in err.get("details") or []:
         if not isinstance(d, dict):
             continue

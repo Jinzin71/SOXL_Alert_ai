@@ -108,6 +108,7 @@ def test_a_429_with_retry_delay_waits_that_long_then_succeeds():
     assert e["http_status"] == 429 and e["status"] == "RESOURCE_EXHAUSTED" and e["code"] == 429
     assert e["retry_delay"] == "17s" and e["quota"][0]["quota_id"].startswith("GenerateRequests")
     assert ENV["GEMINI_API_KEY"] not in json.dumps(s)  # the message is masked
+    assert e["message"] == "You exceeded your current quota. key ***"
 
 
 def test_a_long_retry_delay_is_capped_at_90_seconds():
