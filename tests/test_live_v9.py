@@ -16,6 +16,8 @@ from soxl_alert.live import gemini, repetition
 
 FIXTURE = ROOT / "tests/fixtures/live/gemini_2026-11-11_v8_dryrun.json"
 ENV = {"GEMINI_API_KEY": "AIzaFAKEKEY1234567890"}
+# live-v10: an answer brings an input item the critique did not (VIX here)
+ANSWER_OK = "비판을 받아들이며 VIX 순위가 높은 고변동에서는 이 반등 신호를 보기 어렵습니다."
 ALERT = {"as_of": "2026-11-10", "horizons": {"3d": {"status": "NORMAL"}}, "regime": None}
 
 
@@ -100,7 +102,7 @@ def test_the_prompt_tells_the_cross_wording_and_the_definitional_terms(facts):
     assert "과매수·과매도는 RSI·스토캐스틱 상태의 이름으로 그대로 쓸 수 있다" in p
     s = DB.prompt("summary", "summary", json.dumps(facts, ensure_ascii=False))
     assert "비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다" in s
-    assert DB.PROMPT_VERSION == "live-v9"
+    assert DB.PROMPT_VERSION in ("live-v9", "live-v10")
 
 
 # ----------------------------------------------------------------------------- run 42946867570
@@ -177,7 +179,7 @@ MORNING_NO_WATCH = "오늘은 고변동 하락 추세 국면에서 지표가 낮
 
 def test_the_oversold_summary_now_passes(facts, fx):
     reps = v8_replies(fx) | {"answer": [fx["replies"]["critic"]["opinion"]]}
-    reps["answer"] = ["비판을 받아들이며 고변동에서는 이 반등 신호를 보기 어렵습니다."]
+    reps["answer"] = [ANSWER_OK]
     reps["summary"] = [MORNING_OVERSOLD]
     c = DB.run(facts, env=ENV, generate=scripted(reps))
     assert c["valid"] and not c["partial"] and c["summary"] == MORNING_OVERSOLD
@@ -188,7 +190,7 @@ def test_a_paraphrasing_technical_opinion_is_left_out_and_the_rest_shown(facts, 
     reps["technical"] = [MORNING_PARAPHRASE]
     reps["critic"] = [{"target": "퀀트", "opinion": "고변동 하락 추세에서는 큰 기준 폭의 해석이 "
                        "제한적일 수 있습니다."}]  # fmt: skip
-    reps["answer"] = ["고변동에서는 이 신호 해석이 제한적이라는 점을 받아들입니다."]
+    reps["answer"] = ["VIX 순위까지 보면 이 신호 해석이 제한적이라는 점을 받아들입니다."]
     g = scripted(reps)
     c = DB.run(facts, env=ENV, generate=g)
     assert c["valid"] and c["partial"] and "technical" not in c["opinions"]
@@ -200,7 +202,7 @@ def test_a_paraphrasing_technical_opinion_is_left_out_and_the_rest_shown(facts, 
 
 def test_a_summary_without_a_watch_point_is_left_out_alone(facts, fx):
     reps = v8_replies(fx)
-    reps["answer"] = ["비판을 받아들이며 고변동에서는 이 반등 신호를 보기 어렵습니다."]
+    reps["answer"] = [ANSWER_OK]
     reps["summary"] = [MORNING_NO_WATCH]
     c = DB.run(facts, env=ENV, generate=scripted(reps))
     assert c["valid"] and c["partial"] and c["summary"] is None
@@ -249,7 +251,7 @@ def test_the_12_request_cap_ends_with_what_passed(facts, fx):
         "quant": {"opinion": r["quant"]},
         "regime": {"opinion": r["regime"]},
         "critic": r["critic"],
-        "answer": {"opinion": "비판을 받아들이며 고변동에서는 이 반등 신호를 보기 어렵습니다."},
+        "answer": {"opinion": ANSWER_OK},
         "summary": {"opinion": r["summary"]},
     }
     bad = {"opinion": "오늘 단계는 NORMAL입니다."}

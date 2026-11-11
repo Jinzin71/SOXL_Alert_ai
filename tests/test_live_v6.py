@@ -161,7 +161,7 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
         "opinion": "E밴드 하단 아래 종가는 통상 과매도로 본다.",
         "critic": "고변동 하락 추세와 큰 기준 폭의 맥락에서는 통상의 과매도 해석이 쉽게 맞지 "
         "않을 수 있어 그 해석은 이 정도에서 약할 수 있다는 점을 봐야 한다.",
-        "answer": "맞다, 고변동 하락 추세에서는 그 해석의 힘이 약해진다는 점을 받아들인다.",
+        "answer": "맞다, VIX 순위까지 보면 그 해석의 힘이 약해진다는 점을 받아들인다.",
         "summary": "오늘은 E밴드 아래의 고변동 상태다. E밴드 하단을 되찾는지가 관전 포인트다.",
     }
 
@@ -191,7 +191,10 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
     p = prompts[0]
     assert "통상" in p and "20일선 산술은 가격이 변하지 않는다는 가정의 계산이다" in p
     assert "숫자의 의미를 말한다" in p
-    assert DB.PROMPT_VERSION in ("live-v6", "live-v7", "live-v8", "live-v9") and DB.MAX_CALLS == 24
+    assert (
+        DB.PROMPT_VERSION in ("live-v6", "live-v7", "live-v8", "live-v9", "live-v10")
+        and DB.MAX_CALLS == 24
+    )
 
 
 # ----------------------------------------------------------------------------- display

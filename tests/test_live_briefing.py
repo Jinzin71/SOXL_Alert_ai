@@ -407,6 +407,8 @@ DEFAULT_REPLY = {
     "regime": "국면과 VIX 수준으로 보면 시장 전체보다 반도체 쪽 흔들림이 큰 상태로 봅니다.",
     "critic": "그 통상 해석은 오늘 맥락에서 약할 수 있다.",
     "summary": "오늘 상태를 정리한다. E밴드 하단을 되찾는지 본다.",
+    # live-v10 (decision record 35 addendum 2): an answer names an item the critique did not
+    "answer": "VIX 수준도 함께 보면 그 지적을 받아들인다.",
 }
 
 
@@ -1104,7 +1106,9 @@ def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, c
     by = {x["name"]: x["value"] for x in items}
     assert isinstance(by["VIX 1년 순위"], int) and isinstance(by["SOXL 20일 변동성(연율)"], int)
     assert isinstance(by["3일 기준 폭(±)"], int)
-    assert DB.PROMPT_VERSION in ("live-v8", "live-v9") and "backtest" not in json.dumps(facts)
+    assert DB.PROMPT_VERSION in ("live-v8", "live-v9", "live-v10") and "backtest" not in json.dumps(
+        facts
+    )
 
 
 def test_message_numbers_are_the_llm_input_numbers(root, cfg):
@@ -1166,7 +1170,7 @@ def test_critic_names_one_opinion_and_only_that_role_answers(root, cfg):
     gen = role_llm(
         {
             "critic": [("퀀트", "퀀트 의견은 표본이 작다는 한계를 가볍게 봤다.")],
-            "answer": ["표본 수도 함께 봤다."],
+            "answer": ["최근 3년 표본 수도 함께 봤다."],
         }
     )
     c = DB.run(facts, env=ENV, generate=gen)
@@ -1184,7 +1188,7 @@ def test_critic_names_one_opinion_and_only_that_role_answers(root, cfg):
     ]
     lines = LB.commentary_lines(c)
     assert "- 비판(퀀트 의견): 퀀트 의견은 표본이 작다는 한계를 가볍게 봤다." in lines
-    assert "- 답변(퀀트): 표본 수도 함께 봤다." in lines
+    assert "- 답변(퀀트): 최근 3년 표본 수도 함께 봤다." in lines
     assert sum(1 for x in lines if x.startswith("- 답변")) == 1
 
 
@@ -1225,7 +1229,7 @@ def test_the_whole_commentary_is_at_most_600_characters(root, cfg):
         "quant": ["나" * 120],
         "regime": ["국면과 VIX" + "다" * 113],  # live-v7: market context
         "critic": [("기술", "약할 수 있다" + "라" * 73)],  # live-v6: a reason
-        "answer": ["마" * 80],
+        "answer": ["VIX" + "마" * 77],  # live-v10: a new input item
         "summary": ["되찾는지" + "바" * 76],  # live-v6: a conditional watch point
     }
     c = DB.run(facts, env=ENV, generate=role_llm(full))

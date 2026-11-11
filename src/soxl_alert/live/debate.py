@@ -33,7 +33,8 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.live import gemini, repetition, secrets
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO
 
-PROMPT_VERSION = "live-v9"  # v9: 35; v8: 33 addendum 3; v7: addendum 2; v6: 32, 33; v5: debate (29)
+# v10: 35 addendum 2; v9: 35; v8: 33 addendum 3; v7: addendum 2; v6: 32, 33; v5: debate (29)
+PROMPT_VERSION = "live-v10"
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # three opinions, one critique, one answer, one summary
 MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
@@ -130,6 +131,41 @@ FOREIGN_INDICATORS = (
     "OBV",
     "피보나치",
     "엘리엇",
+)
+# Decision record 35 addendum 2: an answer brings an input item the critique did not use and
+# does not repeat it. Items are recognised by fixed spellings, the more specific first (a matched
+# spelling is removed before the next item is looked for, so "전일 RSI" is not also "RSI").
+ANSWER_SIMILARITY_MAX = 0.6
+INPUT_ITEM_TERMS = (
+    ("전일 RSI", ("전일 RSI", "전날 RSI")),
+    ("E밴드 하단", ("E밴드 하단", "밴드 하단")),
+    ("E밴드 상단", ("E밴드 상단", "밴드 상단")),
+    ("20일 이동평균", ("20일 이동평균", "E밴드 중심", "20일 평균")),
+    ("5일 이동평균", ("5일 이동평균", "5일 평균", "5일선")),
+    ("200일선", ("200일선",)),
+    ("20일선 산술", ("20일선 산술", "20일선", "산술")),
+    ("SOXL 20일 변동성", ("20일 변동성", "연율 변동성")),
+    ("VIX 1년 순위", ("1년 순위",)),
+    ("VIX", ("VIX", "변동성지수")),
+    ("변동성 분위", ("변동성 분위", "분위")),
+    ("RSI", ("RSI",)),
+    ("Signal", ("Signal", "시그널")),
+    ("스토캐스틱 %K", ("%K", "스토캐스틱")),
+    ("스토캐스틱 %D", ("%D",)),
+    ("종가", ("종가",)),
+    ("전일 대비", ("전일 대비", "전일대비")),
+    ("경보 단계", ("경보 단계", "경보")),
+    ("3일 기준 폭", ("기준 폭", "기준폭")),
+    ("다음 거래일 빈도", ("다음 거래일", "±5%")),
+    ("최근 3년", ("최근 3년",)),
+    ("국면", ("국면", "고변동", "저변동", "중간 변동", "상승 추세", "하락 추세")),
+    ("SPY", ("SPY",)),
+    ("QQQ", ("QQQ",)),
+    ("SOXX", ("SOXX",)),
+)
+ANSWER_RULE = (
+    "비판 문장을 되풀이하지 않는다. 수긍한다면 비판에 없던 입력 항목을 근거로 하나 더 들고, "
+    "반박한다면 비판에 없던 입력 항목을 근거로 든다."
 )
 CROSS_RULE = (
     "스토캐스틱 교차는 '%K의 %D 상향 교차' 또는 '%K의 %D 하향 교차'로 쓴다. 골든크로스·데드크로스·"
@@ -271,10 +307,14 @@ MANDATES = {
     "해석이 신호로서 얼마나 믿을 만한지 평가한다. 숫자를 되풀이하는 것만으로는 비판이 아니다. "
     + FRAME_RULE,
     "answer": "비판자가 너의 의견에 반론했다. 그 반론을 받아들이거나 이유를 들어 반박한다. "
+    + ANSWER_RULE
+    + " "
     + FRAME_RULE,
     "summary": "의견, 비판, 답변을 모두 반영해 오늘 상태와 조건형 관전 포인트(예: E밴드 하단을 "
-    "되찾는지)를 말한다. 비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다. 20일선은 관전 "
-    "포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 예측하지 않는다.",
+    "되찾는지)를 말한다. 비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다. 방향 단어(반등, "
+    '조정 등)는 통상 해석 형태나, 신호·해석의 신뢰도를 평가하는 문장("~를 반등 신호로 보기 '
+    '어렵습니다")에서만 쓴다. 20일선은 관전 포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 '
+    "예측하지 않는다.",
 }
 RULES = """규칙:
 - 모든 문장은 ~습니다/~입니다 체로 쓴다.
@@ -287,8 +327,9 @@ RULES = """규칙:
 - 과매수·과매도는 RSI·스토캐스틱 상태의 이름으로 그대로 쓸 수 있다(예: "RSI는 과매도 구간입니다").
   같은 문장에서 앞날을 말하지 않는다.
 - 보조지표 상태의 통상 해석은 말해도 된다. 반등·조정·상승 신호·하락 신호 같은 말은
-  "통상 ~로 봅니다", "통상 ~로 해석합니다", "통상 ~신호로 여겨집니다" 형태로만 쓴다. 비판·답변은
-  방향 단어를 신호나 해석의 신뢰도를 평가하는 문장("~를 반등 신호로 보기 어렵습니다")에서만 쓴다.
+  "통상 ~로 봅니다", "통상 ~로 해석합니다", "통상 ~신호로 여겨집니다" 형태로만 쓴다.
+  비판·답변·요약은 방향 단어를 신호나 해석의 신뢰도를 평가하는 문장("~를 반등 신호로 보기
+  어렵습니다")에서도 쓸 수 있다.
 - {cross}
 - 앞날을 단정하거나 예측하지 않는다("오를 것이다", "가능성이 높다", "예상된다" 금지). 확률·목표가를
   말하지 않고 매매를 권하지 않는다(위험 관리·전략·대응·비중·진입·청산·손절·매수·매도 같은 말을 쓰지
@@ -406,8 +447,10 @@ def check_v6(
                 named = named.replace(n, " ")
             words += [w for w in DIRECTION_WORDS_CA if w in named and w not in words]
         usual = "통상" in sent and (USUAL_FORM.search(sent) or "해석" in sent)
-        framed = (
-            critique and ("신호" in sent or "해석" in sent) and any(e in sent for e in FRAME_EVAL)
+        framed = (  # summary too since 35 addendum 2
+            (critique or kind == "summary")
+            and ("신호" in sent or "해석" in sent)
+            and any(e in sent for e in FRAME_EVAL)
         )
         if words and not usual and not framed:
             if critique:
@@ -415,6 +458,12 @@ def check_v6(
                     f"usual interpretation or frame: {words[0]!r} in a critique / answer only in "
                     "a sentence judging a signal or interpretation (신호/해석 + an evaluative "
                     "phrase such as '보기 어렵습니다')"
+                )
+            elif kind == "summary":
+                errs.append(
+                    f"usual interpretation or frame: {words[0]!r} in a summary needs '통상' and a "
+                    "'~로 본다 / 해석한다' form, or a sentence judging a signal or interpretation "
+                    "(신호/해석 + an evaluative phrase such as '보기 어렵습니다')"
                 )
             else:
                 errs.append(
@@ -468,6 +517,40 @@ def check_v6(
     return errs
 
 
+def input_items(text: str) -> list[str]:
+    """The input items a reply names, by the fixed spellings (decision record 35 addendum 2)."""
+    rest, found = text, []
+    for key, spellings in INPUT_ITEM_TERMS:
+        for sp in spellings:
+            if sp in rest:
+                if key not in found:
+                    found.append(key)
+                rest = rest.replace(sp, " ")
+    return found
+
+
+def answer_novelty(text: str, critique: str) -> dict:
+    """How far an answer repeats the critique it answers (35 addendum 2): the character 3-gram
+    similarity and the input items it names that the critique did not."""
+    said = set(input_items(critique))
+    return {
+        "similarity": round(repetition.jaccard(text, critique), 3),
+        "new_items": [x for x in input_items(text) if x not in said],
+    }
+
+
+def answer_errors(info: dict) -> list[str]:
+    errs = []
+    if info["similarity"] >= ANSWER_SIMILARITY_MAX:
+        errs.append(
+            f"answer repeats the critique (3-gram similarity {info['similarity']} >= "
+            f"{ANSWER_SIMILARITY_MAX})"
+        )
+    if not info["new_items"]:
+        errs.append("answer names no input item the critique did not (bring a new one)")
+    return errs
+
+
 def regime_focus(text: str, facts: dict) -> list[str]:
     """Addendum 2: the regime opinion rests on at least two of the 200-day line positions, VIX and
     the regime name, and names no item of the technical group."""
@@ -513,6 +596,7 @@ def check_reply(
     limit: int | None = None,
     role: str | None = None,
     opinions: dict | None = None,
+    critique: str | None = None,
 ) -> list[str]:
     stage = facts["stage"]  # Korean
     errs = []
@@ -543,6 +627,8 @@ def check_reply(
         if v not in allowed and round(v, 2) not in allowed:
             errs.append(f"number {m} is not in the input")
     errs += check_v6(text, facts, kind, role, opinions, data.get("target"))
+    if kind == "answer" and critique:  # decision record 35 addendum 2
+        errs += answer_errors(answer_novelty(text, critique))
     limit = MAX_CHARS[kind] if limit is None else limit
     if len(text) > limit:
         errs.append(f"too long: {len(text)} characters (limit {limit})")
@@ -629,9 +715,20 @@ def run(facts: dict, env=None, generate=None) -> dict:
                 return None, rec["errors"]
             rec["parsed"] = data
             rec["char_limit"] = chars
+            crit_text = critique["text"] if kind == "answer" and critique else None
             rec["errors"] = check_reply(
-                data, facts, allowed, kind, targets, chars, role=role, opinions=opinions
+                data,
+                facts,
+                allowed,
+                kind,
+                targets,
+                chars,
+                role=role,
+                opinions=opinions,
+                critique=crit_text,
             )
+            if crit_text:
+                rec["answer_novelty"] = answer_novelty(str(data.get("opinion", "")), crit_text)
             rounds.append(rec)
             return (None if rec["errors"] else data), rec["errors"]
         return None, rounds[-1]["errors"]
@@ -698,6 +795,11 @@ def run(facts: dict, env=None, generate=None) -> dict:
             "truncated_calls": sum(1 for r in rounds if r.get("truncated")),
             "gemini": stats() if stats else None,
             "summary_critique_similarity": sim,  # descriptive only (decision record 35)
+            "answer_critique_similarity": (
+                round(repetition.jaccard(answer, critique["text"]), 3)
+                if valid and answer and critique
+                else None
+            ),
         }
 
     capped: str | None = None
