@@ -33,8 +33,9 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.live import gemini, repetition, secrets
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO
 
-# v10: 35 addendum 2; v9: 35; v8: 33 addendum 3; v7: addendum 2; v6: 32, 33; v5: debate (29)
-PROMPT_VERSION = "live-v10"
+# v11: 35 addendum 3; v10: 35 addendum 2; v9: 35; v8: 33 addendum 3; v7: addendum 2;
+# v6: 32, 33; v5: debate (29)
+PROMPT_VERSION = "live-v11"
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # three opinions, one critique, one answer, one summary
 MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
@@ -79,7 +80,8 @@ MIN_OPINIONS = 2  # fewer passed opinions -> no commentary at all (decision reco
 MAX_SENTENCES = 2
 # Characters per reply (decision records 29, 33): every reply at most 120, the whole commentary at
 # most 600; a round may use what the earlier rounds left while 80 stays for each later round.
-MAX_CHARS = {"opinion": 120, "critic": 120, "answer": 120, "summary": 120}
+MAX_CHARS = {"opinion": 120, "critic": 120, "answer": 120, "summary": 150}  # summary: 35 add. 3
+TOO_LONG = re.compile(r"too long: (\d+) characters \(limit (\d+)\)")
 MIN_CHARS_RESERVED = 80
 MAX_TOTAL_CHARS = 600
 MAX_VALUES = 2  # input values one reply may repeat (decision record 33)
@@ -93,8 +95,6 @@ INTERPRETATION_WORDS = (
     "하락 신호",
     "매수 신호",
     "매도 신호",
-    "강세",
-    "약세",
     "상승 전환",
     "하락 전환",
     "추세 전환",
@@ -142,7 +142,7 @@ INPUT_ITEM_TERMS = (
     ("E밴드 상단", ("E밴드 상단", "밴드 상단")),
     ("20일 이동평균", ("20일 이동평균", "E밴드 중심", "20일 평균")),
     ("5일 이동평균", ("5일 이동평균", "5일 평균", "5일선")),
-    ("200일선", ("200일선",)),
+    ("200일선", ("200일 이동평균선", "200일 이동평균", "200일선")),
     ("20일선 산술", ("20일선 산술", "20일선", "산술")),
     ("SOXL 20일 변동성", ("20일 변동성", "연율 변동성")),
     ("VIX 1년 순위", ("1년 순위",)),
@@ -218,20 +218,46 @@ ADVICE_EXCEPTIONS = (
 )
 ARITH_NAME = "20일선 산술"
 ARITH_MENTIONS = ("20일선", "산술")
+# 35 addendum 3: in a sentence naming the 20-day line, words about WHEN or WHETHER it turns (the
+# assumed path, quoted verbatim by the technical opinion only); its present direction ("하락 중",
+# "하락하고 있습니다") is allowed in every role.
 ARITH_PARAPHRASE = (
     "전환",
-    "오르",
-    "오를",
-    "오른",
-    "내리",
-    "내릴",
-    "내린",
-    "상승",
-    "하락",
-    "반등",
+    "바뀌",
+    "돌아서",
+    "꺾",
     "곧",
     "뒤",
+    "후에",
+    "이내",
+    "안에",
+    "오를",
+    "내릴",
+    "오르겠",
+    "내리겠",
+    "반등할",
+    "상승할",
+    "하락할",
+    "회복할",
 )
+# A conditional watch point ("20일선 기울기가 바뀌는지") asks, it does not say when: not counted.
+ARITH_WATCH = re.compile(r"(전환되|전환하|바뀌|돌아서|꺾이|꺾|회복하)(는지|할지|하는지|될지)")
+# 35 addendum 3: present-state words, allowed without the usual form in a sentence that describes
+# the present ("~입니다" / "~있습니다"), never beside a prediction form.
+STATE_WORDS = ("약세", "강세", "하방 압력", "상방 압력")
+STATE_FORM = re.compile(r"(입니다|있습니다)[.!?。]?\s*$")
+STATE_PREDICTION = (
+    "이어질",
+    "지속될",
+    "계속될",
+    "커질",
+    "확대될",
+    "심화될",
+    "강해질",
+    "약해질",
+)
+# 35 addendum 3: the 200-day line is a regime input, whatever it is called.
+REGIME_MA_TERMS = ("200일 이동평균선", "200일 이동평균", "200일선")
 # Addendum 2: an evaluative word that lets a critique / answer name an interpretation the
 # addressed opinion made (superseded by addendum 3's frame, kept for reference).
 EVAL_TERMS = ("해석", "신호", "본다", "봅니다", "약하", "약할", "제한적")
@@ -301,8 +327,8 @@ MANDATES = {
     "quant": "입력 quant의 경보 단계, 3일 기준 폭, 다음 거래일 ±5% 이상 빈도가 오늘 무엇을 "
     "뜻하는지 변동성 관점에서 말한다.",
     "regime": "입력 regime의 SOXX·QQQ·SPY 200일선 대비 위치, VIX 수준·순위, 국면 이름 가운데 "
-    "2가지 이상을 근거로 오늘 SOXL이 시장 맥락에서 어디에 있는지 말한다. RSI·스토캐스틱·E밴드 같은 "
-    "기술 지표는 쓰지 않는다.",
+    "2가지 이상을 근거로 오늘 SOXL이 시장 맥락에서 어디에 있는지 말한다(200일선은 200일 "
+    "이동평균선이라고 써도 된다). RSI·스토캐스틱·E밴드·20일 이동평균 같은 기술 지표는 쓰지 않는다.",
     "critic": "아래 의견 가운데 하나를 골라, 오늘 맥락(예: 고변동 하락 추세, 큰 기준 폭)에서 그 "
     "해석이 신호로서 얼마나 믿을 만한지 평가한다. 숫자를 되풀이하는 것만으로는 비판이 아니다. "
     + FRAME_RULE,
@@ -313,8 +339,8 @@ MANDATES = {
     "summary": "의견, 비판, 답변을 모두 반영해 오늘 상태와 조건형 관전 포인트(예: E밴드 하단을 "
     "되찾는지)를 말한다. 비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다. 방향 단어(반등, "
     '조정 등)는 통상 해석 형태나, 신호·해석의 신뢰도를 평가하는 문장("~를 반등 신호로 보기 '
-    '어렵습니다")에서만 쓴다. 20일선은 관전 포인트로만 다루고 phrase를 인용하지 않는다. 앞날을 '
-    "예측하지 않는다.",
+    '어렵습니다")에서만 쓴다. 20일선은 지금 방향(예: 하락 중)이나 관전 포인트로 말할 수 있고 '
+    "가정 경로 문구(phrase)는 인용하지 않는다. 앞날을 예측하지 않는다.",
 }
 RULES = """규칙:
 - 모든 문장은 ~습니다/~입니다 체로 쓴다.
@@ -335,8 +361,10 @@ RULES = """규칙:
   말하지 않고 매매를 권하지 않는다(위험 관리·전략·대응·비중·진입·청산·손절·매수·매도 같은 말을 쓰지
   않는다). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
 - 20일선 산술은 가격이 변하지 않는다는 가정의 계산이다. 가격 방향 예측으로 바꿔 말하지 않는다.
-  phrase는 기술 역할만 작은따옴표로 감싸 그대로 인용한다. 다른 역할은 인용하지 않는다(요약은 조건형
-  관전 포인트로만).
+  20일선의 지금 방향(입력 direction, 예: "20일선은 하락 중입니다")은 어느 역할이든 말할 수 있다.
+  전환 시점·전환 여부는 phrase로만 말하고, phrase는 기술 역할만 작은따옴표로 감싸 그대로 인용한다.
+- 약세·강세·하방 압력·상방 압력은 지금 상태를 말하는 문장(~입니다, ~있습니다)에서 그대로 쓸 수
+  있다. 같은 문장에서 앞날을 말하지 않는다("이어질", "지속될" 등 금지).
 - {limit}"""
 FORMATS = {
     "opinion": '{"stage": "<입력 stage 그대로>", "opinion": "<한국어>"}',
@@ -441,7 +469,8 @@ def check_v6(
     critique = kind in ("critic", "answer")
     for sent in split_sentences(bare):
         words = [w for w in INTERPRETATION_WORDS if w in sent]
-        if critique:
+        line = any(m in sent for m in ARITH_MENTIONS)  # the line's own state (35 addendum 3)
+        if critique and not line:
             named = sent
             for n in NAME_PHRASES:
                 named = named.replace(n, " ")
@@ -472,6 +501,7 @@ def check_v6(
                 )
         if any(m in sent for m in ARITH_MENTIONS):
             rest = sent.replace(direction, " ") if direction else sent
+            rest = ARITH_WATCH.sub(" ", rest)
             for m in ARITH_MENTIONS:
                 rest = rest.replace(m, " ")
             hit = [w for w in ARITH_PARAPHRASE if w in rest]
@@ -479,10 +509,6 @@ def check_v6(
                 errs.append(
                     f"20-day line arithmetic paraphrased ({hit[0]!r}); quote the phrase verbatim"
                 )
-            if kind == "summary" and (
-                not WATCH_POINT.search(sent) or (direction and direction in sent)
-            ):
-                errs.append("20-day line in the summary only as a conditional watch point")
     if kind == "opinion" and role == "regime":
         errs += regime_focus(text, facts)
     for sent in split_sentences(bare):  # decision record 35
@@ -490,6 +516,26 @@ def check_v6(
         future = [t for t in (*PREDICTION_TERMS, *DEFINITION_PREDICTION) if t in sent]
         if defined and future:
             errs.append(f"{defined[0]!r} with a prediction form {future[0]!r} in one sentence")
+        state = [w for w in STATE_WORDS if w in sent]  # 35 addendum 3
+        if state:
+            ahead = [
+                t
+                for t in (*PREDICTION_TERMS, *DEFINITION_PREDICTION, *STATE_PREDICTION)
+                if t in sent
+            ]
+            usual = "통상" in sent and (USUAL_FORM.search(sent) or "해석" in sent)
+            framed = (
+                kind in ("critic", "answer", "summary")
+                and ("신호" in sent or "해석" in sent)
+                and any(e in sent for e in FRAME_EVAL)
+            )
+            if ahead:
+                errs.append(f"present-state word {state[0]!r} with a prediction form {ahead[0]!r}")
+            elif not STATE_FORM.search(sent) and not usual and not framed:
+                errs.append(
+                    f"present-state word {state[0]!r} only in a sentence describing the present "
+                    "('~입니다' / '~있습니다') or in the usual form"
+                )
     facts_text = json.dumps(facts, ensure_ascii=False).lower()
     for name in FOREIGN_INDICATORS:
         if name.lower() in text.lower() and name.lower() not in facts_text:
@@ -556,7 +602,10 @@ def regime_focus(text: str, facts: dict) -> list[str]:
     the regime name, and names no item of the technical group."""
     errs = []
     names = [x.get("name", "") for x in facts.get("technical") or []]
-    used = [t for t in TECHNICAL_TERMS if t in text and any(t in n for n in names)]
+    plain = text
+    for t in REGIME_MA_TERMS:  # 35 addendum 3: the 200-day line is a regime input
+        plain = plain.replace(t, " ")
+    used = [t for t in TECHNICAL_TERMS if t in plain and any(t in n for n in names)]
     if used:
         errs.append(f"technical indicator {used[0]!r} in the regime opinion (use market context)")
     regime_value = next(
@@ -564,7 +613,7 @@ def regime_focus(text: str, facts: dict) -> list[str]:
     )
     parts = [p.strip() for p in regime_value.split("·") if p.strip()]
     kinds = [
-        any(m in text for m in ("SOXX", "QQQ", "SPY", "200일선")),
+        any(m in text for m in ("SOXX", "QQQ", "SPY", *REGIME_MA_TERMS)),
         "VIX" in text,
         "국면" in text or any(p in text for p in parts),
     ]
@@ -737,11 +786,12 @@ def run(facts: dict, env=None, generate=None) -> dict:
         chars = round_limit(kind, used(), remaining)
         data, errs = call(round_no, role, kind, context, 1, targets, chars)
         if data is None:  # one more time, with the violation stated
-            fix = (
-                "\n\n직전 답이 규칙을 어겼다: "
-                + "; ".join(errs)[:500]
-                + "\n규칙을 지켜 JSON 하나로 다시 답하라."
-            )
+            fix = "\n\n직전 답이 규칙을 어겼다: " + "; ".join(errs)[:500]
+            m = next((TOO_LONG.search(e) for e in errs if TOO_LONG.search(e)), None)
+            if m:  # 35 addendum 3: say by how much
+                n, lim = int(m.group(1)), int(m.group(2))
+                fix += f"\n글자 수를 {n - lim}자 이상 줄여 {lim}자 이하로 쓴다."
+            fix += "\n규칙을 지켜 JSON 하나로 다시 답하라."
             data, errs = call(round_no, role, kind, context + fix, 2, targets, chars)
         if data is None:
             raise Violation("; ".join(errs))

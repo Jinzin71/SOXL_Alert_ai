@@ -102,7 +102,7 @@ def test_the_prompt_tells_the_cross_wording_and_the_definitional_terms(facts):
     assert "과매수·과매도는 RSI·스토캐스틱 상태의 이름으로 그대로 쓸 수 있다" in p
     s = DB.prompt("summary", "summary", json.dumps(facts, ensure_ascii=False))
     assert "비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다" in s
-    assert DB.PROMPT_VERSION in ("live-v9", "live-v10")
+    assert DB.PROMPT_VERSION in ("live-v9", "live-v10", "live-v11")
 
 
 # ----------------------------------------------------------------------------- run 42946867570
@@ -195,7 +195,8 @@ def test_a_paraphrasing_technical_opinion_is_left_out_and_the_rest_shown(facts, 
     c = DB.run(facts, env=ENV, generate=g)
     assert c["valid"] and c["partial"] and "technical" not in c["opinions"]
     assert g.seen["technical"] == 2  # asked once more, with the violation stated
-    assert "paraphrased" in c["excluded"]["technical"]["reason"]
+    # live-v11: '반등' is no longer a paraphrase word; the changed phrase still refuses it
+    assert "20-day line phrase changed" in c["excluded"]["technical"]["reason"]
     msg = LB.message(ALERT, {}, None, c)
     assert "- 기술: 제외 (규칙 위반)" in msg and "- 퀀트: " in msg and "요약: " in msg
 

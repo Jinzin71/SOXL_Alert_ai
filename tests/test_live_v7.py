@@ -127,7 +127,11 @@ def test_the_phrase_belongs_to_the_technical_role(facts, fx):
 def test_a_summary_may_name_the_line_only_as_a_watch_point(facts):
     ok = "오늘은 고변동 상태입니다. 20일선 기울기가 바뀌는지가 관전 포인트입니다."
     assert errs(facts, ok, "summary", "summary") == []
-    bad = "오늘은 고변동 상태입니다. 20일선은 하락 중이며 E밴드 하단을 되찾는지 봅니다."
+    # live-v11 (decision record 35 addendum 3): the line's present direction is allowed in every
+    # role; saying when it turns is still refused
+    now = "오늘은 고변동 상태입니다. 20일선은 하락 중이며 E밴드 하단을 되찾는지 봅니다."
+    assert errs(facts, now, "summary", "summary") == []
+    bad = "오늘은 고변동 상태입니다. 20일선은 곧 전환되며 E밴드 하단을 되찾는지 봅니다."
     assert any("20-day line" in x for x in errs(facts, bad, "summary", "summary"))
 
 
@@ -136,7 +140,10 @@ def test_the_regime_opinion_rests_on_market_context(facts):
     ok = "고변동 하락 추세 국면에서 VIX 1년 순위가 높은 편이라 시장 불안이 큰 상태로 봅니다."
     assert errs(facts, ok, "opinion", "regime") == []
     spy = "SOXX가 200일선 아래이고 VIX가 높은 편이라 반도체 쪽 약세가 두드러진 상태입니다."
-    assert any("usual interpretation" in x for x in errs(facts, spy, "opinion", "regime"))
+    # live-v11 (decision record 35 addendum 3): 약세 in a present-state sentence passes
+    assert errs(facts, spy, "opinion", "regime") == []
+    spy_usual = "SOXX가 200일선 아래이고 VIX가 높아 반도체 쪽 약세로 이어질 수 있습니다."
+    assert any("prediction" in x for x in errs(facts, spy_usual, "opinion", "regime"))
     one = "고변동 하락 추세 국면이라 흔들림이 큰 상태입니다."
     assert any("regime opinion" in x for x in errs(facts, one, "opinion", "regime"))
     tech = "고변동 하락 추세 국면이고 VIX도 높으며 스토캐스틱은 통상 과매도로 봅니다."
@@ -160,4 +167,7 @@ def test_v7_prompt_and_rules(facts):
     p = DB.prompt("opinion", "regime", json.dumps(facts, ensure_ascii=False))
     assert "~습니다/~입니다 체" in p and "기술 역할만" in p
     assert "200일선" in p and "VIX" in p
-    assert DB.PROMPT_VERSION in ("live-v7", "live-v8", "live-v9", "live-v10") and DB.MAX_CALLS == 24
+    assert (
+        DB.PROMPT_VERSION in ("live-v7", "live-v8", "live-v9", "live-v10", "live-v11")
+        and DB.MAX_CALLS == 24
+    )

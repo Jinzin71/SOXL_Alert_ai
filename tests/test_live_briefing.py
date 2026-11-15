@@ -1106,9 +1106,12 @@ def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, c
     by = {x["name"]: x["value"] for x in items}
     assert isinstance(by["VIX 1년 순위"], int) and isinstance(by["SOXL 20일 변동성(연율)"], int)
     assert isinstance(by["3일 기준 폭(±)"], int)
-    assert DB.PROMPT_VERSION in ("live-v8", "live-v9", "live-v10") and "backtest" not in json.dumps(
-        facts
-    )
+    assert DB.PROMPT_VERSION in (
+        "live-v8",
+        "live-v9",
+        "live-v10",
+        "live-v11",
+    ) and "backtest" not in json.dumps(facts)
 
 
 def test_message_numbers_are_the_llm_input_numbers(root, cfg):
