@@ -168,6 +168,6 @@ def test_v7_prompt_and_rules(facts):
     assert "~습니다/~입니다 체" in p and "기술 역할만" in p
     assert "200일선" in p and "VIX" in p
     assert (
-        DB.PROMPT_VERSION in ("live-v7", "live-v8", "live-v9", "live-v10", "live-v11")
+        DB.PROMPT_VERSION in ("live-v7", "live-v8", "live-v9", "live-v10", "live-v11", "live-v12")
         and DB.MAX_CALLS == 24
     )

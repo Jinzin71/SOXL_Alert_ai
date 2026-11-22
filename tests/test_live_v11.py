@@ -295,4 +295,4 @@ def test_v11_prompts(b12):
     assert "200일 이동평균선이라고 써도 된다" in r
     s = DB.prompt("summary", "summary", j)
     assert "150자 이하" in s and "지금 방향(예: 하락 중)" in s
-    assert DB.PROMPT_VERSION == "live-v11" and DB.MAX_CALLS == 24
+    assert DB.PROMPT_VERSION in ("live-v11", "live-v12") and DB.MAX_CALLS == 24

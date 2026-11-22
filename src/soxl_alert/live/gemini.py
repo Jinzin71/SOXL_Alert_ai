@@ -14,8 +14,15 @@ the client waits ``retryDelay`` (capped at 90 s) or 20 s then 40 s, at most two 
 most 240 s of waiting per run (``Client``), then gives up ("quota_rate"). Consecutive calls of one
 run are at least ``GEMINI_MIN_INTERVAL_S`` (default 4) seconds apart.
 
-Decision record 35: a 503 waits ``retryDelay`` (capped at 90 s) or 10 s then 20 s, within the same
-240 s budget; one run sends at most ``REQUEST_CAP`` (12) HTTP requests (``GeminiBudget``).
+Decision record 35: one run sends at most ``REQUEST_CAP`` (12) HTTP requests (``GeminiBudget``).
+
+Decision record 36: a call waits up to 90 s for a reply (``TIMEOUT_S``). A 503 and a timeout are
+treated alike: they wait ``retryDelay`` (capped at 90 s) or 15, 30, then 60 s, at most three more
+tries per call. All waiting of a run (429, 503, timeout) shares a 360 s budget, and a run's Gemini
+time is capped at 15 minutes (``RUN_DEADLINE_S``), which keeps the workflow inside its 30-minute
+timeout. The fallback model (``GEMINI_FALLBACK_MODEL``, default ``gemini-3.5-flash-lite``) takes
+over the rest of the run once the primary has spent half the budget on 503 / timeout waits, or
+when one call has used all three waits; never on a 429.
 
 Response handling (decision record 27; Gemini API reference
 https://ai.google.dev/api/generate-content and thinking guide
@@ -42,8 +49,20 @@ from soxl_alert.live import secrets
 DEFAULT_MODEL = "gemini-3.6-flash"
 MODEL_SOURCE = "https://aistudio.google.com/docs/models (read 2026-11-09): stable Flash model"
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-TIMEOUT_S = 60
+# Decision record 36: 60 -> 90 s (the 2026-11-19 call had no reply within 60 s; a normal reply at
+# the lowest thinking level takes seconds).
+TIMEOUT_S = 90
 RETRIES = 1
+# Decision record 36: "Stable" Flash-family model on the official models page
+# (https://aistudio.google.com/docs/models, read 2026-11-21); thinking level minimal is listed for
+# it. Free tier: "Free of charge" on the pricing page; the docs give no free-tier RPM / RPD numbers
+# ("can be viewed in Google AI Studio", https://aistudio.google.com/docs/rate-limits).
+DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_SOURCE = (
+    "https://aistudio.google.com/docs/models (Stable), https://aistudio.google.com/docs/pricing "
+    "(free tier: Free of charge), https://aistudio.google.com/docs/rate-limits (limits shown in "
+    "AI Studio only); read 2026-11-21"
+)
 DOCS = (
     "https://ai.google.dev/api/generate-content and https://ai.google.dev/gemini-api/docs/thinking "
     "(read 2026-11-09)"
@@ -64,9 +83,10 @@ TRUNCATED = "MAX_TOKENS"
 # decision record 34
 RATE_WAITS_S = (20.0, 40.0)  # a rate 429 without retryDelay
 RETRY_DELAY_CAP_S = 90.0
-WAIT_BUDGET_S = 240.0  # all 429 waiting in one run
+WAIT_BUDGET_S = 360.0  # all waiting in one run (decision record 36; 240 s before)
 MIN_INTERVAL_S = 4.0
-UNAVAILABLE_WAITS_S = (10.0, 20.0)  # a 503 without retryDelay (decision record 35)
+UNAVAILABLE_WAITS_S = (15.0, 30.0, 60.0)  # a 503 / timeout without retryDelay (record 36)
+RUN_DEADLINE_S = 900.0  # a run's Gemini time, timeouts included (decision record 36)
 REQUEST_CAP = 12  # HTTP requests per run (decision record 35)
 DIAGNOSED = (429, 503)
 DAILY_CODES = frozenset({"quota_exceeded"})  # documented: "You have exceeded your daily quota."
@@ -178,6 +198,21 @@ def model_name(env=None) -> str:
     return (env if env is not None else os.environ).get("GEMINI_MODEL") or DEFAULT_MODEL
 
 
+def fallback_model(env=None) -> str | None:
+    """``GEMINI_FALLBACK_MODEL``, else the default; "none" turns the fallback off."""
+    v = (env if env is not None else os.environ).get(
+        "GEMINI_FALLBACK_MODEL"
+    ) or DEFAULT_FALLBACK_MODEL
+    return None if v.strip().lower() == "none" else v.strip()
+
+
+def is_timeout(e: BaseException) -> bool:
+    """A reply not received in time (read timeout, or a connect timeout wrapped in URLError)."""
+    if isinstance(e, TimeoutError):
+        return True
+    return isinstance(e, urllib.error.URLError) and isinstance(e.reason, TimeoutError)
+
+
 def http_post(url: str, body: bytes, headers: dict, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (fixed https host)
@@ -239,8 +274,18 @@ class Client:
         self.requests = 0
         self.rate_limited = 0
         self.waited = 0.0
+        self.busy_waited = 0.0  # 503 / timeout waits on the primary model (decision record 36)
+        self.busy = 0
+        self.timeouts = 0
         self.errors: list[dict] = []
         self._last: float | None = None
+        self._start: float | None = None
+        self.primary = model_name(env)
+        self.fallback = fallback_model(env)
+        if self.fallback == self.primary:
+            self.fallback = None
+        self.model = self.primary
+        self.switch: dict | None = None
 
     def _pace(self) -> None:
         if self._last is not None:
@@ -249,10 +294,29 @@ class Client:
                 self.sleep(gap)
         self._last = self.clock()
 
+    def _to_fallback(self, why: str) -> bool:
+        """Switch the rest of the run to the fallback model (once); False if there is none."""
+        if self.fallback is None or self.model != self.primary:
+            return False
+        self.model = self.fallback
+        self.switch = {
+            "from": self.primary,
+            "to": self.fallback,
+            "at_request": self.requests + 1,
+            "reason": why,
+            "busy_waited_s": round(self.busy_waited, 1),
+        }
+        return True
+
     def stats(self) -> dict:
         return {
             "requests": self.requests,
             "rate_limited": self.rate_limited,
+            "busy": self.busy,
+            "timeouts": self.timeouts,
+            "primary_model": self.primary,
+            "fallback_model": self.fallback,
+            "fallback_used": self.switch,
             "waited_s": round(self.waited, 1),
             "min_interval_s": self.min_interval,
             "request_cap": self.max_requests,
@@ -264,13 +328,19 @@ class Client:
         """Returns (text, usage). Raises GeminiQuota / GeminiUnavailable (masked)."""
         env = self.env if env is None else env
         key = secrets.get("GEMINI_API_KEY", env)
-        model = model_name(env)
-        body = json.dumps(request_body(prompt, max_output_tokens, model)).encode()
         headers = {"Content-Type": "application/json", "x-goog-api-key": key}
         failures, rate_retries, busy_retries, last = 0, 0, 0, None
+        if self._start is None:
+            self._start = self.clock()
         while True:
             if self.requests >= self.max_requests:
                 raise GeminiBudget(f"Gemini request cap {self.max_requests} reached")
+            if self.clock() - self._start > RUN_DEADLINE_S:
+                raise GeminiUnavailable(
+                    f"Gemini run time cap {RUN_DEADLINE_S:.0f} s reached (decision record 36)"
+                )
+            model = self.model
+            body = json.dumps(request_body(prompt, max_output_tokens, model)).encode()
             self._pace()
             self.requests += 1
             try:
@@ -281,10 +351,10 @@ class Client:
                 return text, usage
             except urllib.error.HTTPError as e:
                 last = secrets.safe(e, env)
-                if e.code in DIAGNOSED:
-                    diag = parse_error(e.code, _body(e), env)
-                    self.errors.append(diag)
-                if e.code == 429:
+                diag = parse_error(e.code, _body(e), env) if e.code in DIAGNOSED else {}
+                if diag:
+                    self.errors.append({**diag, "model": model})
+                if e.code == 429:  # a quota: never a reason to change model (record 36)
                     self.rate_limited += 1
                     wait = self._rate_wait(diag, rate_retries)
                     rate_retries += 1
@@ -292,30 +362,47 @@ class Client:
                     self.waited += wait
                     continue
                 if e.code == 503:
-                    wait = self._busy_wait(diag, busy_retries, last)
-                    busy_retries += 1
-                    self.sleep(wait)
-                    self.waited += wait
+                    self.busy += 1
+                    busy_retries = self._busy(diag, busy_retries, last, "503")
                     continue
             except Exception as e:  # noqa: BLE001 (masked and re-raised below)
                 last = secrets.safe(e, env)
+                if is_timeout(e):
+                    self.timeouts += 1
+                    self.errors.append({"timeout_s": TIMEOUT_S, "model": model})
+                    busy_retries = self._busy({}, busy_retries, last, "timeout")
+                    continue
             failures += 1
             if failures > RETRIES:
                 raise GeminiUnavailable(f"Gemini call failed after {failures} tries: {last}")
 
-    def _busy_wait(self, diag: dict, done: int, last) -> float:
-        """Seconds to wait after a 503 (decision record 35), or GeminiUnavailable."""
+    def _busy(self, diag: dict, done: int, last, what: str) -> int:
+        """After a 503 or a timeout: wait, or move to the fallback model, or give up. Returns the
+        call's wait count to use next (decision record 36)."""
         if done >= len(UNAVAILABLE_WAITS_S):
-            raise GeminiUnavailable(f"Gemini call failed after {done} waits on 503: {last}", diag)
+            if self._to_fallback(f"{what}: one call used all {done} waits"):
+                return 0  # the same call, again, on the fallback model
+            raise GeminiUnavailable(
+                f"Gemini call failed after {done} waits on {what}: {last}", diag
+            )
         d = diag.get("retry_delay_s")
         wait = min(d, RETRY_DELAY_CAP_S) if d is not None else UNAVAILABLE_WAITS_S[done]
         if self.waited + wait > WAIT_BUDGET_S:
+            if self._to_fallback(f"{what}: the wait budget would be passed"):
+                return 0
             raise GeminiUnavailable(
-                f"Gemini 503: waiting {wait:.0f} s more would pass the "
+                f"Gemini {what}: waiting {wait:.0f} s more would pass the "
                 f"{WAIT_BUDGET_S:.0f} s budget",
                 diag,
             )
-        return wait
+        self.sleep(wait)
+        self.waited += wait
+        if self.model == self.primary:
+            self.busy_waited += wait
+            half = self.busy_waited >= WAIT_BUDGET_S / 2
+            if half and self._to_fallback(f"{what}: half the wait budget spent on the primary"):
+                return 0  # the fallback starts its own count of waits
+        return done + 1
 
     def _rate_wait(self, diag: dict, done: int) -> float:
         """Seconds to wait before calling again after a 429, or GeminiQuota."""

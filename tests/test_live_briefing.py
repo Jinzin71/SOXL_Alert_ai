@@ -465,7 +465,9 @@ def test_gemini_failure_retries_once_then_numbers_only(root, cfg):
 
     with pytest.raises(gemini.GeminiUnavailable):
         gemini.generate("p", 10, env=ENV, post=flaky, sleep=lambda s: None)
-    assert len(calls) == 2
+    # decision record 36: a timeout waits 15 / 30 / 60 s like a 503 (4 tries), then the fallback
+    # model gets the same 4 tries before the call gives up
+    assert len(calls) == 8
     res = run(
         root,
         cfg,
@@ -1111,6 +1113,7 @@ def test_llm_input_is_readable_and_carries_no_backtest_or_internal_names(root, c
         "live-v9",
         "live-v10",
         "live-v11",
+        "live-v12",
     ) and "backtest" not in json.dumps(facts)
 
 

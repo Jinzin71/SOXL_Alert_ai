@@ -210,4 +210,4 @@ def test_v10_prompts(facts):
     assert "비판 문장을 되풀이하지 않는다" in a and "비판에 없던 입력 항목" in a
     s = DB.prompt("summary", "summary", j)
     assert "신뢰도를 평가하는 문장" in s and "보기 어렵습니다" in s
-    assert DB.PROMPT_VERSION in ("live-v10", "live-v11") and DB.MAX_CALLS == 24
+    assert DB.PROMPT_VERSION in ("live-v10", "live-v11", "live-v12") and DB.MAX_CALLS == 24

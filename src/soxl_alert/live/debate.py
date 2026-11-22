@@ -33,9 +33,9 @@ from soxl_alert.agents.debate import Debate, sha256_text
 from soxl_alert.live import gemini, repetition, secrets
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO
 
-# v11: 35 addendum 3; v10: 35 addendum 2; v9: 35; v8: 33 addendum 3; v7: addendum 2;
+# v12: 36; v11: 35 addendum 3; v10: 35 addendum 2; v9: 35; v8: 33 addendum 3; v7: addendum 2;
 # v6: 32, 33; v5: debate (29)
-PROMPT_VERSION = "live-v11"
+PROMPT_VERSION = "live-v12"
 ROUND_ASKS = 2  # a violating round is asked once more, with the violation stated (record 24-4)
 ROUNDS = 6  # three opinions, one critique, one answer, one summary
 MAX_RULE_CALLS = ROUNDS * ROUND_ASKS  # 12
@@ -321,9 +321,9 @@ FRAME_RULE = (
     "문장에서만 쓴다. 이 틀로 쓴다: " + " / ".join(f'"{x}"' for x in FRAME_EXAMPLES)
 )
 MANDATES = {
-    "technical": "입력 technical의 E밴드 위치, RSI와 Signal, 스토캐스틱, 20일선 산술을 근거로 "
-    "오늘 지표 상태의 통상 해석을 1~2개 말한다. 20일선 산술의 phrase는 이 역할만 인용할 수 있고, "
-    "작은따옴표로 감싸 그대로 인용한다. 예: 20일선 산술은 '<입력 phrase>'입니다.",
+    "technical": "입력 technical의 E밴드 위치, RSI와 Signal, 스토캐스틱, 20일선 방향을 근거로 "
+    "오늘 지표 상태의 통상 해석을 1~2개 말한다. 20일선 산술에 phrase가 있으면 인용해도 되고 "
+    "인용하지 않아도 된다(인용할 때만 작은따옴표로 감싸 그대로 쓴다). 이 역할만 인용할 수 있다.",
     "quant": "입력 quant의 경보 단계, 3일 기준 폭, 다음 거래일 ±5% 이상 빈도가 오늘 무엇을 "
     "뜻하는지 변동성 관점에서 말한다.",
     "regime": "입력 regime의 SOXX·QQQ·SPY 200일선 대비 위치, VIX 수준·순위, 국면 이름 가운데 "
@@ -362,7 +362,8 @@ RULES = """규칙:
   않는다). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.
 - 20일선 산술은 가격이 변하지 않는다는 가정의 계산이다. 가격 방향 예측으로 바꿔 말하지 않는다.
   20일선의 지금 방향(입력 direction, 예: "20일선은 하락 중입니다")은 어느 역할이든 말할 수 있다.
-  전환 시점·전환 여부는 phrase로만 말하고, phrase는 기술 역할만 작은따옴표로 감싸 그대로 인용한다.
+  전환 시점·전환 여부는 phrase로만 말하고(phrase는 전환이 계산될 때만 입력에 있다), phrase는
+  기술 역할만 작은따옴표로 감싸 그대로 인용할 수 있다. 인용은 의무가 아니다.
 - 약세·강세·하방 압력·상방 압력은 지금 상태를 말하는 문장(~입니다, ~있습니다)에서 그대로 쓸 수
   있다. 같은 문장에서 앞날을 말하지 않는다("이어질", "지속될" 등 금지).
 - {limit}"""

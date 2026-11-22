@@ -192,7 +192,8 @@ def test_run_uses_the_budget_and_the_v6_prompt(facts):
     assert "통상" in p and "20일선 산술은 가격이 변하지 않는다는 가정의 계산이다" in p
     assert "숫자의 의미를 말한다" in p
     assert (
-        DB.PROMPT_VERSION in ("live-v6", "live-v7", "live-v8", "live-v9", "live-v10", "live-v11")
+        DB.PROMPT_VERSION
+        in ("live-v6", "live-v7", "live-v8", "live-v9", "live-v10", "live-v11", "live-v12")
         and DB.MAX_CALLS == 24
     )
 

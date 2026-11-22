@@ -92,15 +92,18 @@ def test_boundary_start_on_t_plus_8_counts_and_t_plus_9_does_not():
         return bool(np.sign(proj[9]) == -s and np.sign(proj[10]) == -s)
 
     info9 = M.compute(_find(late))
-    assert info9["flip_days"] is None and "10일 안 전환 없음" in info9["line"]
+    # decision record 36: without a flip the line is the direction alone; the phrase stays in JSON
+    assert info9["flip_days"] is None and "10일 안 전환 없음" in info9["phrase"]
+    assert info9["line"] == f"20일선: {info9['direction']}"
 
 
 # ----------------------------------------------------------------------------- message forms
 def test_lines():
     down = {"state": -1, "flip_days": 3}
     assert M.line(down) == "20일선: 하락 중 · 가격이 그대로면 3일 뒤 상승 전환 (산술, 예측 아님)"
-    up = {"state": 1, "flip_days": None}
-    assert M.line(up) == "20일선: 상승 중 · 가격이 그대로면 10일 안 전환 없음 (산술, 예측 아님)"
+    up = {"state": 1, "flip_days": None}  # decision record 36: no flip -> the direction only
+    assert M.line(up) == "20일선: 상승 중"
+    assert M.line({"state": -1, "flip_days": None}) == "20일선: 하락 중"
     assert M.line({"state": 0, "flip_days": None}) == "20일선: 보합"
 
 
@@ -121,7 +124,7 @@ def test_llm_item_and_json_figures():
         "phrase": "가격이 그대로면 3일 뒤 상승 전환",
     }
     level = M.llm_item({"state": 0, "direction": "보합", "flip_days": None, "phrase": None})
-    assert level == {"name": "20일선 산술", "direction": "보합", "flip_days": None}
+    assert level == {"name": "20일선 산술", "direction": "보합"}  # 36: direction only
     past = M.PAST
     assert past["mech_margin"]["precision"] == 0.816 and past["base_rate"] == 0.271
     assert past["flip_forecast"]["precision"] == 0.736

@@ -217,6 +217,10 @@ def run(
     # send / retry on a day already briefed: silent, nothing written (decision record 28).
     # A dry run goes on to the end with that day's bar and writes only its own JSON.
     if not dry and str(expected) in livelog.briefed_dates(log):
+        if retry and use_llm:  # the commentary follow-up of decision record 36
+            fu = followup(log, out_dir, str(expected), env, generate, post, say)
+            if fu is not None:
+                return fu
         return {"status": "ALREADY_BRIEFED", "date": str(expected), "sent": False}
     try:
         with guard.live_session():
@@ -303,21 +307,7 @@ def run(
             kw = {"env": env} | ({"generate": generate} if generate else {})
             commentary = DB.run(llm_in, **kw)
         stage = h.get("status")  # always the T7 value
-        if commentary.get("valid") and any(
-            r.get("parsed", {}).get("stage") != STAGE_KO.get(stage)
-            for r in commentary["rounds"]
-            if not r.get("errors")
-        ):
-            commentary = {
-                "valid": False,
-                "code": "rejected",
-                "reason": "stage mismatch",
-                "rounds": commentary["rounds"],
-                "role_valid": {k: False for k in commentary.get("role_valid", {})},
-                "calls": commentary.get("calls"),
-                "truncated_calls": commentary.get("truncated_calls", 0),
-                "gemini": commentary.get("gemini"),
-            }
+        commentary = stage_checked(commentary, stage)
         text = message(alert, facts, nd, commentary, arith)
         rep = repetition.measure(
             commentary.get("summary") if commentary.get("valid") else None,
@@ -379,6 +369,9 @@ def run(
                 "commentary_valid": bool(commentary.get("valid")),
                 "commentary_code": commentary.get("code"),
                 "commentary_roles": commentary.get("role_valid"),
+                # decision record 36: a 503 / timeout day gets one follow-up from the retry runs
+                "commentary_pending": bool(use_llm and llm_in)
+                and commentary.get("code") == "unavailable",
                 "commentary_chars": commentary.get("chars"),
                 **_gemini_log(commentary),
                 "commentary_summary_text": commentary.get("summary")
@@ -406,6 +399,90 @@ def run(
         err = secrets.safe(e, env)
         write({"kind": "error", "date": str(now_utc.date()), "error": str(err)[:500]})
         raise err from None
+
+
+def stage_checked(commentary: dict, stage: str | None) -> dict:
+    """Discard a commentary any passed reply of which states another stage (the stage is always
+    the T7 value)."""
+    if commentary.get("valid") and any(
+        r.get("parsed", {}).get("stage") != STAGE_KO.get(stage)
+        for r in commentary["rounds"]
+        if not r.get("errors")
+    ):
+        return {
+            "valid": False,
+            "code": "rejected",
+            "reason": "stage mismatch",
+            "rounds": commentary["rounds"],
+            "role_valid": {k: False for k in commentary.get("role_valid", {})},
+            "calls": commentary.get("calls"),
+            "truncated_calls": commentary.get("truncated_calls", 0),
+            "gemini": commentary.get("gemini"),
+        }
+    return commentary
+
+
+FOLLOWUP_HEAD = "[SOXL 브리핑 보충] {date} · AI 토론"
+
+
+def followup_message(date: str, commentary: dict) -> str:
+    text = "\n".join([FOLLOWUP_HEAD.format(date=date), "", *commentary_lines(commentary)])
+    return text if len(text) <= telegram.MAX_CHARS else text[: telegram.MAX_CHARS - 1] + "…"
+
+
+def followup(log, out_dir, date, env=None, generate=None, post=telegram.http_post, say=print):
+    """The AI 토론 follow-up of a briefed session whose commentary was unavailable (decision
+    record 36): the commentary alone, from that day's recorded LLM input, sent at most once.
+    None when nothing is owed (then the caller reports ALREADY_BRIEFED)."""
+    brief = livelog.brief_of(log, date)
+    if not brief or not brief.get("commentary_pending"):
+        return None
+    if livelog.followup_sent(log, date):
+        say(f"AI 토론 보충: {date}은 이미 보냄")
+        return {"status": "ALREADY_BRIEFED", "date": date, "sent": False, "followup": "sent"}
+    jpath = Path(out_dir) / f"{date}.json"
+    entry = {"kind": "commentary_followup", "date": date, "sent": False}
+    try:
+        day = json.loads(jpath.read_text(encoding="utf-8"))
+        llm_in, stage = day["llm_input"], day["final_stage"]
+    except (OSError, ValueError, KeyError):
+        livelog.append(log, entry | {"valid": False, "code": "no_input", "reason": "no brief JSON"})
+        return {"status": "FOLLOWUP_FAILED", "date": date, "sent": False, "reason": "no input"}
+    kw = {"env": env} | ({"generate": generate} if generate else {})
+    commentary = stage_checked(DB.run(llm_in, **kw), stage)
+    summary = commentary_summary(commentary)
+    say(summary)
+    Path(out_dir, f"{date}.followup.json").write_text(
+        json.dumps({"date": date, "commentary": commentary}, ensure_ascii=False, indent=1) + "\n",
+        encoding="utf-8",
+    )
+    entry |= {
+        "valid": bool(commentary.get("valid")),
+        "code": commentary.get("code"),
+        "reason": (commentary.get("reason") or "")[:300] or None,
+        "commentary_roles": commentary.get("role_valid"),
+        **_gemini_log(commentary),
+    }
+    if not commentary.get("valid"):  # quietly: nothing is sent
+        livelog.append(log, entry)
+        return {"status": "FOLLOWUP_FAILED", "date": date, "sent": False, "summary": summary}
+    text = followup_message(date, commentary)
+    try:
+        sent = telegram.send(text, env=env, post=post)
+    except telegram.TelegramError as e:
+        livelog.append(log, entry | {"error": str(secrets.safe(e, env))[:300]})
+        return {"status": "FOLLOWUP_FAILED", "date": date, "sent": False, "summary": summary}
+    ok = bool(sent and sent.get("ok"))
+    livelog.append(
+        log, entry | {"sent": ok, "message_sha256": hashlib.sha256(text.encode()).hexdigest()}
+    )
+    return {
+        "status": "FOLLOWUP_SENT" if ok else "FOLLOWUP_FAILED",
+        "date": date,
+        "sent": ok,
+        "message": text,
+        "summary": summary,
+    }
 
 
 def _recent_or_none(cfg, frames, ranks, scenarios, as_of, table) -> dict | None:
@@ -482,12 +559,35 @@ def commentary_summary(c: dict, message_chars: int | None = None, rep: dict | No
     g = c.get("gemini")
     if g:
         lines.append(
-            f"Gemini: 요청 {g['requests']}회 · 429 {g['rate_limited']}회 · 대기 {g['waited_s']}초"
-            f" · 호출 간격 {g['min_interval_s']}초"
+            f"Gemini: 요청 {g['requests']}회 · 429 {g['rate_limited']}회"
+            f" · 503 {g.get('busy', 0)}회 · 시간 초과 {g.get('timeouts', 0)}회"
+            f" · 대기 {g['waited_s']}초 · 호출 간격 {g['min_interval_s']}초"
         )
+        lines.append(models_text(c))
         if g.get("errors"):
             lines.append("Gemini 마지막 오류: " + gemini_error_text(g["errors"][-1]))
     return "\n".join(lines)
+
+
+def models_used(c: dict) -> list[str]:
+    """The models the rounds ran on, in order of first use (decision record 36)."""
+    out = []
+    for r in c.get("rounds") or []:
+        m = (r.get("usage") or {}).get("model")
+        if m and m not in out:
+            out.append(m)
+    return out
+
+
+def models_text(c: dict) -> str:
+    g = c.get("gemini") or {}
+    used = models_used(c)
+    text = f"Gemini 모델: 주 {g.get('primary_model')} · 예비 {g.get('fallback_model') or '없음'}"
+    text += f" · 쓴 모델 {', '.join(used) if used else '없음'}"
+    sw = g.get("fallback_used")
+    if sw:
+        text += f" · 예비로 전환(요청 {sw['at_request']}부터: {sw['reason']})"
+    return text
 
 
 def gemini_error_text(d: dict) -> str:
@@ -496,11 +596,13 @@ def gemini_error_text(d: dict) -> str:
     def v(x):
         return "없음" if x in (None, "", []) else x
 
+    if "timeout_s" in d:  # decision record 36: no reply within the call's time limit
+        return f"응답 시간 초과 ({d['timeout_s']}초) · 모델 {v(d.get('model'))}"
     quota = ", ".join(f"{v(q['quota_id'])}/{v(q['quota_metric'])}" for q in d.get("quota") or [])
     return (
         f"HTTP {d['http_status']} · code {v(d.get('code'))} · status {v(d.get('status'))}"
         f" · quotaId/quotaMetric {v(quota)} · retryDelay {v(d.get('retry_delay'))}"
-        f" · message {v(d.get('message'))}"
+        f" · message {v(d.get('message'))} · 모델 {v(d.get('model'))}"
     )
 
 
@@ -510,6 +612,10 @@ def _gemini_log(c: dict) -> dict:
         "gemini_requests": g.get("requests"),
         "gemini_429": g.get("rate_limited"),
         "gemini_wait_s": g.get("waited_s"),
+        "gemini_503": g.get("busy"),
+        "gemini_timeouts": g.get("timeouts"),
+        "gemini_models": models_used(c) or None,
+        "gemini_fallback": (g.get("fallback_used") or {}).get("to"),
     }
 
 

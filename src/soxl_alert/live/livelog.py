@@ -68,6 +68,20 @@ def briefed_dates(log: Path) -> set[str]:
     return {e["date"] for e in entries(log) if e["kind"] == "brief"}
 
 
+def brief_of(log: Path, date: str) -> dict | None:
+    """The (last) brief line of a session."""
+    found = [e for e in entries(log) if e["kind"] == "brief" and e["date"] == date]
+    return found[-1] if found else None
+
+
+def followup_sent(log: Path, date: str) -> bool:
+    """Whether the session's commentary follow-up has been sent (decision record 36)."""
+    return any(
+        e["kind"] == "commentary_followup" and e["date"] == date and e.get("sent")
+        for e in entries(log)
+    )
+
+
 def scored_dates(log: Path) -> set[str]:
     return {e["date"] for e in entries(log) if e["kind"] == "outcome"}
 
@@ -252,6 +266,11 @@ def report(log: Path) -> dict:
         "miss_rate": 1 - tp / ev if ev else None,
         "alert_rate": na / n if n else None,
         "stages": {s: sum(1 for e in briefs if e["stage"] == s) for s in TI.NAMES.values()},
+        "commentary_followup": {  # decision record 36
+            "pending_days": sum(1 for e in briefs if e.get("commentary_pending")),
+            "sent": sum(1 for e in es if e["kind"] == "commentary_followup" and e.get("sent")),
+            "attempts": sum(1 for e in es if e["kind"] == "commentary_followup"),
+        },
         "commentary_valid_share": (
             sum(1 for e in briefs if e.get("commentary_valid")) / len(briefs) if briefs else None
         ),

@@ -102,7 +102,7 @@ def test_the_prompt_tells_the_cross_wording_and_the_definitional_terms(facts):
     assert "과매수·과매도는 RSI·스토캐스틱 상태의 이름으로 그대로 쓸 수 있다" in p
     s = DB.prompt("summary", "summary", json.dumps(facts, ensure_ascii=False))
     assert "비판·답변 문장을 그대로 옮기지 말고 한 문장으로 종합한다" in s
-    assert DB.PROMPT_VERSION in ("live-v9", "live-v10", "live-v11")
+    assert DB.PROMPT_VERSION in ("live-v9", "live-v10", "live-v11", "live-v12")
 
 
 # ----------------------------------------------------------------------------- run 42946867570
@@ -340,7 +340,7 @@ def client_of(answers):
 def test_a_503_waits_10_seconds_then_succeeds():
     cl, clk = client_of([http_503, doc({"opinion": "x"})])
     cl("p", 10)
-    assert clk.sleeps == [10.0] and cl.waited == 10.0 and cl.requests == 2
+    assert clk.sleeps == [15.0] and cl.waited == 15.0 and cl.requests == 2  # 15 s (record 36)
 
 
 def test_a_503_with_retry_delay_waits_that_long_capped_at_90():
@@ -352,9 +352,10 @@ def test_a_503_with_retry_delay_waits_that_long_capped_at_90():
     assert clk2.sleeps == [90.0]
 
 
-def test_503_waits_share_the_240_second_budget():
+def test_503_waits_share_the_360_second_budget():
     cl, clk = client_of([http_503, doc({"opinion": "x"})])
-    cl.waited = 235.0  # what earlier 429 / 503 waits of this run already used
+    cl.fallback = None  # the primary-only path (record 36 would move to the fallback here)
+    cl.waited = 355.0  # what earlier 429 / 503 waits of this run already used
     with pytest.raises(gemini.GeminiUnavailable) as e:
         cl("p", 10)
     assert "budget" in str(e.value) and clk.sleeps == [] and cl.requests == 1

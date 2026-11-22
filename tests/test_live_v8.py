@@ -156,5 +156,6 @@ def test_v8_prompt():
     t = DB.prompt("opinion", "technical", "{}")
     assert "작은따옴표" in t
     assert (
-        DB.PROMPT_VERSION in ("live-v8", "live-v9", "live-v10", "live-v11") and DB.MAX_CALLS == 24
+        DB.PROMPT_VERSION in ("live-v8", "live-v9", "live-v10", "live-v11", "live-v12")
+        and DB.MAX_CALLS == 24
     )

@@ -148,31 +148,32 @@ def test_a_daily_quota_gives_up_without_waiting():
     assert e2.value.kind == "quota_daily" and c2.sleeps == []
 
 
-def test_the_wait_budget_is_per_run_and_capped_at_240_seconds():
-    # three calls in one run, each hitting 429 with retryDelay 90 s: 90 + 90, then the third
-    # wait would pass 240 s, so the run gives up without waiting it
+def test_the_wait_budget_is_per_run_and_capped_at_360_seconds():
+    # decision record 36 (240 s before): five calls in one run, each hitting 429 with retryDelay
+    # 90 s: four waits make 360 s, the fifth would pass it, so the run gives up without waiting it
     cl, c = client([http_error(429, rate_body("90s")), OK])
     cl("p", 10)
-    cl2_answers = [http_error(429, rate_body("90s")), OK]
-    cl.post = transport(cl2_answers, c)
-    cl("p", 10)
+    for _ in range(3):
+        cl.post = transport([http_error(429, rate_body("90s")), OK], c)
+        cl("p", 10)
     cl.post = transport([http_error(429, rate_body("90s")), OK], c)
     with pytest.raises(gemini.GeminiQuota) as e:
         cl("p", 10)
     assert e.value.kind == "quota_rate" and "budget" in str(e.value)
-    assert [s for s in c.sleeps if s >= 20] == [90.0, 90.0] and cl.waited == 180.0
+    assert [s for s in c.sleeps if s >= 20] == [90.0] * 4 and cl.waited == 360.0
+    assert cl.switch is None  # a 429 never moves the run to the fallback model
 
 
-def test_a_503_waits_10_then_20_seconds_then_gives_up_and_is_diagnosed():
-    # decision record 35: a 503 waits (it was one immediate retry under record 34)
+def test_a_503_waits_15_30_60_seconds_then_gives_up_and_is_diagnosed():
+    # decision record 36 (10 / 20 s under record 35); the fallback model is off here
     body = {"error": {"code": 503, "message": "overloaded", "status": "UNAVAILABLE"}}
-    cl, c = client([http_error(503, body)])
+    cl, c = client([http_error(503, body)], env={**ENV, "GEMINI_FALLBACK_MODEL": "none"})
     with pytest.raises(gemini.GeminiUnavailable) as e:
         cl("p", 10)
     assert not isinstance(e.value, gemini.GeminiQuota) and "503" in str(e.value)
-    assert [s for s in c.sleeps if s >= 10] == [10.0, 20.0] and cl.waited == 30.0
-    assert cl.stats()["rate_limited"] == 0 and cl.stats()["requests"] == 3
-    assert [x["status"] for x in cl.stats()["errors"]] == ["UNAVAILABLE"] * 3
+    assert [s for s in c.sleeps if s >= 10] == [15.0, 30.0, 60.0] and cl.waited == 105.0
+    assert cl.stats()["rate_limited"] == 0 and cl.stats()["requests"] == 4
+    assert [x["status"] for x in cl.stats()["errors"]] == ["UNAVAILABLE"] * 4
 
 
 # ----------------------------------------------------------------------------- pacing
@@ -283,4 +284,5 @@ def test_the_workflow_allows_for_the_waits():
     job = wf["jobs"]["brief"]
     assert job["timeout-minutes"] == 30
     assert "GEMINI_MIN_INTERVAL_S" in job["env"]
-    assert gemini.WAIT_BUDGET_S == 240 and gemini.RETRY_DELAY_CAP_S == 90
+    assert gemini.WAIT_BUDGET_S == 360 and gemini.RETRY_DELAY_CAP_S == 90  # record 36
+    assert "GEMINI_FALLBACK_MODEL" in job["env"]

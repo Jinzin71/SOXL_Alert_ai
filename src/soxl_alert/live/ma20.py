@@ -67,9 +67,42 @@ def compute(close: pd.Series) -> dict | None:
         "direction": DIRECTION[state],
         "flip_days": n,
         "phrase": phrase(state, n),
+        "turn_price_level": turn_price_level(close, state),
     }
     info["line"] = line(info)
     return info
+
+
+def turn_price_level(close: pd.Series, state: int) -> dict | None:
+    """Reference only (decision record 36; never in the message): for each of the next 10
+    sessions t+j, the mean of the 5 closes that leave the slope's sum that day (t+j-24..t+j-20,
+    the ``tail`` of ``indicators.slope.slope_basis``). With a flat price C from t+5 on, B(t+j) has
+    the sign of C - that mean; the 3-session confirmation of the flip rule needs more."""
+    if state == 0:
+        return None
+    c = close.to_numpy(dtype=float)
+    n = len(c)
+    means = []
+    for j in range(1, HORIZON + 1):
+        lo, hi = n - 1 + j - 24, n - 1 + j - 20
+        if lo < 0:
+            return None
+        means.append({"j": j, "mean": round(float(c[lo : hi + 1].mean()), 2)})
+    vals = [m["mean"] for m in means]
+    level = min(vals) if state < 0 else max(vals)
+    return {
+        "level": level,
+        "rule": (
+            "하락 중: 가격이 이 값(앞으로 10일 동안 빠져나갈 20일 전 5일 평균의 최저값)보다 높게 "
+            "유지되어야 기울기가 양(+)이 될 수 있다"
+            if state < 0
+            else "상승 중: 가격이 이 값(앞으로 10일 동안 빠져나갈 20일 전 5일 평균의 최고값)보다 "
+            "낮게 유지되어야 기울기가 음(-)이 될 수 있다"
+        ),
+        "last_close": round(float(c[-1]), 2),
+        "window_means": means,
+        "note": "참고값. 메시지에 쓰지 않으며 전환 판정(3거래일 연속)의 조건 전부는 아니다",
+    }
 
 
 def phrase(state: int, n: int | None) -> str | None:
@@ -81,16 +114,21 @@ def phrase(state: int, n: int | None) -> str | None:
 
 
 def line(info: dict) -> str:
+    """The message line (decision record 36): the assumed-path phrase only with a flip."""
     s = info["state"]
     if s == 0:
         return "20일선: 보합"
+    if info["flip_days"] is None:
+        return f"20일선: {DIRECTION[s]}"
     return f"20일선: {DIRECTION[s]} · {phrase(s, info['flip_days'])} (산술, 예측 아님)"
 
 
 def llm_item(info: dict) -> dict:
-    """The LLM input item (decision record 32): quoted verbatim or not at all (record 33)."""
-    out = {"name": "20일선 산술", "direction": info["direction"], "flip_days": info["flip_days"]}
-    if info.get("phrase"):
+    """The LLM input item: the present direction always; the flip (phrase and flip_days) only when
+    one is projected (decision record 36). A phrase is quoted verbatim or not at all (record 33)."""
+    out = {"name": "20일선 산술", "direction": info["direction"]}
+    if info.get("flip_days") is not None and info.get("phrase"):
+        out["flip_days"] = info["flip_days"]
         out["phrase"] = info["phrase"]
     return out
 

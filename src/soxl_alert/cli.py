@@ -324,6 +324,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(res["commentary_summary"])
                 print(res["tickers_line"])
                 print(f"JSON: {res['json']}")
+            elif res["status"].startswith("FOLLOWUP"):  # decision record 36
+                if res.get("message"):
+                    print(res["message"])
+                    print()
+                print(res.get("summary") or res.get("reason") or "")
+                print(_json.dumps({"status": res["status"], "date": res["date"]}))
             else:
                 print(_json.dumps(res, ensure_ascii=False))
             return 0
