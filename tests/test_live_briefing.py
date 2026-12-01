@@ -268,12 +268,19 @@ def run(root, cfg, now=NOW, market=None, **kw):
     return LB.run(root, cfg, now, env=ENV, getter=getter, **kw)
 
 
+def v12_route(monkeypatch):
+    """These tests script live-v12 replies; the live-v13 path (decision record 37) has its own
+    pipeline test in test_live_v13."""
+    monkeypatch.setattr(LB, "debate_for", lambda llm_in: LB.DB)
+
+
 def kinds(root):
     return [e["kind"] for e in livelog.entries(root / livelog.REL)]
 
 
 # ----------------------------------------------------------------------------- message format
-def test_dry_run_writes_no_live_log_and_uses_the_new_format(root, cfg):
+def test_dry_run_writes_no_live_log_and_uses_the_new_format(root, cfg, monkeypatch):
+    v12_route(monkeypatch)
     res = run(root, cfg, use_llm=True, generate=echo_llm)
     assert res["status"] == "BRIEFED" and res["mode"] == "dry-run" and not res["sent"]
     assert not (root / livelog.REL).exists()  # nothing written to the live log
@@ -715,6 +722,7 @@ def test_guard_admits_only_the_listed_descriptive_statistic(root, cfg):
         "recent_next_day_frequency",
         "t7_barrier_width",
         "ma20_arithmetic",  # decision record 32
+        "swing_conditions",  # decision record 37
     }
     X = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0]})
     y = np.array([0, 1, 0, 1])
@@ -1044,7 +1052,10 @@ REJECTED_1109 = json.loads(
 )
 
 
-def test_dry_run_on_a_briefed_day_runs_to_the_end_and_writes_nothing_to_the_log(root, cfg):
+def test_dry_run_on_a_briefed_day_runs_to_the_end_and_writes_nothing_to_the_log(
+    root, cfg, monkeypatch
+):
+    v12_route(monkeypatch)
     sent = []
     run(root, cfg, send=True, post=ok_post(sent))
     before = (root / livelog.REL).read_bytes()
@@ -1260,7 +1271,8 @@ def test_fewer_than_two_opinions_discards_everything_a_failed_summary_only_itsel
     assert LB.message(alert, {}, None, no_sum).splitlines()[-1] == "요약: 제외 (규칙 위반)"
 
 
-def test_role_validity_and_lengths_reach_the_live_log_and_the_report(root, cfg):
+def test_role_validity_and_lengths_reach_the_live_log_and_the_report(root, cfg, monkeypatch):
+    v12_route(monkeypatch)
     run(
         root,
         cfg,
@@ -1277,7 +1289,8 @@ def test_role_validity_and_lengths_reach_the_live_log_and_the_report(root, cfg):
     assert rep["commentary_role_valid_share"]["technical"] == 1.0
 
 
-def test_repetition_of_the_summary_is_recorded_but_never_judged(root, cfg):
+def test_repetition_of_the_summary_is_recorded_but_never_judged(root, cfg, monkeypatch):
+    v12_route(monkeypatch)
     from soxl_alert.live import repetition
 
     assert repetition.jaccard("오늘 상태는 넓은 폭이다.", "오늘 상태는 넓은 폭이다") == 1.0

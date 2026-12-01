@@ -253,6 +253,7 @@ DOWN = {"valid": False, "code": "unavailable", "rounds": [], "reason": "Gemini 5
 
 def with_run(monkeypatch, result):
     monkeypatch.setattr(LB.DB, "run", lambda *a, **k: dict(result))
+    monkeypatch.setattr(LB.DB13, "run", lambda *a, **k: dict(result))  # live-v13 (record 37)
 
 
 def lines(root):

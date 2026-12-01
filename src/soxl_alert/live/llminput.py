@@ -23,7 +23,15 @@ VOL_KO = {
     "unknown": "알 수 없음",
 }
 TREND_KO = {"uptrend": "상승 추세", "downtrend": "하락 추세", "unknown": "알 수 없음"}
-ROLE_KO = {"technical": "기술", "quant": "퀀트", "regime": "국면", "critic": "비판"}
+ROLE_KO = {
+    "technical": "기술",
+    "quant": "퀀트",
+    "regime": "국면",
+    "critic": "비판",
+    "band": "밴드",
+    "oscillator": "오실레이터",
+    "ma60": "60일선",
+}
 HISTORY = "2010~2023"
 
 
@@ -71,9 +79,12 @@ def next_day_items(nd: dict | None) -> list[dict]:
     return out
 
 
-def build(alert: dict, facts: dict, nd: dict | None, arith: dict | None = None) -> dict:
-    """The live input from the alert, the computed facts, the next-day frequencies and the
-    20-day line arithmetic (decision record 32; its item has ``phrase`` for verbatim quoting)."""
+def build(
+    alert: dict, facts: dict, nd: dict | None, arith: dict | None = None, sw: dict | None = None
+) -> dict:
+    """The live input from the alert, the computed facts, the next-day frequencies, the 20-day
+    line arithmetic (decision record 32; its item has ``phrase`` for verbatim quoting) and the
+    swing group's items (decision record 37; ``swing`` only when given)."""
     stage = STAGE_KO[alert["horizons"]["3d"]["status"]]
     t = facts.get("technical") or {}
     r = facts.get("regime") or {}
@@ -114,10 +125,16 @@ def build(alert: dict, facts: dict, nd: dict | None, arith: dict | None = None) 
         v = r.get(f"{k}_vs_ma200_pct")
         if v is not None:
             regime.append(item(f"{name} 200일선 대비", v, "%"))
-    return {
+    out = {
         "date": facts.get("as_of") or alert.get("as_of"),
         "stage": stage,
         "technical": [x for x in technical if x.get("value", "") is not None],
         "quant": quant,
         "regime": regime,
     }
+    if sw:
+        from soxl_alert.live.swing import llm_items
+
+        out["swing"] = llm_items(sw)
+        out["swing_verdict"] = sw["verdict"]
+    return out

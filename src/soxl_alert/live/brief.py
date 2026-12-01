@@ -25,6 +25,7 @@ from soxl_alert.alerting import tiers as TI
 from soxl_alert.features.dataset import load_scenarios
 from soxl_alert.live import data as D
 from soxl_alert.live import debate as DB
+from soxl_alert.live import debate13 as DB13
 from soxl_alert.live import (
     guard,
     livelog,
@@ -34,6 +35,7 @@ from soxl_alert.live import (
     quant,
     repetition,
     secrets,
+    swing,
     telegram,
 )
 from soxl_alert.live.llminput import ROLE_KO, STAGE_KO, TREND_KO, VOL_KO
@@ -111,9 +113,56 @@ def next_day_facts(nd: dict) -> dict:
     return out
 
 
+def excluded_text(x: dict | None) -> str:
+    """ "제외 (사유)" of an excluded item (decision record 37)."""
+    x = x or {}
+    if x.get("code") in EXCLUDED_KO:
+        return EXCLUDED_KO[x["code"]]
+    return f"제외 ({x.get('reason') or '사유 없음'})"
+
+
+def commentary_lines_v13(c: dict) -> list[str]:
+    """The live-v13 layout (decision record 37): [추세·국면], [스윙], [교차 토론], 결론:. An
+    excluded item reads "제외 (사유)"; an answer skipped for want of its critique is not shown."""
+    ex = c.get("excluded") or {}
+    out = []
+    for g, roles in DB13.GROUPS.items():
+        out.append(f"[{DB13.GROUP_KO[g]}]")
+        for r in roles:
+            if r in c["opinions"]:
+                out.append(f"- {ROLE_KO[r]}: {c['opinions'][r]}")
+            elif r in ex:
+                out.append(f"- {ROLE_KO[r]}: {excluded_text(ex[r])}")
+    out.append("[교차 토론]")
+    crit = c.get("critiques") or {}
+    skipped = [k for k in DB13.CROSS if ex.get(k, {}).get("code") == "skipped"]
+    if not crit and len(skipped) == len(DB13.CROSS):
+        out.append(f"- {excluded_text(ex[skipped[0]])}")
+    for k, (speak, to) in DB13.CROSS.items():
+        arrow = f"{DB13.GROUP_KO[speak]} → {DB13.GROUP_KO[to]}"
+        if k in crit:
+            target = ROLE_KO[crit[k]["target"]]
+            out.append(f"- {arrow}({target} 의견): {crit[k]['text']}")
+            a = DB13.ANSWER_OF[k]
+            if a in (c.get("answers") or {}):
+                out.append(f"- 답변({target}): {c['answers'][a]}")
+            elif a in ex and ex[a].get("code") != "skipped":
+                out.append(f"- 답변({target}): {excluded_text(ex[a])}")
+        elif k in ex and k not in skipped:
+            out.append(f"- {arrow}: {excluded_text(ex[k])}")
+    if c.get("conclusion"):
+        out.append("결론:")
+        out += [f"- {DB13.CONCLUSION_KO[p]}: {c['conclusion'][p]}" for p in DB13.CONCLUSION]
+    elif "conclusion" in ex:
+        out.append(f"결론: {excluded_text(ex['conclusion'])}")
+    return out
+
+
 def commentary_lines(c: dict) -> list[str]:
     """The AI 토론 lines (decision record 29): opinions, critique, answer, summary; a failed round
-    reads "제외", a skipped answer is not shown."""
+    reads "제외", a skipped answer is not shown. A live-v13 commentary has its own layout."""
+    if c.get("format") == "v13":
+        return commentary_lines_v13(c)
     excluded = c.get("excluded") or {}
     out = []
     for role in DB.OPINION_ROLES:
@@ -139,7 +188,12 @@ def commentary_lines(c: dict) -> list[str]:
 
 
 def message(
-    alert: dict, facts: dict, nd: dict | None, commentary: dict, arith: dict | None = None
+    alert: dict,
+    facts: dict,
+    nd: dict | None,
+    commentary: dict,
+    arith: dict | None = None,
+    sw: dict | None = None,
 ) -> str:
     h = alert["horizons"]["3d"] or {}
     stage = h.get("status", "ABSTAIN")
@@ -162,6 +216,8 @@ def message(
         )
     if arith:  # the 20-day line arithmetic, right below the regime line (decision record 32)
         o.append(arith["line"])
+    if sw:  # the swing conditions, right below the 20-day line (decision record 37)
+        o.append(sw["line"])
     t = (facts or {}).get("technical") or {}
     if t:
         o.append(
@@ -299,16 +355,17 @@ def run(
                 facts["quant"]["barrier_up_pct"] = alert["t7_barrier"]["up_pct"]
                 facts["quant"]["barrier_down_pct"] = alert["t7_barrier"]["down_pct"]
             arith = _arith_or_none(frames["soxl"], as_of)
+            sw = _swing_or_none(cfg, frames["soxl"], as_of)
             if h.get("status") != stage_before:
                 raise AssertionError("the stage changed after the descriptive additions")
-        llm_in = llminput.build(alert, facts, nd, arith) if facts else None
+        llm_in = llminput.build(alert, facts, nd, arith, sw) if facts else None
         commentary = {"valid": False, "code": "disabled", "reason": "LLM disabled", "rounds": []}
         if use_llm and llm_in:
             kw = {"env": env} | ({"generate": generate} if generate else {})
-            commentary = DB.run(llm_in, **kw)
+            commentary = debate_for(llm_in).run(llm_in, **kw)
         stage = h.get("status")  # always the T7 value
         commentary = stage_checked(commentary, stage)
-        text = message(alert, facts, nd, commentary, arith)
+        text = message(alert, facts, nd, commentary, arith, sw)
         rep = repetition.measure(
             commentary.get("summary") if commentary.get("valid") else None,
             repetition.recent_summaries(livelog.entries(log), log.parent / "briefs", str(as_of)),
@@ -325,6 +382,7 @@ def run(
                 "recent_note": nextday.RECENT_NOTE,
             },
             "ma20_arithmetic": ma20.record(arith),
+            "swing_conditions": swing.record(sw),
             "commentary": commentary,
             "facts": facts,
             "llm_input": llm_in,
@@ -362,6 +420,7 @@ def run(
                 or None,
                 "ma20_state": None if arith is None else arith["state"],
                 "ma20_flip_days": None if arith is None else arith["flip_days"],
+                **swing.log_fields(sw),
                 "barrier_up_pct": (alert.get("t7_barrier") or {}).get("up_pct"),
                 "barrier_down_pct": (alert.get("t7_barrier") or {}).get("down_pct"),
                 "code_commit": code_commit(root),
@@ -399,6 +458,12 @@ def run(
         err = secrets.safe(e, env)
         write({"kind": "error", "date": str(now_utc.date()), "error": str(err)[:500]})
         raise err from None
+
+
+def debate_for(llm_in: dict):
+    """live-v13 when the input carries the swing group (decision record 37), else live-v12: a
+    follow-up of a day recorded before v13, or a day whose swing conditions were undefined."""
+    return DB13 if llm_in.get("swing") else DB
 
 
 def stage_checked(commentary: dict, stage: str | None) -> dict:
@@ -449,7 +514,7 @@ def followup(log, out_dir, date, env=None, generate=None, post=telegram.http_pos
         livelog.append(log, entry | {"valid": False, "code": "no_input", "reason": "no brief JSON"})
         return {"status": "FOLLOWUP_FAILED", "date": date, "sent": False, "reason": "no input"}
     kw = {"env": env} | ({"generate": generate} if generate else {})
-    commentary = stage_checked(DB.run(llm_in, **kw), stage)
+    commentary = stage_checked(debate_for(llm_in).run(llm_in, **kw), stage)
     summary = commentary_summary(commentary)
     say(summary)
     Path(out_dir, f"{date}.followup.json").write_text(
@@ -514,6 +579,20 @@ def _arith_or_none(soxl, as_of) -> dict | None:
         return None
 
 
+def _swing_or_none(cfg, soxl, as_of) -> dict | None:
+    """The swing conditions of ``as_of`` (decision record 37). Descriptive: a failure leaves the
+    line out and never stops the briefing."""
+    try:
+        ind = cfg.get("indicators") or {}
+        return swing.compute(
+            soxl.loc[soxl.index <= str(as_of)], ind.get("chart"), ind.get("warmup_sessions", 130)
+        )
+    except guard.LiveDataMisuse:
+        raise
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _recent_log(nd: dict | None) -> dict:
     rc = (nd or {}).get("recent")
     if not rc:
@@ -536,7 +615,16 @@ def _code(stage: str | None) -> int:
 def commentary_summary(c: dict, message_chars: int | None = None, rep: dict | None = None) -> str:
     """One stdout block: validity, per-role results, calls, truncations, lengths, reason."""
     roles = c.get("role_valid") or {}
-    names = {**ROLE_KO, "answer": "답변", "summary": "요약"}
+    names = {
+        **ROLE_KO,
+        "answer": "답변",
+        "summary": "요약",
+        "cross_a": "비판(추세·국면→스윙)",
+        "cross_b": "비판(스윙→추세·국면)",
+        "answer_a": "답변(스윙)",
+        "answer_b": "답변(추세·국면)",
+        "conclusion": "결론",
+    }
     excl = c.get("excluded") or {}
     parts = []
     for k, ok in roles.items():

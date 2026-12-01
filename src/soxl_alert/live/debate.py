@@ -137,6 +137,13 @@ FOREIGN_INDICATORS = (
 # spelling is removed before the next item is looked for, so "전일 RSI" is not also "RSI").
 ANSWER_SIMILARITY_MAX = 0.6
 INPUT_ITEM_TERMS = (
+    # decision record 37: the swing group's items, before E밴드 ("볼린저 밴드 하단" is not E밴드)
+    ("볼린저 하단", ("볼린저 하단", "볼린저 밴드 하단", "하단 복귀")),
+    ("볼린저 상단", ("볼린저 상단", "볼린저 밴드 상단")),
+    ("볼린저 %B", ("%B",)),
+    ("볼린저 밴드폭", ("밴드폭",)),
+    ("스윙 판정", ("/3 충족", "스윙 판정", "스윙 조건")),
+    ("중기 추세선", ("중기 추세선", "60일선", "60일 이동평균")),
     ("전일 RSI", ("전일 RSI", "전날 RSI")),
     ("E밴드 하단", ("E밴드 하단", "밴드 하단")),
     ("E밴드 상단", ("E밴드 상단", "밴드 상단")),
@@ -150,7 +157,7 @@ INPUT_ITEM_TERMS = (
     ("변동성 분위", ("변동성 분위", "분위")),
     ("RSI", ("RSI",)),
     ("Signal", ("Signal", "시그널")),
-    ("스토캐스틱 %K", ("%K", "스토캐스틱")),
+    ("스토캐스틱 %K", ("%K", "스토캐스틱", "Sto 침체권", "침체권")),
     ("스토캐스틱 %D", ("%D",)),
     ("종가", ("종가",)),
     ("전일 대비", ("전일 대비", "전일대비")),
@@ -417,7 +424,7 @@ def value_numbers(facts: dict) -> set[float]:
     """The input's values (not its names or structural integers), with the roundings a reply may
     use: these are the numbers a reply 'repeats' (decision record 33)."""
     vals = set()
-    for group in ("technical", "quant", "regime"):
+    for group in ("technical", "quant", "regime", "swing"):  # swing: decision record 37
         for x in facts.get(group) or []:
             for k in ("value", "flip_days"):
                 v = x.get(k)
@@ -554,6 +561,8 @@ def check_v6(
             errs.append(f"trade advice term {t!r}")
     values = value_numbers(facts)
     no_period = PERIOD_NUMBER.sub(" ", bare)
+    if facts.get("swing_verdict"):  # the quoted verdict ("2/3 충족") is a label, not two values
+        no_period = no_period.replace(facts["swing_verdict"], " ")
     n = sum(1 for m in NUMBER.findall(no_period) if abs(float(m)) in values)
     if n > MAX_VALUES:
         errs.append(f"too many numbers: {n} input values (limit {MAX_VALUES}; say what they mean)")

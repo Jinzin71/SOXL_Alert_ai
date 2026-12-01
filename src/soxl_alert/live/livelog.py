@@ -4,7 +4,9 @@ Kinds: ``brief`` (date, data SHA-256, T7 score, stage, volatility quintile, code
 SHA-256), ``no_data`` (no new final bar), ``outcome`` (the 3-session result of a briefed date: label
 barrier_vol, 3, any), ``outcome_t8`` (the next-session close-to-close return and the T8 result,
 close_fixed, 1, any), ``outcome_ma20`` (decision record 32: the R1 event of the 20-day line
-arithmetic after 10 sessions, the actual first flip and its difference from the shown n), ``error``.
+arithmetic after 10 sessions, the actual first flip and its difference from the shown n),
+``outcome_swing`` (decision record 37: the 5/10/20-session close return after a briefed date with
+its swing count, one line per horizon), ``error``.
 Outcomes are written once, when the bars exist. Lines are
 hash-chained (``prev``); a written line is never changed. ``report`` gives cumulative alert days,
 precision, miss rate and the valid-commentary share, and says "판정 불가, 서술용" until 50 events
@@ -31,6 +33,8 @@ MIN_EVENTS, MIN_ALERTS = 50, 30
 LABEL = ("barrier_vol", 3, "any")
 T8 = ("close_fixed", 1, "any")
 MA20_MIN = 30  # below this many scored days a 20-day-line figure is "서술용" (record 32)
+SWING_HORIZONS = (5, 10, 20)  # decision record 37
+SWING_MIN = 30
 
 
 class LogBroken(RuntimeError):
@@ -99,8 +103,45 @@ def score_pending(log: Path, soxl: pd.DataFrame, scenarios) -> list[dict]:
     """Append ``outcome`` (3 sessions) and ``outcome_t8`` (next session) lines for every briefed
     date whose result is now known; each once."""
     return (
-        _score_t7(log, soxl, scenarios) + _score_t8(log, soxl, scenarios) + _score_ma20(log, soxl)
+        _score_t7(log, soxl, scenarios)
+        + _score_t8(log, soxl, scenarios)
+        + _score_ma20(log, soxl)
+        + _score_swing(log, soxl)
     )
+
+
+def _score_swing(log: Path, soxl: pd.DataFrame) -> list[dict]:
+    """Once session t+h exists: the close-to-close return over h sessions after a briefed date
+    with a swing count, one line per horizon, each once (decision record 37)."""
+    es = entries(log)
+    done = {(e["date"], e["horizon"]) for e in es if e["kind"] == "outcome_swing"}
+    briefs = [e for e in es if e["kind"] == "brief" and e.get("swing_count") is not None]
+    if not briefs:
+        return []
+    close = soxl["close"]
+    pos = {d: i for i, d in enumerate(soxl.index)}
+    added = []
+    for e in sorted(briefs, key=lambda x: x["date"]):
+        d = pd.Timestamp(e["date"])
+        for h in SWING_HORIZONS:
+            if (e["date"], h) in done or d not in pos or pos[d] + h >= len(close):
+                continue
+            i = pos[d]
+            added.append(
+                append(
+                    log,
+                    {
+                        "kind": "outcome_swing",
+                        "date": e["date"],
+                        "horizon": h,
+                        "t1": str(soxl.index[i + h].date()),
+                        "swing_count": e["swing_count"],
+                        "return": round(float(close.iloc[i + h] / close.iloc[i] - 1), 6),
+                    },
+                )
+            )
+            done.add((e["date"], h))
+    return added
 
 
 def _score_ma20(log: Path, soxl: pd.DataFrame) -> list[dict]:
@@ -288,6 +329,7 @@ def report(log: Path) -> dict:
         },
         "next_day_t8": _t8_summary(es),
         "ma20_arithmetic": _ma20_summary(es),
+        "swing_conditions": _swing_summary(es),
         "gemini_by_date": _gemini_by_date(briefs),
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
@@ -380,4 +422,27 @@ def _t8_summary(es: list[dict]) -> dict:
         "events": sum(e["y"] for e in outs),
         "by_quintile": by,
         "note": "서술용 빈도. 예측 평가가 아님",
+    }
+
+
+def _swing_summary(es: list[dict]) -> dict:
+    """Descriptive (decision record 37): returns after briefed dates by the swing count shown."""
+    outs = [e for e in es if e["kind"] == "outcome_swing"]
+    by_count = {}
+    for k in range(4):
+        cell = {}
+        for h in SWING_HORIZONS:
+            r = [e["return"] for e in outs if e["swing_count"] == k and e["horizon"] == h]
+            cell[f"h{h}"] = {
+                "days": len(r),
+                "mean": round(float(np.mean(r)), 6) if r else None,
+                "median": round(float(np.median(r)), 6) if r else None,
+                "up_share": round(sum(x > 0 for x in r) / len(r), 3) if r else None,
+                "status": "OK" if len(r) >= SWING_MIN else "서술용",
+            }
+        by_count[str(k)] = cell
+    return {
+        "scored": {f"h{h}": sum(1 for e in outs if e["horizon"] == h) for h in SWING_HORIZONS},
+        "by_count": by_count,
+        "note": "스윙 조건 개수별 이후 종가 수익률. 서술용이며 예측 평가가 아님",
     }

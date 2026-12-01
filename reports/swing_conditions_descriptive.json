@@ -1,0 +1,995 @@
+{
+ "note": "Descriptive only (decision record 37): no condition, threshold, stage, model or operational decision is changed from this. Returns are adjusted-close C(t+h)/C(t) - 1.",
+ "conditions": {
+  "swing_c1": "Bollinger(20, 2.0) lower-band return within 3 sessions, close >= lower",
+  "swing_c2": "RSI crossed above Signal from RSI <= 30 within 3 sessions",
+  "swing_c3": "%K crossed above %D from %K <= 20 within 3 sessions"
+ },
+ "bootstrap": {
+  "kind": "non-circular moving block",
+  "block": 20,
+  "reps": 2000,
+  "seed": 20261201,
+  "level": 0.9,
+  "statistic": "mean(group) - mean(all days)"
+ },
+ "thinning": "inside one group, from the front, keep a day only if it is at least h sessions after the last kept day",
+ "periods": [
+  {
+   "label": "development 2010-2023",
+   "first": "2010-09-15",
+   "last": "2023-12-29",
+   "rows": {
+    "count_0": 2933,
+    "count_1": 310,
+    "count_2": 90,
+    "count_3": 13,
+    "swing_c1": 230,
+    "swing_c2": 119,
+    "swing_c3": 180,
+    "all": 3346
+   },
+   "horizons": {
+    "h5": {
+     "count_0": {
+      "all_days": {
+       "n": 2928,
+       "mean": 0.0113,
+       "median": 0.01474,
+       "up_share": 0.5625
+      },
+      "thinned": {
+       "n": 633,
+       "mean": 0.0119,
+       "median": 0.01622,
+       "up_share": 0.5608
+      },
+      "vs_all": {
+       "diff": -0.0015,
+       "lo": -0.00346,
+       "hi": 0.00018,
+       "zero_inside": true
+      }
+     },
+     "count_1": {
+      "all_days": {
+       "n": 310,
+       "mean": 0.02638,
+       "median": 0.03438,
+       "up_share": 0.5935
+      },
+      "thinned": {
+       "n": 112,
+       "mean": 0.022,
+       "median": 0.03498,
+       "up_share": 0.6161
+      },
+      "vs_all": {
+       "diff": 0.01358,
+       "lo": -0.00034,
+       "hi": 0.02749,
+       "zero_inside": true
+      }
+     },
+     "count_2": {
+      "all_days": {
+       "n": 90,
+       "mean": 0.01089,
+       "median": 0.02156,
+       "up_share": 0.6
+      },
+      "thinned": {
+       "n": 41,
+       "mean": 0.01012,
+       "median": 0.02715,
+       "up_share": 0.6098
+      },
+      "vs_all": {
+       "diff": -0.00191,
+       "lo": -0.03191,
+       "hi": 0.03136,
+       "zero_inside": true
+      }
+     },
+     "count_3": {
+      "all_days": {
+       "n": 13,
+       "mean": 0.04038,
+       "median": 0.02825,
+       "up_share": 0.5385
+      },
+      "thinned": {
+       "n": 8,
+       "mean": 0.0486,
+       "median": 0.07364,
+       "up_share": 0.625
+      },
+      "vs_all": {
+       "diff": 0.02758,
+       "lo": -0.021,
+       "hi": 0.09685,
+       "zero_inside": true
+      }
+     },
+     "swing_c1": {
+      "all_days": {
+       "n": 230,
+       "mean": 0.02515,
+       "median": 0.02821,
+       "up_share": 0.5826
+      },
+      "thinned": {
+       "n": 77,
+       "mean": 0.01803,
+       "median": 0.03134,
+       "up_share": 0.6104
+      },
+      "vs_all": {
+       "diff": 0.01235,
+       "lo": -0.0055,
+       "hi": 0.0304,
+       "zero_inside": true
+      }
+     },
+     "swing_c2": {
+      "all_days": {
+       "n": 119,
+       "mean": 0.018,
+       "median": 0.02825,
+       "up_share": 0.5882
+      },
+      "thinned": {
+       "n": 39,
+       "mean": 0.01782,
+       "median": 0.06934,
+       "up_share": 0.5897
+      },
+      "vs_all": {
+       "diff": 0.0052,
+       "lo": -0.02609,
+       "hi": 0.03682,
+       "zero_inside": true
+      }
+     },
+     "swing_c3": {
+      "all_days": {
+       "n": 180,
+       "mean": 0.02103,
+       "median": 0.03331,
+       "up_share": 0.6056
+      },
+      "thinned": {
+       "n": 59,
+       "mean": 0.02282,
+       "median": 0.04453,
+       "up_share": 0.6102
+      },
+      "vs_all": {
+       "diff": 0.00823,
+       "lo": -0.01297,
+       "hi": 0.03001,
+       "zero_inside": true
+      }
+     },
+     "all": {
+      "all_days": {
+       "n": 3341,
+       "mean": 0.0128,
+       "median": 0.01635,
+       "up_share": 0.5663
+      },
+      "thinned": {
+       "n": 669,
+       "mean": 0.01258,
+       "median": 0.01764,
+       "up_share": 0.5725
+      },
+      "vs_all": null
+     }
+    },
+    "h10": {
+     "count_0": {
+      "all_days": {
+       "n": 2923,
+       "mean": 0.02067,
+       "median": 0.02358,
+       "up_share": 0.5713
+      },
+      "thinned": {
+       "n": 324,
+       "mean": 0.02413,
+       "median": 0.02516,
+       "up_share": 0.5741
+      },
+      "vs_all": {
+       "diff": -0.00399,
+       "lo": -0.0075,
+       "hi": -0.0011,
+       "zero_inside": false
+      }
+     },
+     "count_1": {
+      "all_days": {
+       "n": 310,
+       "mean": 0.05873,
+       "median": 0.0612,
+       "up_share": 0.6355
+      },
+      "thinned": {
+       "n": 83,
+       "mean": 0.04268,
+       "median": 0.04417,
+       "up_share": 0.5904
+      },
+      "vs_all": {
+       "diff": 0.03407,
+       "lo": 0.0121,
+       "hi": 0.05826,
+       "zero_inside": false
+      }
+     },
+     "count_2": {
+      "all_days": {
+       "n": 90,
+       "mean": 0.02972,
+       "median": 0.03529,
+       "up_share": 0.6222
+      },
+      "thinned": {
+       "n": 35,
+       "mean": 0.03823,
+       "median": 0.06825,
+       "up_share": 0.6
+      },
+      "vs_all": {
+       "diff": 0.00505,
+       "lo": -0.04059,
+       "hi": 0.05259,
+       "zero_inside": true
+      }
+     },
+     "count_3": {
+      "all_days": {
+       "n": 13,
+       "mean": 0.07517,
+       "median": 0.13181,
+       "up_share": 0.7692
+      },
+      "thinned": {
+       "n": 7,
+       "mean": 0.02539,
+       "median": 0.13181,
+       "up_share": 0.5714
+      },
+      "vs_all": {
+       "diff": 0.0505,
+       "lo": -0.04237,
+       "hi": 0.12686,
+       "zero_inside": true
+      }
+     },
+     "swing_c1": {
+      "all_days": {
+       "n": 230,
+       "mean": 0.04728,
+       "median": 0.05668,
+       "up_share": 0.6304
+      },
+      "thinned": {
+       "n": 63,
+       "mean": 0.01259,
+       "median": 0.03867,
+       "up_share": 0.5397
+      },
+      "vs_all": {
+       "diff": 0.02261,
+       "lo": -0.00069,
+       "hi": 0.04848,
+       "zero_inside": true
+      }
+     },
+     "swing_c2": {
+      "all_days": {
+       "n": 119,
+       "mean": 0.05797,
+       "median": 0.06954,
+       "up_share": 0.6807
+      },
+      "thinned": {
+       "n": 33,
+       "mean": 0.05569,
+       "median": 0.06954,
+       "up_share": 0.6364
+      },
+      "vs_all": {
+       "diff": 0.0333,
+       "lo": -0.00514,
+       "hi": 0.0743,
+       "zero_inside": true
+      }
+     },
+     "swing_c3": {
+      "all_days": {
+       "n": 180,
+       "mean": 0.04843,
+       "median": 0.04682,
+       "up_share": 0.6278
+      },
+      "thinned": {
+       "n": 50,
+       "mean": 0.05644,
+       "median": 0.09172,
+       "up_share": 0.66
+      },
+      "vs_all": {
+       "diff": 0.02376,
+       "lo": -0.00812,
+       "hi": 0.05977,
+       "zero_inside": true
+      }
+     },
+     "all": {
+      "all_days": {
+       "n": 3336,
+       "mean": 0.02467,
+       "median": 0.0281,
+       "up_share": 0.5794
+      },
+      "thinned": {
+       "n": 334,
+       "mean": 0.02481,
+       "median": 0.0262,
+       "up_share": 0.5958
+      },
+      "vs_all": null
+     }
+    },
+    "h20": {
+     "count_0": {
+      "all_days": {
+       "n": 2913,
+       "mean": 0.03911,
+       "median": 0.04349,
+       "up_share": 0.5911
+      },
+      "thinned": {
+       "n": 164,
+       "mean": 0.04923,
+       "median": 0.05606,
+       "up_share": 0.6159
+      },
+      "vs_all": {
+       "diff": -0.0092,
+       "lo": -0.01456,
+       "hi": -0.00446,
+       "zero_inside": false
+      }
+     },
+     "count_1": {
+      "all_days": {
+       "n": 310,
+       "mean": 0.12689,
+       "median": 0.11106,
+       "up_share": 0.6968
+      },
+      "thinned": {
+       "n": 62,
+       "mean": 0.07942,
+       "median": 0.07594,
+       "up_share": 0.6774
+      },
+      "vs_all": {
+       "diff": 0.07858,
+       "lo": 0.04133,
+       "hi": 0.11842,
+       "zero_inside": false
+      }
+     },
+     "count_2": {
+      "all_days": {
+       "n": 90,
+       "mean": 0.07259,
+       "median": 0.05998,
+       "up_share": 0.5778
+      },
+      "thinned": {
+       "n": 33,
+       "mean": 0.08024,
+       "median": 0.061,
+       "up_share": 0.5152
+      },
+      "vs_all": {
+       "diff": 0.02428,
+       "lo": -0.04257,
+       "hi": 0.10044,
+       "zero_inside": true
+      }
+     },
+     "count_3": {
+      "all_days": {
+       "n": 13,
+       "mean": 0.0679,
+       "median": -0.00865,
+       "up_share": 0.4615
+      },
+      "thinned": {
+       "n": 7,
+       "mean": 0.05508,
+       "median": -0.00865,
+       "up_share": 0.4286
+      },
+      "vs_all": {
+       "diff": 0.01959,
+       "lo": -0.13845,
+       "hi": 0.15879,
+       "zero_inside": true
+      }
+     },
+     "swing_c1": {
+      "all_days": {
+       "n": 230,
+       "mean": 0.10944,
+       "median": 0.09793,
+       "up_share": 0.6609
+      },
+      "thinned": {
+       "n": 59,
+       "mean": 0.06995,
+       "median": 0.07587,
+       "up_share": 0.6441
+      },
+      "vs_all": {
+       "diff": 0.06113,
+       "lo": 0.02508,
+       "hi": 0.09991,
+       "zero_inside": false
+      }
+     },
+     "swing_c2": {
+      "all_days": {
+       "n": 119,
+       "mean": 0.1007,
+       "median": 0.0703,
+       "up_share": 0.6303
+      },
+      "thinned": {
+       "n": 31,
+       "mean": 0.09986,
+       "median": 0.061,
+       "up_share": 0.5484
+      },
+      "vs_all": {
+       "diff": 0.05239,
+       "lo": -0.01502,
+       "hi": 0.12099,
+       "zero_inside": true
+      }
+     },
+     "swing_c3": {
+      "all_days": {
+       "n": 180,
+       "mean": 0.09942,
+       "median": 0.06932,
+       "up_share": 0.6167
+      },
+      "thinned": {
+       "n": 44,
+       "mean": 0.11204,
+       "median": 0.08327,
+       "up_share": 0.5682
+      },
+      "vs_all": {
+       "diff": 0.05111,
+       "lo": 0.00583,
+       "hi": 0.1028,
+       "zero_inside": false
+      }
+     },
+     "all": {
+      "all_days": {
+       "n": 3326,
+       "mean": 0.04831,
+       "median": 0.05039,
+       "up_share": 0.6001
+      },
+      "thinned": {
+       "n": 167,
+       "mean": 0.04831,
+       "median": 0.05038,
+       "up_share": 0.5808
+      },
+      "vs_all": null
+     }
+    }
+   }
+  },
+  {
+   "label": "reference 2024~",
+   "first": "2024-01-02",
+   "last": "2026-11-03",
+   "rows": {
+    "count_0": 624,
+    "count_1": 67,
+    "count_2": 17,
+    "count_3": 5,
+    "swing_c1": 48,
+    "swing_c2": 30,
+    "swing_c3": 38,
+    "all": 713
+   },
+   "horizons": {
+    "h5": {
+     "count_0": {
+      "all_days": {
+       "n": 622,
+       "mean": 0.02326,
+       "median": 0.02704,
+       "up_share": 0.5804
+      },
+      "thinned": {
+       "n": 136,
+       "mean": 0.02403,
+       "median": 0.01742,
+       "up_share": 0.5735
+      },
+      "vs_all": {
+       "diff": 0.00212,
+       "lo": -0.00464,
+       "hi": 0.00802,
+       "zero_inside": true
+      }
+     },
+     "count_1": {
+      "all_days": {
+       "n": 66,
+       "mean": 0.00085,
+       "median": 0.00677,
+       "up_share": 0.5303
+      },
+      "thinned": {
+       "n": 24,
+       "mean": -0.01687,
+       "median": 0.00129,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": -0.0203,
+       "lo": -0.06861,
+       "hi": 0.02963,
+       "zero_inside": true
+      }
+     },
+     "count_2": {
+      "all_days": {
+       "n": 15,
+       "mean": 0.02659,
+       "median": 0.0101,
+       "up_share": 0.5333
+      },
+      "thinned": {
+       "n": 8,
+       "mean": -0.00024,
+       "median": 0.04653,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": 0.00545,
+       "lo": -0.08777,
+       "hi": 0.14407,
+       "zero_inside": true
+      }
+     },
+     "count_3": {
+      "all_days": {
+       "n": 5,
+       "mean": 0.00948,
+       "median": -0.04465,
+       "up_share": 0.4
+      },
+      "thinned": {
+       "n": 2,
+       "mean": -0.02359,
+       "median": -0.02359,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": -0.01167,
+       "lo": -0.18651,
+       "hi": 0.24435,
+       "zero_inside": true
+      }
+     },
+     "swing_c1": {
+      "all_days": {
+       "n": 48,
+       "mean": 0.00848,
+       "median": 0.00677,
+       "up_share": 0.5208
+      },
+      "thinned": {
+       "n": 17,
+       "mean": -0.02861,
+       "median": -0.00936,
+       "up_share": 0.4706
+      },
+      "vs_all": {
+       "diff": -0.01267,
+       "lo": -0.09189,
+       "hi": 0.0659,
+       "zero_inside": true
+      }
+     },
+     "swing_c2": {
+      "all_days": {
+       "n": 27,
+       "mean": 0.01793,
+       "median": -0.02626,
+       "up_share": 0.4815
+      },
+      "thinned": {
+       "n": 9,
+       "mean": -0.02724,
+       "median": -0.02626,
+       "up_share": 0.4444
+      },
+      "vs_all": {
+       "diff": -0.00321,
+       "lo": -0.10075,
+       "hi": 0.10263,
+       "zero_inside": true
+      }
+     },
+     "swing_c3": {
+      "all_days": {
+       "n": 36,
+       "mean": 0.00291,
+       "median": 0.00685,
+       "up_share": 0.5278
+      },
+      "thinned": {
+       "n": 12,
+       "mean": -0.03109,
+       "median": 0.01325,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": -0.01824,
+       "lo": -0.09441,
+       "hi": 0.06385,
+       "zero_inside": true
+      }
+     },
+     "all": {
+      "all_days": {
+       "n": 708,
+       "mean": 0.02114,
+       "median": 0.02204,
+       "up_share": 0.5734
+      },
+      "thinned": {
+       "n": 142,
+       "mean": 0.02142,
+       "median": 0.02938,
+       "up_share": 0.5915
+      },
+      "vs_all": null
+     }
+    },
+    "h10": {
+     "count_0": {
+      "all_days": {
+       "n": 619,
+       "mean": 0.03883,
+       "median": 0.03108,
+       "up_share": 0.5654
+      },
+      "thinned": {
+       "n": 68,
+       "mean": 0.0365,
+       "median": 0.02155,
+       "up_share": 0.5882
+      },
+      "vs_all": {
+       "diff": -0.00299,
+       "lo": -0.01237,
+       "hi": 0.00359,
+       "zero_inside": true
+      }
+     },
+     "count_1": {
+      "all_days": {
+       "n": 65,
+       "mean": 0.04618,
+       "median": 0.02597,
+       "up_share": 0.5692
+      },
+      "thinned": {
+       "n": 20,
+       "mean": 0.0095,
+       "median": -0.05207,
+       "up_share": 0.45
+      },
+      "vs_all": {
+       "diff": 0.00436,
+       "lo": -0.0496,
+       "hi": 0.07942,
+       "zero_inside": true
+      }
+     },
+     "count_2": {
+      "all_days": {
+       "n": 14,
+       "mean": 0.08823,
+       "median": 0.16093,
+       "up_share": 0.7143
+      },
+      "thinned": {
+       "n": 6,
+       "mean": 0.0607,
+       "median": 0.14722,
+       "up_share": 0.6667
+      },
+      "vs_all": {
+       "diff": 0.0464,
+       "lo": -0.07227,
+       "hi": 0.14387,
+       "zero_inside": true
+      }
+     },
+     "count_3": {
+      "all_days": {
+       "n": 5,
+       "mean": 0.22557,
+       "median": 0.28141,
+       "up_share": 0.8
+      },
+      "thinned": {
+       "n": 2,
+       "mean": 0.13619,
+       "median": 0.13619,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": 0.18375,
+       "lo": 0.0704,
+       "hi": 0.32938,
+       "zero_inside": false
+      }
+     },
+     "swing_c1": {
+      "all_days": {
+       "n": 47,
+       "mean": 0.06545,
+       "median": 0.06816,
+       "up_share": 0.5957
+      },
+      "thinned": {
+       "n": 13,
+       "mean": 0.01874,
+       "median": -0.04592,
+       "up_share": 0.4615
+      },
+      "vs_all": {
+       "diff": 0.02363,
+       "lo": -0.05816,
+       "hi": 0.13739,
+       "zero_inside": true
+      }
+     },
+     "swing_c2": {
+      "all_days": {
+       "n": 26,
+       "mean": 0.05309,
+       "median": 0.06179,
+       "up_share": 0.6154
+      },
+      "thinned": {
+       "n": 7,
+       "mean": -0.00399,
+       "median": -0.0603,
+       "up_share": 0.4286
+      },
+      "vs_all": {
+       "diff": 0.01127,
+       "lo": -0.12594,
+       "hi": 0.11103,
+       "zero_inside": true
+      }
+     },
+     "swing_c3": {
+      "all_days": {
+       "n": 35,
+       "mean": 0.12568,
+       "median": 0.16267,
+       "up_share": 0.7143
+      },
+      "thinned": {
+       "n": 10,
+       "mean": 0.03826,
+       "median": 0.00539,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": 0.08386,
+       "lo": -0.0011,
+       "hi": 0.15789,
+       "zero_inside": true
+      }
+     },
+     "all": {
+      "all_days": {
+       "n": 703,
+       "mean": 0.04182,
+       "median": 0.03589,
+       "up_share": 0.5704
+      },
+      "thinned": {
+       "n": 71,
+       "mean": 0.03762,
+       "median": 0.01611,
+       "up_share": 0.5634
+      },
+      "vs_all": null
+     }
+    },
+    "h20": {
+     "count_0": {
+      "all_days": {
+       "n": 611,
+       "mean": 0.0896,
+       "median": 0.058,
+       "up_share": 0.5728
+      },
+      "thinned": {
+       "n": 35,
+       "mean": 0.09368,
+       "median": 0.03716,
+       "up_share": 0.5714
+      },
+      "vs_all": {
+       "diff": 0.00042,
+       "lo": -0.01224,
+       "hi": 0.01446,
+       "zero_inside": true
+      }
+     },
+     "count_1": {
+      "all_days": {
+       "n": 63,
+       "mean": 0.09328,
+       "median": 0.01,
+       "up_share": 0.5079
+      },
+      "thinned": {
+       "n": 14,
+       "mean": 0.12327,
+       "median": -0.00522,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": 0.0041,
+       "lo": -0.10077,
+       "hi": 0.1224,
+       "zero_inside": true
+      }
+     },
+     "count_2": {
+      "all_days": {
+       "n": 14,
+       "mean": -0.03358,
+       "median": -0.0655,
+       "up_share": 0.3571
+      },
+      "thinned": {
+       "n": 6,
+       "mean": -0.02857,
+       "median": -0.02337,
+       "up_share": 0.5
+      },
+      "vs_all": {
+       "diff": -0.12276,
+       "lo": -0.31801,
+       "hi": 0.0656,
+       "zero_inside": true
+      }
+     },
+     "count_3": {
+      "all_days": {
+       "n": 5,
+       "mean": 0.33006,
+       "median": 0.22228,
+       "up_share": 1.0
+      },
+      "thinned": {
+       "n": 2,
+       "mean": 0.14416,
+       "median": 0.14416,
+       "up_share": 1.0
+      },
+      "vs_all": {
+       "diff": 0.24088,
+       "lo": 0.08917,
+       "hi": 0.36006,
+       "zero_inside": false
+      }
+     },
+     "swing_c1": {
+      "all_days": {
+       "n": 45,
+       "mean": 0.15285,
+       "median": 0.06058,
+       "up_share": 0.5778
+      },
+      "thinned": {
+       "n": 11,
+       "mean": 0.10356,
+       "median": 0.01,
+       "up_share": 0.5455
+      },
+      "vs_all": {
+       "diff": 0.06366,
+       "lo": -0.06088,
+       "hi": 0.19461,
+       "zero_inside": true
+      }
+     },
+     "swing_c2": {
+      "all_days": {
+       "n": 26,
+       "mean": 0.03179,
+       "median": -0.09279,
+       "up_share": 0.3462
+      },
+      "thinned": {
+       "n": 7,
+       "mean": -0.05873,
+       "median": -0.17483,
+       "up_share": 0.2857
+      },
+      "vs_all": {
+       "diff": -0.05739,
+       "lo": -0.30225,
+       "hi": 0.17753,
+       "zero_inside": true
+      }
+     },
+     "swing_c3": {
+      "all_days": {
+       "n": 35,
+       "mean": 0.06237,
+       "median": 0.06969,
+       "up_share": 0.6286
+      },
+      "thinned": {
+       "n": 9,
+       "mean": 0.10076,
+       "median": 0.20045,
+       "up_share": 0.6667
+      },
+      "vs_all": {
+       "diff": -0.02682,
+       "lo": -0.15645,
+       "hi": 0.0944,
+       "zero_inside": true
+      }
+     },
+     "all": {
+      "all_days": {
+       "n": 693,
+       "mean": 0.08918,
+       "median": 0.05429,
+       "up_share": 0.5657
+      },
+      "thinned": {
+       "n": 35,
+       "mean": 0.09072,
+       "median": 0.01195,
+       "up_share": 0.5429
+      },
+      "vs_all": null
+     }
+    }
+   }
+  }
+ ]
+}

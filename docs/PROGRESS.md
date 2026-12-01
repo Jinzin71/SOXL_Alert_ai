@@ -582,3 +582,12 @@
 - [x] AI 토론 보충: unavailable 날 commentary_pending, 09:30 retry·10:00 예비가 해설만 다시 만들어 1회 보충 전송, commentary_followup 줄
 - [x] 프롬프트 live-v12. 시험 601 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 19절
 - [ ] 확인: 다음 정기 전송(한국시간 화요일 07:30)
+
+## 스윙·역추세 반등 그룹과 교차 토론 live-v13 (결정 기록 37절, 사용자 결정 2026-12-01)
+- [x] 기록(코드 전): 37절
+- [x] 추가 지표: 볼린저(20, 2.0)·SMA60(`features/swing.py`), 정의 문서 "추가 지표(MTS 대조 없음)". RSI·Sto는 MTS 정의 재사용, E밴드·MTS 대조 시험 그대로
+- [x] 스윙 조건 C1~C3(3거래일 창), 메시지 줄(20일선 아래), 서술 허용 목록 `swing_conditions`, brief 줄 필드, `outcome_swing` 5·10·20일 채점, live-report 충족 수별 분포
+- [x] 서술 통계 `reports/swing_conditions_descriptive.md`: 충족 수와 이후 수익률 사이에 일관된 관계 없음, 2024~ 참고 구간에서도 안 보임. 조건·문턱 변경 없음
+- [x] 토론 live-v13(`live/debate13.py`): 그룹 A·B 의견, 교차 비판, 답변, 결론(합의·불일치·관전 포인트), 항목별 검사·재질문, 부분 유지, 950자 예산
+- [x] 2026-11-30 실제 막대 모의 dry-run: 호출 5회, 메시지 1,162자. 시험 635 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 20절
+- [ ] 확인: 다음 정기 전송
