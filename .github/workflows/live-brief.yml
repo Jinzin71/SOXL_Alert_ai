@@ -84,13 +84,14 @@ jobs:
           RETRY: ${{ (github.event_name == 'schedule' || inputs.mode == 'retry') && '--retry' || '' }}
         run: |
           soxl-alert brief --$MODE $RETRY --log live-state/live/log.jsonl \
-            --out live-state/live/briefs
+            --out live-state/live/briefs --signals live-state/signals/bear_rebound.json
 
       - name: Commit the live log (branch live-log, never main; never for a dry run)
         if: always() && steps.pre.outputs.ready == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run')
         run: |
           cd live-state
           git add -f live/log.jsonl live/briefs 2>/dev/null || true
+          git add -f signals/bear_rebound.json 2>/dev/null || true   # decision record 38
           if ! git diff --cached --quiet; then
             git commit -q -m "live log: ${{ github.run_id }}"
             git push -q origin live-log

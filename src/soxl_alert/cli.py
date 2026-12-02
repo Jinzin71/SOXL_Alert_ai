@@ -94,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
     br.add_argument("--no-llm", action="store_true", help="numbers only, no Gemini call")
     br.add_argument("--log", default=None, help="live log path (default live/log.jsonl)")
     br.add_argument("--out", dest="brief_out", default=None, help="directory for the JSON")
+    br.add_argument(
+        "--signals", default=None, help="bear/rebound signal file (decision record 38; send only)"
+    )
     br.add_argument("--now", default=None, help="UTC time (ISO) to use instead of the clock")
     lr = sub.add_parser("live-report", help="cumulative live-log scores")
     lr.add_argument("--log", default=None)
@@ -314,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
                     use_llm=not args.no_llm,
                     log_path=Path(args.log) if args.log else None,
                     out_dir=Path(args.brief_out) if args.brief_out else None,
+                    signals_path=Path(args.signals) if args.signals else None,
                 )
             except Exception as e:
                 LB.print_failure_hint(e)  # Actions ::error:: line (decision record 27)
@@ -324,6 +328,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(res["commentary_summary"])
                 print(res["tickers_line"])
                 print(f"JSON: {res['json']}")
+                if res.get("signal_file"):
+                    print(f"신호 파일: {res['signal_file']}")
             elif res["status"].startswith("FOLLOWUP"):  # decision record 36
                 if res.get("message"):
                     print(res["message"])

@@ -10,6 +10,23 @@ from soxl_alert.indicators.rsi import rsi, rsi_signal
 from soxl_alert.indicators.stochastic import stochastic
 from soxl_alert.indicators.suite import chart_indicators
 from soxl_alert.indicators.volume import volume_ratio
+from soxl_alert.live import bear_alert as BA
+
+
+def _bear_states(d):
+    """Decision record 38: the bear alert per bar (state code, trigger, hold left, lower band)."""
+    st = BA.states([str(x.date()) for x in d.index], d["close"].tolist(), "next")
+    code = {"WARMUP": -1, "OFF": 0, "ON": 1}
+    return pd.DataFrame(
+        {
+            "state": [code[x["state"]] for x in st],
+            "trigger": [np.nan if x["trigger"] is None else float(x["trigger"]) for x in st],
+            "hold": [x["hold_sessions_left"] for x in st],
+            "lower": [np.nan if x["lower_band"] is None else x["lower_band"] for x in st],
+        },
+        index=d.index,
+    )
+
 
 INDICATORS = {
     "rsi_wilder": lambda d: rsi(d["close"], 14, "wilder"),
@@ -29,6 +46,7 @@ INDICATORS = {
     "envelope_ema": lambda d: EnvelopeBand(ma="ema").compute(d),
     "bollinger": lambda d: BollingerBand().compute(d),
     "volume_ratio": lambda d: volume_ratio(d["volume"], 20),
+    "bear_alert": _bear_states,
 }
 
 
