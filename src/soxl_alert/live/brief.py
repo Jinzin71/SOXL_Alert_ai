@@ -23,6 +23,7 @@ from pathlib import Path
 
 from soxl_alert.alerting import tiers as TI
 from soxl_alert.features.dataset import load_scenarios
+from soxl_alert.live import bear_alert as BA
 from soxl_alert.live import data as D
 from soxl_alert.live import debate as DB
 from soxl_alert.live import debate13 as DB13
@@ -194,10 +195,15 @@ def message(
     commentary: dict,
     arith: dict | None = None,
     sw: dict | None = None,
+    bear: dict | None = None,
 ) -> str:
     h = alert["horizons"]["3d"] or {}
     stage = h.get("status", "ABSTAIN")
-    o = [f"[SOXL 브리핑] {alert['as_of']} (미국 종가 기준)", ""]
+    o = [f"[SOXL 브리핑] {alert['as_of']} (미국 종가 기준)"]
+    top = BA.transition_line(bear)  # decision record 38: the day the bear alert changes
+    if top:
+        o.append(top)
+    o.append("")
     if stage == "ABSTAIN":
         o.append(f"3일 내 큰 변동 경보: 판단 보류 ({h.get('reason', '사유 없음')})")
     else:
@@ -218,6 +224,9 @@ def message(
         o.append(arith["line"])
     if sw:  # the swing conditions, right below the 20-day line (decision record 37)
         o.append(sw["line"])
+    if bear is not None:  # decision record 38: bear alert and rebound, right below the swing line
+        o.append(BA.line(bear))
+        o.append(BA.REBOUND_LINE)
     t = (facts or {}).get("technical") or {}
     if t:
         o.append(
@@ -253,6 +262,7 @@ def run(
     use_llm: bool = True,
     log_path: Path | None = None,
     out_dir: Path | None = None,
+    signals_path: Path | None = None,
     env=None,
     getter=D.http_get,
     sleep=None,
@@ -356,6 +366,7 @@ def run(
                 facts["quant"]["barrier_down_pct"] = alert["t7_barrier"]["down_pct"]
             arith = _arith_or_none(frames["soxl"], as_of)
             sw = _swing_or_none(cfg, frames["soxl"], as_of)
+            bear = _bear_or_none(frames.get("qqq"), as_of)
             if h.get("status") != stage_before:
                 raise AssertionError("the stage changed after the descriptive additions")
         llm_in = llminput.build(alert, facts, nd, arith, sw) if facts else None
@@ -365,7 +376,7 @@ def run(
             commentary = debate_for(llm_in).run(llm_in, **kw)
         stage = h.get("status")  # always the T7 value
         commentary = stage_checked(commentary, stage)
-        text = message(alert, facts, nd, commentary, arith, sw)
+        text = message(alert, facts, nd, commentary, arith, sw, bear)
         rep = repetition.measure(
             commentary.get("summary") if commentary.get("valid") else None,
             repetition.recent_summaries(livelog.entries(log), log.parent / "briefs", str(as_of)),
@@ -383,6 +394,7 @@ def run(
             },
             "ma20_arithmetic": ma20.record(arith),
             "swing_conditions": swing.record(sw),
+            "bear_alert": BA.record(bear),
             "commentary": commentary,
             "facts": facts,
             "llm_input": llm_in,
@@ -401,6 +413,12 @@ def run(
             json.dumps(out, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8"
         )
         sent = telegram.send(text, env=env, post=post) if send else None
+        # decision record 38: the signal file; never overwritten on a failure or an UNKNOWN state
+        if dry:  # a dry run never touches the published file
+            sig = out_dir / "bear_rebound.json"
+        else:
+            sig = Path(signals_path) if signals_path else log.parent.parent / BA.SIGNAL_REL
+        signal_written = BA.write_signal(sig, bear, now_utc.isoformat(timespec="seconds"))
         write(
             {
                 "kind": "brief",
@@ -421,6 +439,8 @@ def run(
                 "ma20_state": None if arith is None else arith["state"],
                 "ma20_flip_days": None if arith is None else arith["flip_days"],
                 **swing.log_fields(sw),
+                **BA.log_fields(bear),
+                "bear_signal_written": signal_written,
                 "barrier_up_pct": (alert.get("t7_barrier") or {}).get("up_pct"),
                 "barrier_down_pct": (alert.get("t7_barrier") or {}).get("down_pct"),
                 "code_commit": code_commit(root),
@@ -451,6 +471,7 @@ def run(
             "as_of": str(as_of),
             "stage": stage,
             "json": str(jpath),
+            "signal_file": str(sig) if signal_written else None,
             "message": text,
             "sent": bool(sent and sent.get("ok")),
         }
@@ -587,6 +608,19 @@ def _swing_or_none(cfg, soxl, as_of) -> dict | None:
         return swing.compute(
             soxl.loc[soxl.index <= str(as_of)], ind.get("chart"), ind.get("warmup_sessions", 130)
         )
+    except guard.LiveDataMisuse:
+        raise
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _bear_or_none(qqq, as_of) -> dict | None:
+    """The bear alert for the session after ``as_of`` (decision record 38). Descriptive: a failure
+    leaves the line out and the signal file untouched; a guard refusal is raised."""
+    try:
+        if qqq is None:
+            return None
+        return BA.compute(qqq, as_of)
     except guard.LiveDataMisuse:
         raise
     except Exception:  # noqa: BLE001

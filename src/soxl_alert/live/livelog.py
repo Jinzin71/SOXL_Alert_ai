@@ -330,6 +330,7 @@ def report(log: Path) -> dict:
         "next_day_t8": _t8_summary(es),
         "ma20_arithmetic": _ma20_summary(es),
         "swing_conditions": _swing_summary(es),
+        "bear_alert": _bear_summary(es),
         "gemini_by_date": _gemini_by_date(briefs),
         "status": "OK" if enough else "판정 불가, 서술용",
         "sample_rule": f"events >= {MIN_EVENTS} and alert days >= {MIN_ALERTS}",
@@ -422,6 +423,37 @@ def _t8_summary(es: list[dict]) -> dict:
         "events": sum(e["y"] for e in outs),
         "by_quintile": by,
         "note": "서술용 빈도. 예측 평가가 아님",
+    }
+
+
+def _bear_summary(es: list[dict]) -> dict:
+    """Decision record 38: ON periods of the bear alert over the briefed dates (state for the next
+    session as briefed), the ON share, and the rebound item (none)."""
+    briefs = sorted(
+        (e for e in es if e["kind"] == "brief" and e.get("bear_state")), key=lambda e: e["date"]
+    )
+    periods, cur = [], None
+    for e in briefs:
+        if e["bear_state"] == "ON":
+            if cur is None:
+                cur = {"start": e["date"], "end": e["date"], "briefs": 0}
+            cur["end"] = e["date"]
+            cur["briefs"] += 1
+        elif cur is not None:
+            periods.append(cur)
+            cur = None
+    if cur is not None:
+        periods.append(cur | {"open": True})
+    known = [e for e in briefs if e["bear_state"] in ("ON", "OFF")]
+    return {
+        "briefed_with_state": len(briefs),
+        "on_share": sum(e["bear_state"] == "ON" for e in known) / len(known) if known else None,
+        "unknown_days": sum(e["bear_state"] == "UNKNOWN" for e in briefs),
+        "periods": periods,
+        "transitions": sum(1 for e in briefs if e.get("bear_transition")),
+        "signal_file_written": sum(1 for e in briefs if e.get("bear_signal_written")),
+        "rebound": "none (no validated signal, decision record 38)",
+        "note": "brief dates; each state applies to the session after the date (information only)",
     }
 
 

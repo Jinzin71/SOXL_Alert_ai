@@ -1935,3 +1935,49 @@ AI 토론 (통상 해석, 검증된 예측 아님)
 - 다음 정기 전송부터 적용된다. 스윙 줄과 `[추세·국면]`·`[스윙]`·`[교차 토론]`·`결론:` 배치를 본다.
 - 정상이면 실행당 Gemini 요청은 5회다. 재질문이 있으면 늘고, 상한은 12회다.
 - 무료 한도를 아끼려면 확인용 dry-run은 하루 한 번 이하로 한다.
+
+## 21. 하락장 경고·반등 신호 줄과 신호 파일 (결정 기록 38, 2026-12-02)
+
+### 21-1. 무엇을 더했나
+- **`live/bear_alert.py`:** dp_indicator_lab의 하락장 경고 `A2:minhold10`을 정의 그대로 옮겼다(R7-E005, P4-E009).
+  - QQQ 일봉 종가 < SMA20 × 0.95이면 켜지고, 최소 10거래일 유지한다.
+  - 다음 거래일에 적용된다. 입력은 `close_raw`(분할 조정·배당 미조정)다.
+- **브리핑 줄:** 스윙 조건 줄 아래에 '하락장 경고'와 '반등 신호' 두 줄을 넣는다.
+  - 상태가 바뀐 날은 제목 다음 줄에 `▶ 하락장 경고 켜짐/해제 (다음 거래일부터)`를 둔다.
+  - 경고 줄 끝에는 "정보 제공용, 매수 중단 신호 아님"을 붙인다.
+- **반등 신호:** dp_indicator_lab R7에서 통과한 신호가 없다(R7-E035). 그래서 줄은 항상 `반등 신호: 없음 (검증 통과 신호 없음)`이고, 파일의 `rebound`는 null이다.
+- **신호 파일:** `signals/bear_rebound.json`(브랜치 live-log, schema 1.0, 최근 10세션 이력).
+  - send 모드에서만 쓴다. 계산 실패나 UNKNOWN이면 이전 파일을 그대로 둔다.
+  - 쓰기는 임시 파일에 쓴 뒤 이름을 바꾼다. 워크플로가 `--signals live-state/signals/bear_rebound.json`으로 쓰고 live-log에 커밋한다.
+- **AI 토론:** 경고를 넣지 않는다. LLM 입력·프롬프트·검사는 그대로다.
+- **기록:**
+  - brief 줄: `bear_state`·`bear_since`·`bear_trigger`·`bear_hold_left`·`bear_margin_pct`·`bear_transition`·`bear_signal_written`
+  - `live-report`의 `bear_alert`: 켜짐 기간, 켜짐 비율, UNKNOWN 일수, 반등 "없음"
+
+### 21-2. 시험
+- **정답 벡터:** `tests/fixtures/alert_vectors/`(dp_indicator_lab `99cf1fe`에서 복사). 대조 구간은 2011-04-20~2026-12-01이다. 앞 75세션은 벡터에 없는 2010년 봉이 필요해 제외했다.
+  - 날짜별 상태·트리거·남은 유지·하단 밴드가 **3,927세션 모두 일치(100%)**한다.
+  - 연구 계열(`research_state_on`)과도 모두 일치한다.
+- **룩어헤드:** `tests/test_no_lookahead.py`에 `bear_alert`를 더했다(앞부분 불변, 미래 변경 불변). 날짜별 compute에서도 앞부분 불변, 미래 변경 불변을 시험한다.
+- **처리 규칙:** WARMUP, 세션 결측 → UNKNOWN, 봉 없음 → UNKNOWN, 10세션 유지, 전환일 강조 줄, 메시지 4,000자 이내.
+- **신호 파일:** 스키마 검증(jsonschema)과 덮어쓰기 금지(실패·UNKNOWN). dry-run은 게시 파일을 건드리지 않는다.
+- **전체 브리핑 흐름:** 모의 시장에서 줄 위치, JSON `bear_alert`, brief 줄, live-report를 확인했다.
+- **결과:**
+  - 전체 632 통과 / 4 건너뜀. 실패 6·오류 6은 이 환경에 `data/raw` 저장소가 없어 생긴다. 변경 전과 같은 목록이다.
+  - ruff check·format 통과.
+
+### 21-3. dry-run
+- **Yahoo:** 이 환경에서 Yahoo가 HTTP 429(요청 과다)로 막혀 `soxl-alert brief --dry-run`을 끝까지 돌리지 못했다.
+- **실제 막대로 한 부분 dry-run:** dp_indicator_lab의 Yahoo QQQ 일봉(2026-11-30까지)으로 계산했다.
+  - 11-19 봉(11-20 세션):
+    - `▶ 하락장 경고 켜짐 (다음 거래일부터 · QQQ 일봉 5% 엔벨로프 하단)`
+    - `하락장 경고(11/20): 켜짐 (11/20부터 1거래일째, 최소 유지 9거래일 남음 · QQQ 일봉 5% 엔벨로프 하단) · 정보 제공용, 매수 중단 신호 아님`
+  - 11-30 봉(12-01 세션): `하락장 경고(12/01): 켜짐 (11/20부터 7거래일째, 최소 유지 3거래일 남음 · …)`
+  - 같은 날 신호 파일: `bear.state` ON, `since` 2026-11-20, `days_on` 7, `hold_sessions_left` 3, `margin_pct` +4.67%, `rebound` null.
+- **모의 시장 전체 흐름(모델 없음):** 메시지 457자. `하락장 경고(11/09): 꺼짐 (QQQ 종가 밴드 대비 +9.8%) · 정보 제공용, 매수 중단 신호 아님`. 이어서 반등 줄이 나온다.
+
+### 21-4. 남은 확인
+- 정기 실행은 기본 브랜치(main)의 워크플로로 돈다. 이 브랜치를 main에 합친 뒤 첫 정기 전송에서 확인할 것:
+  - 두 줄이 나오는지
+  - `signals/bear_rebound.json`이 live-log에 커밋되는지
+- WaveGate가 읽을 경로: `repos/Jinzin71/SOXL_Alert_ai/contents/signals/bear_rebound.json?ref=live-log`

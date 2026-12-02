@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dp_indicator_lab bear alert signal (alert only, no trading change)",
+  "description": "Produced once per NYSE session after the US close by SOXL_Alert_ai; read by WaveGate. State for valid_for_session uses QQQ bars through asof_session. Never a buy-stop or size-down signal (outputs/integration_notes.md).",
+  "type": "object",
+  "required": ["schema_version", "version", "asof_session", "valid_for_session", "computed_at", "bear", "rebound", "history"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "version": {"type": "string", "description": "R7-A2-minhold10 (definition frozen; R7-E005, P4-E009)"},
+    "asof_session": {"type": "string", "format": "date", "description": "last QQQ daily bar used (New York date)"},
+    "valid_for_session": {"type": "string", "format": "date", "description": "the next NYSE session; the state applies to this session only"},
+    "computed_at": {"type": "string", "format": "date-time"},
+    "bear": {
+      "type": "object",
+      "required": ["state", "since", "detector", "days_on", "hold_sessions_left", "margin_pct", "oos_status", "data_status"],
+      "properties": {
+        "state": {"enum": ["ON", "OFF", "WARMUP", "UNKNOWN"], "description": "ON 하락 경보 / OFF 경보 없음 / WARMUP 데이터 부족 / UNKNOWN 데이터 결측·오래됨 (UNKNOWN은 OFF가 아님)"},
+        "since": {"type": ["string", "null"], "format": "date", "description": "first session of the current ON run"},
+        "detector": {"const": "A2:minhold10"},
+        "days_on": {"type": "integer", "minimum": 0},
+        "hold_sessions_left": {"type": "integer", "minimum": 0},
+        "margin_pct": {"type": ["number", "null"], "description": "QQQ close / (SMA20 x 0.95) - 1 at asof_session"},
+        "oos_status": {"enum": ["confirmed", "insufficient", "not confirmed", "insufficient sample"], "description": "P4 verdict (2023-01-03..2026-11-30): confirmed on 4 episodes, small sample"},
+        "data_status": {"enum": ["ok", "no_new_bar", "missing", "warmup", "stale"]}
+      }
+    },
+    "rebound": {"type": "null", "description": "no rebound signal passed R7 Z1 (R7-E035); always null in this version"},
+    "history": {
+      "type": "array", "maxItems": 10,
+      "items": {"type": "object", "required": ["valid_for_session", "asof_bar_date", "state", "trigger", "hold_sessions_left", "margin_pct"]}
+    }
+  }
+}

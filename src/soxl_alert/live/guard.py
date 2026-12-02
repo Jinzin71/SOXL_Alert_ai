@@ -22,9 +22,16 @@ _SESSION: ContextVar[bool] = ContextVar("live_session", default=False)
 ATTR = "data_role"
 # Allow-list of descriptive statistics computed on live data (decision record 26).
 # 26, 27, 32 ("ma20_arithmetic": the 20-day line arithmetic, a statement of arithmetic),
-# 37 ("swing_conditions": the swing conditions C1-C3, a descriptive verdict)
+# 37 ("swing_conditions": the swing conditions C1-C3, a descriptive verdict),
+# 38 ("bear_alert": the QQQ 5% envelope bear alert, an information-only verdict)
 DESCRIPTIVE = frozenset(
-    {"recent_next_day_frequency", "t7_barrier_width", "ma20_arithmetic", "swing_conditions"}
+    {
+        "recent_next_day_frequency",
+        "t7_barrier_width",
+        "ma20_arithmetic",
+        "swing_conditions",
+        "bear_alert",
+    }
 )
 
 

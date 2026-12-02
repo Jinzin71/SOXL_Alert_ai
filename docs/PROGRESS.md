@@ -591,3 +591,12 @@
 - [x] 토론 live-v13(`live/debate13.py`): 그룹 A·B 의견, 교차 비판, 답변, 결론(합의·불일치·관전 포인트), 항목별 검사·재질문, 부분 유지, 950자 예산
 - [x] 2026-11-30 실제 막대 모의 dry-run: 호출 5회, 메시지 1,162자. 시험 635 통과 / 7 건너뜀, ruff 통과. 보고서 `reports/live_briefing_setup.md` 20절
 - [ ] 확인: 다음 정기 전송
+
+## 하락장 경고·반등 신호 알림과 신호 파일 (결정 기록 38, 사용자 결정 2026-12-02)
+- [x] 기록(코드 전): 38절. 근거는 dp_indicator_lab `99cf1fe`(R7-E005, P4-E009). 반등은 검증 통과 신호가 없어 "없음"(R7-E035)
+- [x] `live/bear_alert.py`: QQQ 5% 엔벨로프 하단, 최소 10거래일 유지, `close_raw` 기준. 상태는 ON / OFF / WARMUP / UNKNOWN. 가드 허용 목록에 `bear_alert` 추가
+- [x] 브리핑 두 줄과 전환일 강조 줄. AI 토론 입력에는 넣지 않음(38절 보충 1: 수치 잠금 시험 범위)
+- [x] 신호 파일 `signals/bear_rebound.json`: live-log, send 모드만, 실패·UNKNOWN이면 덮어쓰지 않음. 워크플로 `--signals`와 커밋 단계 반영
+- [x] livelog brief 필드, live-report `bear_alert`(켜짐 기간·비율)
+- [x] 시험: 정답 벡터 3,927세션(2011-04-20~2026-12-01) 100% 일치, 룩어헤드, 스키마, 덮어쓰기 금지, dry-run 보호, 메시지 길이. 전체 632 통과 / 4 건너뜀(실패 6·오류 6은 `data/raw` 없음, 변경 전과 같음), ruff 통과. 보고서 21절
+- [ ] Yahoo 429로 전체 dry-run 못 함(실제 QQQ 막대로 부분 dry-run만 함). main에 합친 뒤 첫 정기 전송에서 두 줄과 신호 파일 확인

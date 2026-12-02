@@ -723,6 +723,7 @@ def test_guard_admits_only_the_listed_descriptive_statistic(root, cfg):
         "t7_barrier_width",
         "ma20_arithmetic",  # decision record 32
         "swing_conditions",  # decision record 37
+        "bear_alert",  # decision record 38
     }
     X = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0]})
     y = np.array([0, 1, 0, 1])
@@ -1132,6 +1133,8 @@ def test_message_numbers_are_the_llm_input_numbers(root, cfg):
     res = run(root, cfg, use_llm=True, generate=echo_llm)
     out = json.loads(Path(res["json"]).read_text())
     head = res["message"].split("AI 토론")[0].splitlines()[1:]
+    # decision record 38: the bear alert lines stay out of the LLM input (and out of this lock)
+    head = [x for x in head if not x.startswith(("하락장 경고", "반등 신호", "▶ 하락장"))]
     allowed = DB.allowed_numbers(out["llm_input"])
     assert all(v in allowed for v in numbers_in(head))
     # and on the real 2026-11-09 message (whole percents, two-decimal prices)
