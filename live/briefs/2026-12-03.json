@@ -1,0 +1,1136 @@
+{
+ "as_of": "2026-12-03",
+ "symbol": "SOXL",
+ "model_id": "T7-F6-20261104T235208Z",
+ "prediction_time": "18:00 America/New_York on session t, using bars dated t or earlier",
+ "horizons": {
+  "1d": {
+   "status": "NOT_PROVIDED",
+   "reason": "T8 (1-session move) excluded from the final evaluation (Phase 6-4)"
+  },
+  "3d": {
+   "move_probability": 0.0,
+   "raw_score": 3.6e-05,
+   "status": "NORMAL",
+   "alert": false,
+   "event": "barrier_vol h3 any: within 3 sessions after the close of t, the high or low touches close_t * (1 +/- 2*sigma20*sqrt(3)); no direction",
+   "baselines": {
+    "naive_probability": 0.1205,
+    "rule_vol_probability": 0.0545,
+    "volrank_high": {
+     "status": "HIGH ALERT",
+     "alert": true,
+     "registration": "pre-registered"
+    },
+    "volrank_low": {
+     "status": "NORMAL",
+     "alert": false,
+     "registration": "post-hoc sensitivity"
+    }
+   }
+  },
+  "5d": {
+   "status": "NOT_PROVIDED",
+   "reason": "not validated"
+  }
+ },
+ "direction": {
+  "up_probability": null,
+  "down_probability": null,
+  "normal_probability": null,
+  "status": "NOT_PREDICTED",
+  "reason": "direction models showed no direction information (Phase 5); goal changed to non-directional alert (master plan appendix)"
+ },
+ "regime": {
+  "volatility": "high_vol",
+  "trend": "downtrend"
+ },
+ "top_features": [
+  {
+   "feature": "rv_20",
+   "contribution": -9.1243,
+   "value": 3.2025
+  },
+  {
+   "feature": "atr14_pct",
+   "contribution": 3.5462,
+   "value": 0.189
+  },
+  {
+   "feature": "rv_60",
+   "contribution": -1.3726,
+   "value": 2.1804
+  },
+  {
+   "feature": "rv_ratio",
+   "contribution": -1.1056,
+   "value": 1.4688
+  },
+  {
+   "feature": "rv_20_rank_252",
+   "contribution": 0.1492,
+   "value": 0.996
+  }
+ ],
+ "model_disagreement": {
+  "t7_alert": false,
+  "agrees_with_volrank_high": false,
+  "agrees_with_volrank_low": true
+ },
+ "validation_snapshot": {
+  "source": "reports/phase8c_f_walkforward_report.md section 6 (T7 frozen card, 2024-01-02..2026-10-29; reproduction of T7's registered evaluation period, not new evidence)",
+  "alert_rate": 0.0845,
+  "precision": 0.4333,
+  "recall": 0.2708,
+  "base_rate": 0.1352
+ },
+ "warnings": [
+  "1 feature(s) outside the training support: ['rv_20']"
+ ],
+ "disclaimer": "확률적 추정이며 매매 지시가 아니다. 방향(급등/급락)은 예측하지 않는다. 검증 수치는 개발 구간 결과이며 독립 증거가 아니다.",
+ "fixed_notes": [
+  "확률은 보정되지 않았다. 경보 단계로만 본다",
+  "방향(급등/급락) 정보 없음",
+  "경보 시 큰 움직임은 대략 열에 3~4번, 큰 움직임의 약 70%는 경보 없이 온다(2024~2026 백테스트)",
+  "매매 지시 아님",
+  "이 프로젝트 백테스트(Phase 5, S2~S4)에서 보조지표의 방향 해석은 예측력이 확인되지 않았다."
+ ],
+ "thresholds": {
+  "high_alert": 0.18790469118327371,
+  "warning": 0.1524685485743365,
+  "watch": 0.10046448947955211
+ },
+ "t7_barrier": {
+  "label": "barrier_vol, 3, any",
+  "k": 2.0,
+  "vol_window": 20,
+  "horizon": 3,
+  "up_pct": 69.9,
+  "down_pct": -69.9,
+  "up_level": 80.9,
+  "down_level": 14.34,
+  "role": "descriptive"
+ },
+ "mode": "send",
+ "next_day": {
+  "vol_rank": 0.996,
+  "quintile": 5,
+  "event_rate_pct": 42,
+  "up_rate_pct": 23,
+  "down_rate_pct": 19,
+  "rows": 628,
+  "period": "2011-04-06..2023-12-14",
+  "recent": {
+   "quintile": 5,
+   "rows": 230,
+   "insufficient": false,
+   "event_rate_pct": 57,
+   "up_rate_pct": 34,
+   "down_rate_pct": 23,
+   "window_rows": 756,
+   "window_complete": true,
+   "window_first": "2023-11-28",
+   "window_last": "2026-12-02",
+   "window_sessions": 756,
+   "min_rows": 30,
+   "edges": "next_day_table.json (fixed, 2010..2023)",
+   "role": "descriptive"
+  },
+  "table_sha256": "41ab832ec06d453217cca6e0af010bbaa6517dc9f3dfbd04e56242487bc9c979",
+  "note": "다음 날 방향을 맞히는 근거는 없다(Phase 5 T1 기각, 방향 AUC 0.505). 상승·하락 비율은 과거 빈도일 뿐 예측이 아니다.",
+  "recent_note": "최근 3년 빈도는 운영 데이터의 최근 756거래일(다음 날 결과가 확정된 행) 가운데 오늘과 같은 분위(고정 경계)의 서술 통계다. 경보 단계·임계값·모델에 쓰지 않는다."
+ },
+ "ma20_arithmetic": {
+  "state": -1,
+  "direction": "하락 중",
+  "flip_days": null,
+  "phrase": "가격이 그대로면 10일 안 전환 없음",
+  "turn_price_level": {
+   "level": 53.03,
+   "rule": "하락 중: 가격이 이 값(앞으로 10일 동안 빠져나갈 20일 전 5일 평균의 최저값)보다 높게 유지되어야 기울기가 양(+)이 될 수 있다",
+   "last_close": 47.62,
+   "window_means": [
+    {
+     "j": 1,
+     "mean": 65.18
+    },
+    {
+     "j": 2,
+     "mean": 58.96
+    },
+    {
+     "j": 3,
+     "mean": 56.57
+    },
+    {
+     "j": 4,
+     "mean": 53.16
+    },
+    {
+     "j": 5,
+     "mean": 53.03
+    },
+    {
+     "j": 6,
+     "mean": 57.96
+    },
+    {
+     "j": 7,
+     "mean": 60.43
+    },
+    {
+     "j": 8,
+     "mean": 58.94
+    },
+    {
+     "j": 9,
+     "mean": 57.54
+    },
+    {
+     "j": 10,
+     "mean": 54.19
+    }
+   ],
+   "note": "참고값. 메시지에 쓰지 않으며 전환 판정(3거래일 연속)의 조건 전부는 아니다"
+  },
+  "line": "20일선: 하락 중",
+  "available": true,
+  "horizon": 10,
+  "note": "가격이 앞으로 오늘 종가와 같다고 가정한 20일선(SMA20 = E밴드 중심) 5일 기울기의 계산이다. 예측 모델이 아니며 경보 단계에 쓰지 않는다.",
+  "past": {
+   "source": "experiments/S4/selection/comparators_R1.json (S4 selection period, outer years 2016-2023; reports/s4_regime_study.md)",
+   "rows": 2002,
+   "base_rate": 0.271,
+   "mech_margin": {
+    "precision": 0.816,
+    "alert_days": 304,
+    "definition": "top 15% of the projected margin score (alert rate r* = 15%); the comparator S4 models failed to beat"
+   },
+   "flip_forecast": {
+    "precision": 0.736,
+    "days": 432,
+    "hits": 318,
+    "definition": "the line's 'n일 뒤 전환' (F(t) = 1, its own alert rate 21.6%): share of days with an actual R1 event"
+   },
+   "no_flip_forecast": {
+    "accuracy": 0.857,
+    "days": 1570,
+    "correct": 1345,
+    "definition": "the line's '10일 안 전환 없음' (F(t) = 0): share of days with no R1 event"
+   }
+  }
+ },
+ "swing_conditions": {
+  "conditions": {
+   "swing_c1": false,
+   "swing_c2": false,
+   "swing_c3": false
+  },
+  "count": 0,
+  "verdict": "0/3 충족",
+  "pct_b": 0.53,
+  "bb_lower": 26.85,
+  "bb_upper": 66.31,
+  "band_width_rank_pct": 79,
+  "sma60": 94.93,
+  "sma60_distance_pct": -50,
+  "sma60_slope_sign": -1,
+  "line": "스윙 조건: 0/3 충족 (볼린저 하단 복귀 ✗ · RSI 과매도 교차 ✗ · Sto 침체권 교차 ✗) · 60일선 -50%",
+  "available": true,
+  "window": 3,
+  "note": "볼린저(20, 2.0)·RSI(14, 9)·Slow Sto(12, 5, 5)의 최근 3거래일 조건 충족 여부다. 서술 판정이며 경보 단계와 T7에 쓰지 않는다. 60일선 거리는 참고 정보다."
+ },
+ "bear_alert": {
+  "valid_for_session": "2026-12-04",
+  "asof_bar_date": "2026-12-03",
+  "state": "ON",
+  "trigger": false,
+  "hold_sessions_left": 0,
+  "margin_pct": 0.07299849225958344,
+  "close": 672.159973,
+  "lower_band": 626.4314235750005,
+  "since": "2026-11-20",
+  "days_on": 10,
+  "transition": null,
+  "column": "close_raw",
+  "available": true,
+  "detector": "A2:minhold10",
+  "source": "Jinzin71/dp_indicator_lab@99cf1fe outputs/alert_spec.md (R7-E005, P4-E009)",
+  "oos_status": "confirmed",
+  "rebound": null,
+  "note": "QQQ 일봉 종가가 20일 평균의 5% 엔벨로프 하단 아래면 켜지고 최소 10거래일 유지한다. 다음 거래일에 적용되는 정보 제공용 경고이며 경보 단계·T7·주문에 쓰지 않는다."
+ },
+ "commentary": {
+  "format": "v13",
+  "valid": true,
+  "code": null,
+  "rounds": [
+   {
+    "round": "A",
+    "keys": [
+     "technical",
+     "quant",
+     "regime"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "6bc5da19e9b8aa08c713a63bbc0a3c8a4b68a80d3fcc6b8a03d8cd41e0e50f86",
+    "reply": "{\"stage\": \"정상\", \"opinions\": {\"기술\": \"20일선은 하락 중이나 스토캐스틱 %K의 %D 상향 교차가 발생했습니다. 이는 통상 단기 반등 신호로 해석합니다.\", \"퀀트\": \"경보 단계는 정상입니다. 과거 동일 분위에서 다음 거래일 큰 폭의 변동이 관측된 빈도가 존재합니다.\", \"국면\": \"현재 시장은 고변동 · 하락 추세 국면입니다. SOXX 200일 이동평균선 대비 하회하는 위치에 있습니다.\"}}",
+    "usage": {
+     "prompt_tokens": 2156,
+     "output_tokens": 127,
+     "thinking_tokens": null,
+     "total_tokens": 2283,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 280.62,
+    "parsed": {
+     "stage": "정상",
+     "opinions": {
+      "기술": "20일선은 하락 중이나 스토캐스틱 %K의 %D 상향 교차가 발생했습니다. 이는 통상 단기 반등 신호로 해석합니다.",
+      "퀀트": "경보 단계는 정상입니다. 과거 동일 분위에서 다음 거래일 큰 폭의 변동이 관측된 빈도가 존재합니다.",
+      "국면": "현재 시장은 고변동 · 하락 추세 국면입니다. SOXX 200일 이동평균선 대비 하회하는 위치에 있습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "B",
+    "keys": [
+     "band",
+     "oscillator",
+     "ma60"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "a1eadca37c1ce07ec075f85d8a6f413d05958fef5a5a19c30e9911fcf5232d82",
+    "reply": "{\"stage\": \"정상\", \"opinions\": {\"밴드\": \"볼린저 %B가 0.53으로 종가가 밴드 중앙 근처에 위치합니다. 볼린저 밴드폭 1년 순위는 79%입니다.\", \"오실레이터\": \"RSI 과매도 교차와 Sto 침체권 교차는 모두 미충족입니다. 스토캐스틱 %K가 %D를 상향 교차한 상태는 통상 반등 신호로 봅니다.\", \"60일선\": \"가격은 중기 추세선과의 거리가 -50%로 아래에 위치합니다. 중기 추세선 5일 기울기는 하락입니다.\"}}",
+    "usage": {
+     "prompt_tokens": 2177,
+     "output_tokens": 158,
+     "thinking_tokens": null,
+     "total_tokens": 2335,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 21.59,
+    "parsed": {
+     "stage": "정상",
+     "opinions": {
+      "밴드": "볼린저 %B가 0.53으로 종가가 밴드 중앙 근처에 위치합니다. 볼린저 밴드폭 1년 순위는 79%입니다.",
+      "오실레이터": "RSI 과매도 교차와 Sto 침체권 교차는 모두 미충족입니다. 스토캐스틱 %K가 %D를 상향 교차한 상태는 통상 반등 신호로 봅니다.",
+      "60일선": "가격은 중기 추세선과의 거리가 -50%로 아래에 위치합니다. 중기 추세선 5일 기울기는 하락입니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "cross",
+    "keys": [
+     "cross_a",
+     "cross_b"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "ee4a805df37bc57fe42eb4e8c11aa2b782c5da2c19fc5628e851b170f5640213",
+    "reply": "{\n  \"stage\": \"정상\",\n  \"a_to_b\": {\n    \"target\": \"오실레이터\",\n    \"opinion\": \"고변동 · 하락 추세에서는 스토캐스틱 %K의 %D 상향 교차를 신뢰할 수 있는 반등 신호로 보기 어렵습니다.\"\n  },\n  \"b_to_a\": {\n    \"target\": \"기술\",\n    \"opinion\": \"SOXX가 200일선 아래에 위치하고 20일선도 하락 중이므로 단기 반등 신호의 신뢰도는 낮을 수 있습니다.\"\n  }\n}",
+    "usage": {
+     "prompt_tokens": 2422,
+     "output_tokens": 146,
+     "thinking_tokens": null,
+     "total_tokens": 2568,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 107.0,
+    "parsed": {
+     "stage": "정상",
+     "a_to_b": {
+      "target": "오실레이터",
+      "opinion": "고변동 · 하락 추세에서는 스토캐스틱 %K의 %D 상향 교차를 신뢰할 수 있는 반등 신호로 보기 어렵습니다."
+     },
+     "b_to_a": {
+      "target": "기술",
+      "opinion": "SOXX가 200일선 아래에 위치하고 20일선도 하락 중이므로 단기 반등 신호의 신뢰도는 낮을 수 있습니다."
+     }
+    },
+    "item_errors": {
+     "cross_b": [
+      "usual interpretation or frame: '반등' in a critique / answer only in a sentence judging a signal or interpretation (신호/해석 + an evaluative phrase such as '보기 어렵습니다')"
+     ]
+    },
+    "errors": [
+     "cross_b: usual interpretation or frame: '반등' in a critique / answer only in a sentence judging a signal or interpretation (신호/해석 + an evaluative phrase such as '보기 어렵습니다')"
+    ]
+   },
+   {
+    "round": "cross",
+    "keys": [
+     "cross_b"
+    ],
+    "attempt": 2,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "f2263d09ae73064c53ab3307fc3bab767b165605813d8c56b97c217bfd3ebc2d",
+    "reply": "{\n  \"stage\": \"정상\",\n  \"b_to_a\": {\n    \"target\": \"기술\",\n    \"opinion\": \"하락 추세와 고변동성 국면에서는 스토캐스틱 %K의 %D 상향 교차를 반등 신호로 보기 어렵습니다.\"\n  }\n}",
+    "usage": {
+     "prompt_tokens": 2464,
+     "output_tokens": 75,
+     "thinking_tokens": null,
+     "total_tokens": 2539,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.6-flash",
+     "max_output_tokens": 2048
+    },
+    "seconds": 3.62,
+    "parsed": {
+     "stage": "정상",
+     "b_to_a": {
+      "target": "기술",
+      "opinion": "하락 추세와 고변동성 국면에서는 스토캐스틱 %K의 %D 상향 교차를 반등 신호로 보기 어렵습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "answer",
+    "keys": [
+     "answer_a",
+     "answer_b"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "a2c627746f383a97b89250a9f06686e0df1a5f10d7174ed340a47a5ce59749ff",
+    "reply": "{\n  \"stage\": \"정상\",\n  \"answers\": {\n    \"오실레이터\": \"RSI는 39.07로 과매도 구간이 아닙니다. 이 상태의 스토캐스틱 %K의 %D 상향 교차는 반등 신호로 보기 어렵습니다.\",\n    \"기술\": \"종가가 20일 이동평균(E밴드 중심) 46.58달러 아래에 있어 이 반등 신호는 신뢰도가 낮을 수 있습니다.\"\n  }\n}",
+    "usage": {
+     "prompt_tokens": 2535,
+     "output_tokens": 121,
+     "thinking_tokens": null,
+     "total_tokens": 2656,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 203.9,
+    "parsed": {
+     "stage": "정상",
+     "answers": {
+      "오실레이터": "RSI는 39.07로 과매도 구간이 아닙니다. 이 상태의 스토캐스틱 %K의 %D 상향 교차는 반등 신호로 보기 어렵습니다.",
+      "기술": "종가가 20일 이동평균(E밴드 중심) 46.58달러 아래에 있어 이 반등 신호는 신뢰도가 낮을 수 있습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   }
+  ],
+  "opinions": {
+   "technical": "20일선은 하락 중이나 스토캐스틱 %K의 %D 상향 교차가 발생했습니다. 이는 통상 단기 반등 신호로 해석합니다.",
+   "quant": "경보 단계는 정상입니다. 과거 동일 분위에서 다음 거래일 큰 폭의 변동이 관측된 빈도가 존재합니다.",
+   "regime": "현재 시장은 고변동 · 하락 추세 국면입니다. SOXX 200일 이동평균선 대비 하회하는 위치에 있습니다.",
+   "band": "볼린저 %B가 0.53으로 종가가 밴드 중앙 근처에 위치합니다. 볼린저 밴드폭 1년 순위는 79%입니다.",
+   "oscillator": "RSI 과매도 교차와 Sto 침체권 교차는 모두 미충족입니다. 스토캐스틱 %K가 %D를 상향 교차한 상태는 통상 반등 신호로 봅니다.",
+   "ma60": "가격은 중기 추세선과의 거리가 -50%로 아래에 위치합니다. 중기 추세선 5일 기울기는 하락입니다."
+  },
+  "critiques": {
+   "cross_a": {
+    "target": "oscillator",
+    "text": "고변동 · 하락 추세에서는 스토캐스틱 %K의 %D 상향 교차를 신뢰할 수 있는 반등 신호로 보기 어렵습니다."
+   },
+   "cross_b": {
+    "target": "technical",
+    "text": "하락 추세와 고변동성 국면에서는 스토캐스틱 %K의 %D 상향 교차를 반등 신호로 보기 어렵습니다."
+   }
+  },
+  "answers": {
+   "answer_a": "RSI는 39.07로 과매도 구간이 아닙니다. 이 상태의 스토캐스틱 %K의 %D 상향 교차는 반등 신호로 보기 어렵습니다.",
+   "answer_b": "종가가 20일 이동평균(E밴드 중심) 46.58달러 아래에 있어 이 반등 신호는 신뢰도가 낮을 수 있습니다."
+  },
+  "conclusion": null,
+  "summary": null,
+  "swing_verdict": "0/3 충족",
+  "excluded": {
+   "conclusion": {
+    "code": "capped",
+    "reason": "Capped: Gemini request cap 12 reached"
+   }
+  },
+  "role_valid": {
+   "technical": true,
+   "quant": true,
+   "regime": true,
+   "band": true,
+   "oscillator": true,
+   "ma60": true,
+   "cross_a": true,
+   "cross_b": true,
+   "answer_a": true,
+   "answer_b": true,
+   "conclusion": false
+  },
+  "partial": true,
+  "chars": 606,
+  "reason": null,
+  "calls": 5,
+  "truncated_calls": 0,
+  "gemini": {
+   "requests": 12,
+   "rate_limited": 0,
+   "busy": 4,
+   "timeouts": 3,
+   "primary_model": "gemini-3.6-flash",
+   "fallback_model": "gemini-3.5-flash-lite",
+   "fallback_used": {
+    "from": "gemini-3.6-flash",
+    "to": "gemini-3.5-flash-lite",
+    "at_request": 12,
+    "reason": "503: half the wait budget spent on the primary",
+    "busy_waited_s": 225.0
+   },
+   "waited_s": 225.0,
+   "min_interval_s": 4.0,
+   "request_cap": 12,
+   "errors": [
+    {
+     "http_status": 503,
+     "code": 503,
+     "status": "UNAVAILABLE",
+     "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "quota": [],
+     "retry_delay": null,
+     "retry_delay_s": null,
+     "body_json": true,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "timeout_s": 90,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "timeout_s": 90,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "http_status": 503,
+     "code": 503,
+     "status": "UNAVAILABLE",
+     "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "quota": [],
+     "retry_delay": null,
+     "retry_delay_s": null,
+     "body_json": true,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "http_status": 503,
+     "code": 503,
+     "status": "UNAVAILABLE",
+     "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "quota": [],
+     "retry_delay": null,
+     "retry_delay_s": null,
+     "body_json": true,
+     "model": "gemini-3.6-flash"
+    }
+   ],
+   "error_docs": "https://aistudio.google.com/docs/api-errors, https://aistudio.google.com/docs/rate-limits, https://aistudio.google.com/docs/troubleshooting, https://google.aip.dev/193 (read 2026-11-11)"
+  },
+  "answer_critique_similarity": {
+   "answer_a": 0.328,
+   "answer_b": 0.04
+  }
+ },
+ "facts": {
+  "as_of": "2026-12-03",
+  "technical": {
+   "close": 47.62,
+   "change_pct_1d": 13.11,
+   "e_upper": 53.57,
+   "e_center": 46.58,
+   "e_lower": 39.59,
+   "rsi": 39.07,
+   "rsi_signal": 38.17,
+   "rsi_prev": 34.44,
+   "sto_k": 51.41,
+   "sto_d": 37.3,
+   "ma_5": 42.31,
+   "ma_20": 46.58
+  },
+  "quant": {
+   "stage": "NORMAL",
+   "backtest_period": {
+    "start_year": 2024,
+    "end_year": 2026
+   },
+   "backtest_precision": 0.4333,
+   "backtest_alert_rate": 0.0845,
+   "backtest_recall": 0.2708,
+   "top_features": [
+    {
+     "feature": "rv_20",
+     "contribution": -9.1243,
+     "value": 3.2025
+    },
+    {
+     "feature": "atr14_pct",
+     "contribution": 3.5462,
+     "value": 0.189
+    },
+    {
+     "feature": "rv_60",
+     "contribution": -1.3726,
+     "value": 2.1804
+    },
+    {
+     "feature": "rv_ratio",
+     "contribution": -1.1056,
+     "value": 1.4688
+    },
+    {
+     "feature": "rv_20_rank_252",
+     "contribution": 0.1492,
+     "value": 0.996
+    }
+   ],
+   "barrier_up_pct": 69.9,
+   "barrier_down_pct": -69.9
+  },
+  "regime": {
+   "volatility": "high_vol",
+   "trend": "downtrend",
+   "vix": 18.46,
+   "vix_rank_252": 0.6508,
+   "spy_vs_ma200_pct": 0.96,
+   "qqq_vs_ma200_pct": -1.74,
+   "soxx_vs_ma200_pct": -8.88,
+   "soxl_rv_20": 3.2025
+  },
+  "next_day": {
+   "vol_rank": 0.996,
+   "quintile": 5,
+   "event_rate_pct": 42,
+   "up_rate_pct": 23,
+   "down_rate_pct": 19,
+   "history_period": {
+    "start_year": 2010,
+    "end_year": 2023
+   },
+   "recent_window_sessions": 756,
+   "recent_rows": 230,
+   "recent_sample_short": false,
+   "recent_event_rate_pct": 57,
+   "recent_up_rate_pct": 34,
+   "recent_down_rate_pct": 23
+  }
+ },
+ "llm_input": {
+  "date": "2026-12-03",
+  "stage": "정상",
+  "technical": [
+   {
+    "name": "종가",
+    "value": 47.62,
+    "unit": "달러"
+   },
+   {
+    "name": "전일 대비",
+    "value": 13.11,
+    "unit": "%"
+   },
+   {
+    "name": "E밴드 상단",
+    "value": 53.57,
+    "unit": "달러"
+   },
+   {
+    "name": "E밴드 하단",
+    "value": 39.59,
+    "unit": "달러"
+   },
+   {
+    "name": "20일 이동평균(E밴드 중심)",
+    "value": 46.58,
+    "unit": "달러"
+   },
+   {
+    "name": "5일 이동평균",
+    "value": 42.31,
+    "unit": "달러"
+   },
+   {
+    "name": "RSI",
+    "value": 39.07
+   },
+   {
+    "name": "전일 RSI",
+    "value": 34.44
+   },
+   {
+    "name": "Signal",
+    "value": 38.17
+   },
+   {
+    "name": "스토캐스틱 %K",
+    "value": 51.41
+   },
+   {
+    "name": "스토캐스틱 %D",
+    "value": 37.3
+   },
+   {
+    "name": "20일선 산술",
+    "direction": "하락 중"
+   }
+  ],
+  "quant": [
+   {
+    "name": "경보 단계",
+    "value": "정상"
+   },
+   {
+    "name": "3일 기준 폭(±)",
+    "value": 70,
+    "unit": "%"
+   },
+   {
+    "name": "오늘 변동성 분위",
+    "value": 5,
+    "unit": "분위(1~5)"
+   },
+   {
+    "name": "다음 거래일 ±5% 이상 빈도(같은 분위, 2010~2023)",
+    "value": 42,
+    "unit": "%"
+   },
+   {
+    "name": "그 가운데 상승(2010~2023)",
+    "value": 23,
+    "unit": "%"
+   },
+   {
+    "name": "그 가운데 하락(2010~2023)",
+    "value": 19,
+    "unit": "%"
+   },
+   {
+    "name": "최근 3년 같은 분위 표본",
+    "value": 230,
+    "unit": "일"
+   },
+   {
+    "name": "최근 3년 같은 분위 ±5% 이상 빈도",
+    "value": 57,
+    "unit": "%"
+   },
+   {
+    "name": "최근 3년 그 가운데 상승",
+    "value": 34,
+    "unit": "%"
+   },
+   {
+    "name": "최근 3년 그 가운데 하락",
+    "value": 23,
+    "unit": "%"
+   }
+  ],
+  "regime": [
+   {
+    "name": "국면",
+    "value": "고변동 · 하락 추세"
+   },
+   {
+    "name": "SOXL 20일 변동성(연율)",
+    "value": 320,
+    "unit": "%"
+   },
+   {
+    "name": "VIX",
+    "value": 18.46
+   },
+   {
+    "name": "VIX 1년 순위",
+    "value": 65,
+    "unit": "%"
+   },
+   {
+    "name": "SPY 200일선 대비",
+    "value": 0.96,
+    "unit": "%"
+   },
+   {
+    "name": "QQQ 200일선 대비",
+    "value": -1.74,
+    "unit": "%"
+   },
+   {
+    "name": "SOXX 200일선 대비",
+    "value": -8.88,
+    "unit": "%"
+   }
+  ],
+  "swing": [
+   {
+    "name": "스윙 판정",
+    "value": "0/3 충족"
+   },
+   {
+    "name": "볼린저 하단 복귀",
+    "value": "미충족"
+   },
+   {
+    "name": "RSI 과매도 교차",
+    "value": "미충족"
+   },
+   {
+    "name": "Sto 침체권 교차",
+    "value": "미충족"
+   },
+   {
+    "name": "볼린저 %B",
+    "value": 0.53
+   },
+   {
+    "name": "볼린저 하단",
+    "value": 26.85,
+    "unit": "달러"
+   },
+   {
+    "name": "볼린저 상단",
+    "value": 66.31,
+    "unit": "달러"
+   },
+   {
+    "name": "볼린저 밴드폭 1년 순위",
+    "value": 79,
+    "unit": "%"
+   },
+   {
+    "name": "중기 추세선(60일선)",
+    "value": 94.93,
+    "unit": "달러"
+   },
+   {
+    "name": "중기 추세선과의 거리",
+    "value": -50,
+    "unit": "%"
+   },
+   {
+    "name": "중기 추세선 5일 기울기",
+    "value": "하락"
+   }
+  ],
+  "swing_verdict": "0/3 충족"
+ },
+ "fetch_attempts": [
+  {
+   "attempt": 1,
+   "host": "query1.finance.yahoo.com",
+   "tickers": {
+    "SOXL": {
+     "last": "2026-12-03",
+     "has_expected": true,
+     "row_state": "complete",
+     "null_columns": null,
+     "filled_source": null,
+     "fill_tried": null,
+     "rows": 1200,
+     "regular_market_time": "2026-12-03T21:00:00+00:00",
+     "last_timestamp": "2026-12-03T14:30:00+00:00",
+     "host": "query1.finance.yahoo.com"
+    },
+    "SOXX": {
+     "last": "2026-12-03",
+     "has_expected": true,
+     "row_state": "complete",
+     "null_columns": null,
+     "filled_source": null,
+     "fill_tried": null,
+     "rows": 1200,
+     "regular_market_time": "2026-12-03T21:00:00+00:00",
+     "last_timestamp": "2026-12-03T14:30:00+00:00",
+     "host": "query1.finance.yahoo.com"
+    },
+    "QQQ": {
+     "last": "2026-12-03",
+     "has_expected": true,
+     "row_state": "complete",
+     "null_columns": null,
+     "filled_source": null,
+     "fill_tried": null,
+     "rows": 1200,
+     "regular_market_time": "2026-12-03T21:00:00+00:00",
+     "last_timestamp": "2026-12-03T14:30:00+00:00",
+     "host": "query1.finance.yahoo.com"
+    },
+    "SPY": {
+     "last": "2026-12-03",
+     "has_expected": true,
+     "row_state": "complete",
+     "null_columns": null,
+     "filled_source": null,
+     "fill_tried": null,
+     "rows": 1200,
+     "regular_market_time": "2026-12-03T21:00:00+00:00",
+     "last_timestamp": "2026-12-03T14:30:00+00:00",
+     "host": "query1.finance.yahoo.com"
+    },
+    "^VIX": {
+     "last": "2026-12-03",
+     "has_expected": true,
+     "row_state": "complete",
+     "null_columns": null,
+     "filled_source": null,
+     "fill_tried": null,
+     "rows": 1203,
+     "regular_market_time": "2026-12-03T21:15:01+00:00",
+     "last_timestamp": "2026-12-03T08:00:00+00:00",
+     "host": "query1.finance.yahoo.com"
+    }
+   }
+  }
+ ],
+ "tickers": {
+  "SOXL": {
+   "last": "2026-12-03",
+   "has_expected": true,
+   "row_state": "complete",
+   "null_columns": null,
+   "filled_source": null,
+   "fill_tried": null,
+   "rows": 1200,
+   "regular_market_time": "2026-12-03T21:00:00+00:00",
+   "last_timestamp": "2026-12-03T14:30:00+00:00",
+   "host": "query1.finance.yahoo.com"
+  },
+  "SOXX": {
+   "last": "2026-12-03",
+   "has_expected": true,
+   "row_state": "complete",
+   "null_columns": null,
+   "filled_source": null,
+   "fill_tried": null,
+   "rows": 1200,
+   "regular_market_time": "2026-12-03T21:00:00+00:00",
+   "last_timestamp": "2026-12-03T14:30:00+00:00",
+   "host": "query1.finance.yahoo.com"
+  },
+  "QQQ": {
+   "last": "2026-12-03",
+   "has_expected": true,
+   "row_state": "complete",
+   "null_columns": null,
+   "filled_source": null,
+   "fill_tried": null,
+   "rows": 1200,
+   "regular_market_time": "2026-12-03T21:00:00+00:00",
+   "last_timestamp": "2026-12-03T14:30:00+00:00",
+   "host": "query1.finance.yahoo.com"
+  },
+  "SPY": {
+   "last": "2026-12-03",
+   "has_expected": true,
+   "row_state": "complete",
+   "null_columns": null,
+   "filled_source": null,
+   "fill_tried": null,
+   "rows": 1200,
+   "regular_market_time": "2026-12-03T21:00:00+00:00",
+   "last_timestamp": "2026-12-03T14:30:00+00:00",
+   "host": "query1.finance.yahoo.com"
+  },
+  "^VIX": {
+   "last": "2026-12-03",
+   "has_expected": true,
+   "row_state": "complete",
+   "null_columns": null,
+   "filled_source": null,
+   "fill_tried": null,
+   "rows": 1203,
+   "regular_market_time": "2026-12-03T21:15:01+00:00",
+   "last_timestamp": "2026-12-03T08:00:00+00:00",
+   "host": "query1.finance.yahoo.com"
+  }
+ },
+ "repetition": {
+  "method": "문자 3-gram 자카드 유사도(공백·문장부호 제외), 최근 5개 brief 요약과 비교",
+  "compared": [
+   {
+    "date": "2026-11-23",
+    "similarity": 0.0
+   },
+   {
+    "date": "2026-11-24",
+    "similarity": 0.0
+   },
+   {
+    "date": "2026-11-27",
+    "similarity": 0.0
+   },
+   {
+    "date": "2026-11-30",
+    "similarity": 0.0
+   },
+   {
+    "date": "2026-12-02",
+    "similarity": 0.0
+   }
+  ],
+  "mean": null,
+  "max": null,
+  "note": "판정에 쓰지 않는 서술용 값"
+ },
+ "message_chars": 1220,
+ "overlap_check": {
+  "ok": true,
+  "compared": 60,
+  "max_rel_diff": 0.0,
+  "tolerance": 0.005,
+  "outside": {}
+ },
+ "data_manifest": {
+  "role": "live",
+  "last_final_session": "2026-12-03",
+  "files": {
+   "soxl.csv": {
+    "symbol": "SOXL",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-12-03T22:31:08+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "92068690fc62971557114f4063973e6998db5a4825fdbd8979ea36162062cb73",
+    "rows": 1200,
+    "first": "2022-02-23",
+    "last": "2026-12-03",
+    "host": "query1.finance.yahoo.com",
+    "regular_market_time": "2026-12-03T21:00:00+00:00",
+    "last_timestamp": "2026-12-03T14:30:00+00:00",
+    "response_rows": 1200,
+    "null_rows": [],
+    "null_expected": null,
+    "filled": null
+   },
+   "soxx.csv": {
+    "symbol": "SOXX",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-12-03T22:31:08+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "429309287bec14a981cf4e57fe3f76b975245fd6494fa8c6f4b2e813070ad928",
+    "rows": 1200,
+    "first": "2022-02-23",
+    "last": "2026-12-03",
+    "host": "query1.finance.yahoo.com",
+    "regular_market_time": "2026-12-03T21:00:00+00:00",
+    "last_timestamp": "2026-12-03T14:30:00+00:00",
+    "response_rows": 1200,
+    "null_rows": [],
+    "null_expected": null,
+    "filled": null
+   },
+   "qqq.csv": {
+    "symbol": "QQQ",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-12-03T22:31:08+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "c764cb09007b00fdb5e70eb11d15d6c089c6a31b9826a7e76eea3bfa0452e3ad",
+    "rows": 1200,
+    "first": "2022-02-23",
+    "last": "2026-12-03",
+    "host": "query1.finance.yahoo.com",
+    "regular_market_time": "2026-12-03T21:00:00+00:00",
+    "last_timestamp": "2026-12-03T14:30:00+00:00",
+    "response_rows": 1200,
+    "null_rows": [],
+    "null_expected": null,
+    "filled": null
+   },
+   "spy.csv": {
+    "symbol": "SPY",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-12-03T22:31:08+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "6ffec46e906a2c5e8f469cf37165901404ddcca2d7a011f1b4b4883bd3aa5303",
+    "rows": 1200,
+    "first": "2022-02-23",
+    "last": "2026-12-03",
+    "host": "query1.finance.yahoo.com",
+    "regular_market_time": "2026-12-03T21:00:00+00:00",
+    "last_timestamp": "2026-12-03T14:30:00+00:00",
+    "response_rows": 1200,
+    "null_rows": [],
+    "null_expected": null,
+    "filled": null
+   },
+   "vix.csv": {
+    "symbol": "^VIX",
+    "source": "Yahoo Finance chart API (query1.finance.yahoo.com/v8/finance/chart), interval 1d",
+    "retrieved_utc": "2026-12-03T22:31:08+00:00",
+    "timezone": "America/New_York (dates)",
+    "adjustment": "Yahoo split- and dividend-adjusted OHLC (OHLC x adjclose/close) as of retrieved_at; close_raw is the as-traded close (same basis as data/store_manifest.json)",
+    "sha256": "b1c4cde803e6336467af7b245d3aa8d739c587bc3cf0c9f7223c40800483df3c",
+    "rows": 1203,
+    "first": "2022-02-23",
+    "last": "2026-12-03",
+    "host": "query1.finance.yahoo.com",
+    "regular_market_time": "2026-12-03T21:15:01+00:00",
+    "last_timestamp": "2026-12-03T08:00:00+00:00",
+    "response_rows": 1247,
+    "null_rows": [
+     {
+      "date": "2026-04-03",
+      "null_columns": [
+       "open",
+       "high",
+       "low",
+       "close"
+      ]
+     },
+     {
+      "date": "2026-06-19",
+      "null_columns": [
+       "open",
+       "high",
+       "low",
+       "close"
+      ]
+     },
+     {
+      "date": "2026-07-03",
+      "null_columns": [
+       "open",
+       "high",
+       "low",
+       "close"
+      ]
+     }
+    ],
+    "null_expected": null,
+    "filled": null
+   }
+  }
+ },
+ "final_stage": "NORMAL",
+ "message": "[SOXL 브리핑] 2026-12-03 (미국 종가 기준)\n\n3일 내 큰 변동 경보: 정상 (기준 ±70%)\n다음 거래일 ±5% 이상: 같은 변동성 구간 과거 42% · 최근 3년 57% (최근 상승 34% / 하락 23%)\n국면: 고변동 · 하락 추세\n20일선: 하락 중\n스윙 조건: 0/3 충족 (볼린저 하단 복귀 ✗ · RSI 과매도 교차 ✗ · Sto 침체권 교차 ✗) · 60일선 -50%\n하락장 경고(12/04): 켜짐 (11/20부터 10거래일째 · QQQ 일봉 5% 엔벨로프 하단) · 정보 제공용, 매수 중단 신호 아님\n반등 신호: 없음 (검증 통과 신호 없음)\n종가 47.62 (+13.11%) | E밴드 39.59~53.57\nRSI 39.07 / Signal 38.17 | Sto %K 51.41 / %D 37.30\nVIX 18.46 (1년 순위 65%)\n\nAI 토론 (통상 해석, 검증된 예측 아님)\n[추세·국면]\n- 기술: 20일선은 하락 중이나 스토캐스틱 %K의 %D 상향 교차가 발생했습니다. 이는 통상 단기 반등 신호로 해석합니다.\n- 퀀트: 경보 단계는 정상입니다. 과거 동일 분위에서 다음 거래일 큰 폭의 변동이 관측된 빈도가 존재합니다.\n- 국면: 현재 시장은 고변동 · 하락 추세 국면입니다. SOXX 200일 이동평균선 대비 하회하는 위치에 있습니다.\n[스윙]\n- 밴드: 볼린저 %B가 0.53으로 종가가 밴드 중앙 근처에 위치합니다. 볼린저 밴드폭 1년 순위는 79%입니다.\n- 오실레이터: RSI 과매도 교차와 Sto 침체권 교차는 모두 미충족입니다. 스토캐스틱 %K가 %D를 상향 교차한 상태는 통상 반등 신호로 봅니다.\n- 60일선: 가격은 중기 추세선과의 거리가 -50%로 아래에 위치합니다. 중기 추세선 5일 기울기는 하락입니다.\n[교차 토론]\n- 추세·국면 → 스윙(오실레이터 의견): 고변동 · 하락 추세에서는 스토캐스틱 %K의 %D 상향 교차를 신뢰할 수 있는 반등 신호로 보기 어렵습니다.\n- 답변(오실레이터): RSI는 39.07로 과매도 구간이 아닙니다. 이 상태의 스토캐스틱 %K의 %D 상향 교차는 반등 신호로 보기 어렵습니다.\n- 스윙 → 추세·국면(기술 의견): 하락 추세와 고변동성 국면에서는 스토캐스틱 %K의 %D 상향 교차를 반등 신호로 보기 어렵습니다.\n- 답변(기술): 종가가 20일 이동평균(E밴드 중심) 46.58달러 아래에 있어 이 반등 신호는 신뢰도가 낮을 수 있습니다.\n결론: 제외 (요청 상한)"
+}
