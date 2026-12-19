@@ -62,7 +62,10 @@ def vol_stats(rows: list[tuple[str, float, float]]) -> dict:
 def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
     now_utc = now_utc or dt.datetime.now(dt.UTC)
     report = now_utc.astimezone(KST).date()
-    series = {k: fetch.yahoo(sym, get=get) for k, sym in fetch.TICKERS.items()}
+    start = report - dt.timedelta(days=200)
+    series, sources = {}, {}
+    for k in fetch.QUOTES:
+        series[k], sources[k] = fetch.series(k, start, get=get)
     spx = series["spx"]
     session = spx[-1][0]
 
@@ -76,6 +79,8 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
         quotes[k] = {"last": last, "chg_pct": (last / prev - 1) * 100}
     last, prev = chg("ust10")
     quotes["ust10"] = {"last": last, "chg_bp": round((last - prev) * 100)}
+    for k in quotes:
+        quotes[k]["date"] = series[k][-1][0].isoformat()
 
     closes = [c for _, c in spx]
     ma = [sum(closes[i - 49 : i + 1]) / 50 for i in range(49, len(closes))]
@@ -92,6 +97,9 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
             curves[d] = fetch.vx_curve(d, get=get)
         except RuntimeError:
             continue
+    if not any(curves.values()):
+        page = fetch.parse_vx_page(fetch._retry(fetch.CBOE_VX_PAGE, get))
+        curves = {d: c for d, c in page.items() if d in sessions}
     latest = max(d for d, c in curves.items() if c)
     sym2 = fetch.second_month(curves[latest], latest)[0]
     vix_spot = dict(series["vix"])
@@ -116,6 +124,7 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
         "session": session.isoformat(),
         "oas_date": hy[-1][0].isoformat(),
         "quotes": quotes,
+        "sources": sorted(set(sources.values())),
         "oas": oas,
         "vix": rows[-3:],
         "vx2_symbol": sym2,

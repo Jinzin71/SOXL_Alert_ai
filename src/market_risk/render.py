@@ -148,10 +148,15 @@ def daily(snap: dict, narr: dict, path) -> None:
         ("WTI · 배럴당", f"${q['wti']['last']:,.2f}", q["wti"]["chg_pct"], "%"),
         ("미국 10년물", f"{q['ust10']['last']:.2f}%", q["ust10"]["chg_bp"], "bp"),
     ]
-    for i, (name, val, chg, unit) in enumerate(cards):
+    for i, ((name, val, chg, unit), key) in enumerate(
+        zip(cards, ("nasdaq", "spx", "wti", "ust10"), strict=True)
+    ):
         x = 28 + i * 263.5
         c.box(x, 263, 252, 137)
         c.text(x + 18, 291, name, 16, SUB, "bold")
+        qd = q[key].get("date")
+        if qd and qd != snap["session"]:
+            c.text(x + 234, 291, f"{_md(qd)} 기준", 12, SUB, ha="right")
         c.text(x + 18, 334, val, 30, INK, "bold")
         if unit == "%":
             s, col = _sign(chg, ".2f") + "%", UP if chg >= 0 else DOWN

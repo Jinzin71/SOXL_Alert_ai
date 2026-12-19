@@ -1,5 +1,4 @@
 import datetime as dt
-import json
 
 from market_risk import collect, fetch, history, judge
 
@@ -46,21 +45,9 @@ def test_parse_vx_monthly_only_and_second_month():
     assert collect.vx_label("VX/G7", dt.date(2026, 12, 19)) == ("27년 2월물", "2월물")
 
 
-def test_parse_yahoo():
-    payload = json.dumps(
-        {
-            "chart": {
-                "result": [
-                    {
-                        "meta": {"gmtoffset": -18000},
-                        "timestamp": [1797978600, 1798065000],
-                        "indicators": {"quote": [{"close": [1.0, None]}]},
-                    }
-                ]
-            }
-        }
-    )
-    assert len(fetch.parse_yahoo(payload.encode())) == 1
+def test_parse_cboe_vix():
+    raw = b"DATE,OPEN,HIGH,LOW,CLOSE\n12/17/2026,21,22,20,20.38\n12/18/2026,20,20,17,17.39\n"
+    assert fetch.parse_cboe_vix(raw)[-1] == (dt.date(2026, 12, 18), 17.39)
 
 
 def test_vol_stats_after_inversion():
@@ -72,3 +59,48 @@ def test_vol_stats_after_inversion():
 def test_seed_history_counts():
     h = history.load(history.SEED.parent / "missing.json")
     assert history.counts(h) == {"완화": 2, "주의": 8, "경계": 8, "위험": 6, "보류": 2}
+
+
+def test_build_end_to_end_offline():
+    days = [dt.date(2026, 9, 1) + dt.timedelta(days=i) for i in range(110)]
+    days = [d for d in days if d.weekday() < 5]
+
+    def fred_csv(sid, base):
+        rows = [f"{d.isoformat()},{base + i * 0.01:.2f}" for i, d in enumerate(days)]
+        return ("observation_date," + sid + "\n" + "\n".join(rows) + "\n").encode()
+
+    def get(url):
+        if "fredgraph" in url:
+            sid = url.split("id=")[1]
+            base = {"SP500": 7000, "NASDAQCOM": 24000, "DCOILWTICO": 80, "DGS10": 4.5}.get(sid, 4)
+            return fred_csv(sid, base)
+        if "VIX_History" in url:
+            rows = [
+                f"{d.month:02d}/{d.day:02d}/{d.year},1,1,1,{18 + (i % 3)}"
+                for i, d in enumerate(days)
+            ]
+            return ("DATE,OPEN,HIGH,LOW,CLOSE\n" + "\n".join(rows) + "\n").encode()
+        if "settlement" in url:
+            return (
+                b"Product,Symbol,Expiration Date,Price\nVX,VX/F7,2027-01-20,19.6\n"
+                b"VX,VX/G7,2027-02-17,20.4\n"
+            )
+        raise AssertionError(url)
+
+    snap = collect.build(dt.datetime(2026, 12, 19, 0, 0, tzinfo=dt.UTC), get=get)
+    assert snap["vx2_symbol"] == "VX/G7" and len(snap["vix"]) == 3
+    assert snap["judgment"]["level"] in judge.LEVELS
+    assert snap["quotes"]["ust10"]["date"] == days[-1].isoformat()
+
+
+def test_parse_vx_page():
+    html = (
+        b"<h3>Settlement Prices for 2026-12-18</h3><table><tr><td>VX51/Z6 - 2026-12-23</td>"
+        b"<td>19.6035*</td></tr><tr><td>VX/F7 - 2027-01-20</td><td>19.6035</td></tr>"
+        b"<tr><td>VX/G7 - 2027-02-17</td><td>20.4094</td></tr></table><h4>VXM - mini</h4>"
+        b"<td>VXM/F7 - 2027-01-20</td><h3>Settlement Prices for 2026-12-17</h3>"
+        b"<td>VX/F7 - 2027-01-20</td><td>20.7277</td><td>VX/G7 - 2027-02-17</td><td>21.2989</td>"
+    )
+    page = fetch.parse_vx_page(html)
+    assert page[dt.date(2026, 12, 18)][-1] == ("VX/G7", dt.date(2027, 2, 17), 20.4094)
+    assert page[dt.date(2026, 12, 17)][0][2] == 20.7277
