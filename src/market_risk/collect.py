@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from zoneinfo import ZoneInfo
 
-from market_risk import fetch
+from market_risk import fetch, gamma
 from market_risk.judge import judge
 
 KST = ZoneInfo("Asia/Seoul")
@@ -112,6 +112,15 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
             rows.append((d.isoformat(), vix_spot[d], price))
     label, short = vx_label(sym2, report)
 
+    gam = None
+    try:
+        chain = gamma.parse_chain(fetch._retry(gamma.CHAIN, get, waits=(5, 15)))
+        f = gamma.flip(chain, session)
+        if f is not None:
+            gam = {"flip": round(f, 2), "spot": chain["spot"], "asof": chain["asof"]}
+    except Exception as e:  # noqa: BLE001 (the report falls back to the 50-day panel)
+        gam = {"error": f"{type(e).__name__}: {str(e)[:120]}"}
+
     metrics = {
         "hy_change_bp": round((hy[-1][1] - hy[-6][1]) * 100) if len(hy) >= 6 else None,
         "hy_level": hy[-1][1] if hy else None,
@@ -134,6 +143,7 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
         "vx2_short": short,
         "vol_stats": vol_stats(rows),
         "spx_ma": spx_ma,
+        "gamma": gam,
         "metrics": metrics,
         "judgment": judge(metrics),
     }

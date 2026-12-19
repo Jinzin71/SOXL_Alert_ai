@@ -228,29 +228,11 @@ def daily(snap: dict, narr: dict, path) -> None:
         SUB,
     )
 
-    # S&P 500 vs 50-day average (stands in for the gamma flip panel)
-    s = snap["spx_ma"]
-    c.box(556, 742, 514, 321)
-    above = s[-1][1] >= s[-1][2]
-    c.text(576, 777, f"S&P 500, 50일선 {'위' if above else '아래'}", 21, INK, "bold")
-    c.fig.text(fx(576), fy(815), "●", fontsize=9, color=BLUE, va="center")
-    c.text(592, 815, "S&P 500", 13, SUB)
-    c.fig.text(fx(680), fy(815), "●", fontsize=9, color=RED, va="center")
-    c.text(696, 815, f"50일 평균  {s[-1][2]:,.2f}", 13, SUB)
-    ax = c.axes(610, 845, 420, 120)
-    _line(ax, [_md(d) for d, _, _ in s], [p for _, p, _ in s], BLUE, labels=True)
-    ax.plot(range(len(s)), [m for _, _, m in s], color=RED, lw=2, marker="o", ms=5)
-    ax.grid(axis="y", color=GRID)
-    gap_prev, gap_now = s[-2][1] - s[-2][2], s[-1][1] - s[-1][2]
-    c.text(
-        576,
-        1014,
-        f"전일 {_sign(gap_prev, '.2f')}p  →  {_sign(gap_now, '.2f')}p",
-        17,
-        GREEN_LINE if gap_now >= 0 else RED,
-        "bold",
-    )
-    c.text(576, 1043, "50일선은 종가 기준 단순이동평균 (감마 플립 대체 지표)", 14, SUB)
+    g = snap.get("gamma") or {}
+    if g.get("flip"):
+        _gamma_panel(c, snap, g)
+    else:
+        _ma_panel(c, snap)
 
     # event scenario
     c.box(28, 1080, 1042, 128)
@@ -362,3 +344,60 @@ def history(hist: dict, report_date: str, path, note: str) -> None:
         y=1190,
     )
     c.save(path)
+
+
+def _gap_line(c, prev, now):
+    txt = (
+        f"전일 {_sign(prev, '.2f')}p  →  {_sign(now, '.2f')}p"
+        if prev is not None
+        else (f"S&P 500 − 기준선  {_sign(now, '.2f')}p")
+    )
+    c.text(576, 1014, txt, 17, GREEN_LINE if now >= 0 else RED, "bold")
+
+
+def _ma_panel(c, snap):
+    """S&P 500 vs its 50-day average (used when the gamma flip estimate is unavailable)."""
+    s = snap["spx_ma"]
+    c.box(556, 742, 514, 321)
+    above = s[-1][1] >= s[-1][2]
+    c.text(576, 777, f"S&P 500, 50일선 {'위' if above else '아래'}", 21, INK, "bold")
+    c.fig.text(fx(576), fy(815), "●", fontsize=9, color=BLUE, va="center")
+    c.text(592, 815, "S&P 500", 13, SUB)
+    c.fig.text(fx(680), fy(815), "●", fontsize=9, color=RED, va="center")
+    c.text(696, 815, f"50일 평균  {s[-1][2]:,.2f}", 13, SUB)
+    ax = c.axes(610, 845, 420, 120)
+    _line(ax, [_md(d) for d, _, _ in s], [p for _, p, _ in s], BLUE, labels=True)
+    ax.plot(range(len(s)), [m for _, _, m in s], color=RED, lw=2, marker="o", ms=5)
+    ax.grid(axis="y", color=GRID)
+    _gap_line(c, s[-2][1] - s[-2][2], s[-1][1] - s[-1][2])
+    c.text(576, 1043, "감마 플립 추정 실패로 50일 이동평균으로 대체", 14, SUB)
+
+
+def _gamma_panel(c, snap, g):
+    """S&P 500 vs the estimated gamma flip (flip points only on days it was recorded)."""
+    rows = list(snap.get("gamma_series") or [])
+    if not rows or rows[-1][0] != snap["session"]:
+        rows.append((snap["session"], g["spot"], g["flip"]))
+    else:
+        rows[-1] = (rows[-1][0], rows[-1][1], g["flip"])
+    rows = rows[-5:]
+    spot, fl = rows[-1][1], rows[-1][2]
+    prev = next(((p - f) for _, p, f in reversed(rows[:-1]) if f is not None), None)
+    above = spot >= fl
+    if prev is not None and (prev < 0) != (spot - fl < 0):
+        word = "상향 돌파" if above else "하향 이탈"
+    else:
+        word = "위" if above else "아래"
+    c.box(556, 742, 514, 321)
+    c.text(576, 777, f"S&P 500, 감마 플립 {word}", 21, INK, "bold")
+    c.fig.text(fx(576), fy(815), "●", fontsize=9, color=BLUE, va="center")
+    c.text(592, 815, "S&P 500", 13, SUB)
+    c.fig.text(fx(680), fy(815), "●", fontsize=9, color=RED, va="center")
+    c.text(696, 815, f"감마 플립  {fl:,.2f}", 13, SUB)
+    ax = c.axes(610, 845, 420, 120)
+    _line(ax, [_md(d) for d, _, _ in rows], [p for _, p, _ in rows], BLUE, labels=True)
+    pts = [(i, f) for i, (_, _, f) in enumerate(rows) if f is not None]
+    ax.plot([i for i, _ in pts], [f for _, f in pts], color=RED, lw=2, marker="o", ms=5)
+    ax.grid(axis="y", color=GRID)
+    _gap_line(c, prev, spot - fl)
+    c.text(576, 1043, "감마 플립은 Cboe 옵션 미결제약정 기반 추정치", 14, SUB)

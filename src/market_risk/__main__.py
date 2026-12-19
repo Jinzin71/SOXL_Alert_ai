@@ -44,6 +44,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("send")
     s.add_argument("--out", required=True)
     s.add_argument("--caption", default="")
+    sub.add_parser("gamma")
     m = sub.add_parser("message")
     m.add_argument("text")
     a = ap.parse_args(argv)
@@ -76,6 +77,11 @@ def main(argv=None) -> int:
         hist_path = Path(a.history)
         hist = hist_mod.load(hist_path)
         hist_mod.record(hist, dt.date.fromisoformat(snap["report_date"]), level, narr["day_note"])
+        g = snap.get("gamma") or {}
+        if g.get("flip"):
+            hist.setdefault("gamma", {})[snap["session"]] = g["flip"]
+        # S&P 500 closes of the panel's sessions with the flip recorded for each (None if none)
+        snap["gamma_series"] = [(d, p, hist.get("gamma", {}).get(d)) for d, p, _ in snap["spx_ma"]]
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
         render.daily(snap, narr, out / "daily.png")
@@ -87,6 +93,23 @@ def main(argv=None) -> int:
         telegram.send_photo(out / "daily.png", a.caption)
         telegram.send_photo(out / "history.png")
         print("sent")
+    elif a.cmd == "gamma":
+        from market_risk import fetch, gamma
+
+        chain = gamma.parse_chain(fetch.http_get(gamma.CHAIN, timeout=120))
+        today = dt.datetime.now(collect.KST).date()
+        f = gamma.flip(chain, today)
+        print(
+            json.dumps(
+                {
+                    "spot": chain["spot"],
+                    "asof": chain["asof"],
+                    "flip": f,
+                    "contracts": len(chain["options"]),
+                },
+                ensure_ascii=False,
+            )
+        )
     elif a.cmd == "message":
         telegram.send_message(a.text)
         print("sent")

@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 
 from market_risk import collect, fetch, history, judge
 
@@ -131,3 +132,31 @@ def test_fred_api_first_when_key_set():
 
     out = fetch.fred_series("SP500", get=get, env={"FRED_API_KEY": "k"})
     assert out == [(dt.date(2026, 12, 17), 7196.6)]
+
+
+def test_gamma_flip_between_put_and_call_walls():
+    from market_risk import gamma
+
+    today = dt.date(2026, 12, 18)
+    exp = dt.date(2027, 1, 15)
+    chain = {
+        "spot": 7300.0,
+        "asof": "",
+        "options": [(exp, False, 7000.0, 50000, 0.2), (exp, True, 7500.0, 50000, 0.15)],
+    }
+    f = gamma.flip(chain, today)
+    assert f is not None and 7000 < f < 7500
+    payload = json.dumps(
+        {
+            "timestamp": "t",
+            "data": {
+                "current_price": 7300,
+                "options": [
+                    {"option": "SPXW270115C07500000", "open_interest": 5, "iv": 0.15},
+                    {"option": "SPX270115P07000000", "open_interest": 0, "iv": 0.2},
+                ],
+            },
+        }
+    ).encode()
+    p = gamma.parse_chain(payload)
+    assert p["options"] == [(exp, True, 7500.0, 5.0, 0.15)]

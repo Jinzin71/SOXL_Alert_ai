@@ -13,7 +13,11 @@ def load(path: Path) -> dict:
     """The state file, or the seed (the user's earlier report image) on the first run."""
     src = path if path.exists() else SEED
     data = json.loads(src.read_text(encoding="utf-8"))
-    return {"days": dict(data.get("days", {})), "notes": dict(data.get("notes", {}))}
+    return {
+        "days": dict(data.get("days", {})),
+        "notes": dict(data.get("notes", {})),
+        "gamma": dict(data.get("gamma", {})),
+    }
 
 
 def record(hist: dict, day: dt.date, level: str, note: str) -> dict:
@@ -26,8 +30,10 @@ def save(path: Path, hist: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     days = dict(sorted(hist["days"].items()))
     notes = dict(sorted(hist["notes"].items()))
+    gam = dict(sorted(hist.get("gamma", {}).items()))
     path.write_text(
-        json.dumps({"days": days, "notes": notes}, ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps({"days": days, "notes": notes, "gamma": gam}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
     )
 
 
