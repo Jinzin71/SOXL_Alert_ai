@@ -104,3 +104,27 @@ def test_parse_vx_page():
     page = fetch.parse_vx_page(html)
     assert page[dt.date(2026, 12, 18)][-1] == ("VX/G7", dt.date(2027, 2, 17), 20.4094)
     assert page[dt.date(2026, 12, 17)][0][2] == 20.7277
+
+
+def test_retry_waits_then_succeeds():
+    import urllib.error
+
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(url, 403, "Forbidden", None, None)
+        return b"ok"
+
+    assert fetch._retry("https://x/y", get, sleep=lambda s: None) == b"ok"
+    assert len(calls) == 3
+
+
+def test_fred_api_first_when_key_set():
+    def get(url):
+        assert "api.stlouisfed.org" in url
+        return b'{"observations":[{"date":"2026-12-17","value":"7196.6"},{"date":"x","value":"."}]}'
+
+    out = fetch.fred_series("SP500", get=get, env={"FRED_API_KEY": "k"})
+    assert out == [(dt.date(2026, 12, 17), 7196.6)]

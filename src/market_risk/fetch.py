@@ -12,6 +12,8 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import io
+import json
+import os
 import re
 import time
 import urllib.error
@@ -46,16 +48,20 @@ def http_get(url: str, timeout: float = TIMEOUT_S) -> bytes:
         return r.read()
 
 
-def _retry(url: str, get=http_get, tries: int = 3, sleep=time.sleep) -> bytes:
+RETRY_WAITS_S = (5, 15, 30, 60, 90)  # FRED answered 403 intermittently (2026-12-19)
+
+
+def _retry(url: str, get=http_get, waits=RETRY_WAITS_S, sleep=time.sleep) -> bytes:
     last: Exception | None = None
-    for i in range(tries):
+    for i in range(len(waits) + 1):
         try:
             return get(url)
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = e
-            if i + 1 < tries:
-                sleep(5 * (i + 1))
-    raise RuntimeError(f"GET failed: {url.split('?')[0]}: {type(last).__name__}")
+            if i < len(waits):
+                sleep(waits[i])
+    code = getattr(last, "code", None)
+    raise RuntimeError(f"GET failed: {url.split('?')[0]}: {type(last).__name__} {code or ''}")
 
 
 # --- FRED ------------------------------------------------------------------------------------
@@ -75,8 +81,32 @@ def parse_fred(payload: bytes) -> dict[str, list[tuple[dt.date, float]]]:
     return out
 
 
-def fred_series(sid: str, start: dt.date | None = None, get=http_get):
-    raw = parse_fred(_retry(FRED.format(ids=sid), get)).get(sid, [])
+FRED_API = (
+    "https://api.stlouisfed.org/fred/series/observations?series_id={sid}&file_type=json"
+    "&api_key={key}"
+)
+
+
+def parse_fred_api(payload: bytes) -> list[tuple[dt.date, float]]:
+    obs = json.loads(payload).get("observations", [])
+    return [
+        (dt.date.fromisoformat(o["date"]), float(o["value"]))
+        for o in obs
+        if o.get("value") not in (None, "", ".")
+    ]
+
+
+def fred_series(sid: str, start: dt.date | None = None, get=http_get, env=None):
+    """FRED graph CSV; with FRED_API_KEY set, the official API is tried first."""
+    key = (env if env is not None else os.environ).get("FRED_API_KEY", "")
+    raw = None
+    if key:
+        try:
+            raw = parse_fred_api(_retry(FRED_API.format(sid=sid, key=key), get, waits=(5, 15)))
+        except RuntimeError:
+            raw = None
+    if raw is None:
+        raw = parse_fred(_retry(FRED.format(ids=sid), get)).get(sid, [])
     return [(d, v) for d, v in raw if start is None or d >= start]
 
 
