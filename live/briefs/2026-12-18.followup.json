@@ -1,0 +1,362 @@
+{
+ "date": "2026-12-18",
+ "commentary": {
+  "format": "v13",
+  "valid": true,
+  "code": null,
+  "rounds": [
+   {
+    "round": "A",
+    "keys": [
+     "technical",
+     "quant",
+     "regime"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "3d69852206b1423a912d39071ec020566bf9ec16489242fb2fe00bae79494bde",
+    "reply": "{\"stage\": \"정상\", \"opinions\": {\"기술\": \"종가가 E밴드 상단 위에 있습니다. '가격이 그대로면 3일 뒤 상승 전환'입니다.\", \"퀀트\": \"경보 단계는 정상입니다. 다음 거래일 변동성 빈도 상태입니다.\", \"국면\": \"고변동 · 하락 추세 국면입니다. SOXX가 200일선 아래에 있습니다.\"}}",
+    "usage": {
+     "prompt_tokens": 2176,
+     "output_tokens": 93,
+     "thinking_tokens": null,
+     "total_tokens": 2269,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 376.09,
+    "parsed": {
+     "stage": "정상",
+     "opinions": {
+      "기술": "종가가 E밴드 상단 위에 있습니다. '가격이 그대로면 3일 뒤 상승 전환'입니다.",
+      "퀀트": "경보 단계는 정상입니다. 다음 거래일 변동성 빈도 상태입니다.",
+      "국면": "고변동 · 하락 추세 국면입니다. SOXX가 200일선 아래에 있습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "B",
+    "keys": [
+     "band",
+     "oscillator",
+     "ma60"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "3e331e5c903fea7d010495fdab0da864a03e14628ed2b70ddc3c7f881437f9d7",
+    "reply": "{\n  \"stage\": \"정상\",\n  \"opinions\": {\n    \"밴드\": \"볼린저 %B는 0.86이며, 밴드폭 1년 순위는 56%입니다. 볼린저 상단 대비 아래에 있습니다.\",\n    \"오실레이터\": \"RSI는 54.65로 Signal인 48.85 위에 있습니다. 스토캐스틱 %K는 54.77, %D는 38.98입니다.\",\n    \"60일선\": \"중기 추세선 5일 기울기는 하락이며, 중기 추세선과의 거리는 -42%입니다.\"\n  }\n}",
+    "usage": {
+     "prompt_tokens": 2197,
+     "output_tokens": 161,
+     "thinking_tokens": null,
+     "total_tokens": 2358,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 4.22,
+    "parsed": {
+     "stage": "정상",
+     "opinions": {
+      "밴드": "볼린저 %B는 0.86이며, 밴드폭 1년 순위는 56%입니다. 볼린저 상단 대비 아래에 있습니다.",
+      "오실레이터": "RSI는 54.65로 Signal인 48.85 위에 있습니다. 스토캐스틱 %K는 54.77, %D는 38.98입니다.",
+      "60일선": "중기 추세선 5일 기울기는 하락이며, 중기 추세선과의 거리는 -42%입니다."
+     }
+    },
+    "item_errors": {
+     "oscillator": [
+      "too many numbers: 4 input values (limit 2; say what they mean)"
+     ]
+    },
+    "errors": [
+     "oscillator: too many numbers: 4 input values (limit 2; say what they mean)"
+    ]
+   },
+   {
+    "round": "B",
+    "keys": [
+     "oscillator"
+    ],
+    "attempt": 2,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "e7a322741c15179e9efc779d7fdd2f408ea6cbb533ec2edbee73fc718a3a7f26",
+    "reply": "{\"stage\": \"정상\", \"opinions\": {\"오실레이터\": \"RSI와 Signal이 있는 상태이며, 스토캐스틱 %K가 %D를 상향 교차했습니다.\"}}",
+    "usage": {
+     "prompt_tokens": 2090,
+     "output_tokens": 45,
+     "thinking_tokens": null,
+     "total_tokens": 2135,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 3.86,
+    "parsed": {
+     "stage": "정상",
+     "opinions": {
+      "오실레이터": "RSI와 Signal이 있는 상태이며, 스토캐스틱 %K가 %D를 상향 교차했습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "cross",
+    "keys": [
+     "cross_a",
+     "cross_b"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "83150d4b797feef5651c7ddc61125df08f91a0aa39cbd379b564ab58e1539071",
+    "reply": "{\"stage\": \"정상\", \"a_to_b\": {\"target\": \"밴드\", \"opinion\": \"볼린저 %B가 높은 상태여서 이 상단 인접 해석을 반등 신호로 보기 어렵습니다.\"}, \"b_to_a\": {\"target\": \"기술\", \"opinion\": \"종가가 E밴드 상단 위에 있어 이 상승 해석은 신뢰도가 낮을 수 있습니다.\"}}",
+    "usage": {
+     "prompt_tokens": 2373,
+     "output_tokens": 90,
+     "thinking_tokens": null,
+     "total_tokens": 2463,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 3.9,
+    "parsed": {
+     "stage": "정상",
+     "a_to_b": {
+      "target": "밴드",
+      "opinion": "볼린저 %B가 높은 상태여서 이 상단 인접 해석을 반등 신호로 보기 어렵습니다."
+     },
+     "b_to_a": {
+      "target": "기술",
+      "opinion": "종가가 E밴드 상단 위에 있어 이 상승 해석은 신뢰도가 낮을 수 있습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "answer",
+    "keys": [
+     "answer_a",
+     "answer_b"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "f9cd90608b65e4abb6fc2016d5108864a43b587445c48e1966cf0653d46df422",
+    "reply": "{\"stage\": \"정상\", \"answers\": {\"밴드\": \"볼린저 %B가 0.86이고 RSI가 54.65여서 과매수 해석을 반등 신호로 보기 어렵습니다.\", \"기술\": \"종가가 E밴드 상단 위에 있고 볼린저 하단이 25.7달러여서 이 상승 신호는 신뢰도가 낮을 수 있습니다.\"}}",
+    "usage": {
+     "prompt_tokens": 2456,
+     "output_tokens": 93,
+     "thinking_tokens": null,
+     "total_tokens": 2549,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 4.08,
+    "parsed": {
+     "stage": "정상",
+     "answers": {
+      "밴드": "볼린저 %B가 0.86이고 RSI가 54.65여서 과매수 해석을 반등 신호로 보기 어렵습니다.",
+      "기술": "종가가 E밴드 상단 위에 있고 볼린저 하단이 25.7달러여서 이 상승 신호는 신뢰도가 낮을 수 있습니다."
+     }
+    },
+    "item_errors": {},
+    "errors": []
+   },
+   {
+    "round": "conclusion",
+    "keys": [
+     "conclusion"
+    ],
+    "attempt": 1,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "8fcd826854cc8a494c2d3ba43f0738791dbb884253a87c0a04270de22cad0524",
+    "reply": "{\"stage\": \"정상\", \"agree\": \"종가가 E밴드 상단 위에 있고 스윙 판정 '0/3 충족' 상태입니다.\", \"disagree\": \"볼린저 %B가 0.86이고 RSI가 54.65여서 과매수 해석을 반등 신호로 보기 어렵습니다.\", \"watch\": \"20일선은 하락 중이며 '가격이 그대로면 3일 뒤 상승 전환'입니다.\"}",
+    "usage": {
+     "prompt_tokens": 2472,
+     "output_tokens": 103,
+     "thinking_tokens": null,
+     "total_tokens": 2575,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 3.92,
+    "parsed": {
+     "stage": "정상",
+     "agree": "종가가 E밴드 상단 위에 있고 스윙 판정 '0/3 충족' 상태입니다.",
+     "disagree": "볼린저 %B가 0.86이고 RSI가 54.65여서 과매수 해석을 반등 신호로 보기 어렵습니다.",
+     "watch": "20일선은 하락 중이며 '가격이 그대로면 3일 뒤 상승 전환'입니다."
+    },
+    "item_errors": {
+     "conclusion": [
+      "관전 포인트: 20-day line phrase quoted outside the technical opinion (addendum 2)",
+      "관전 포인트: summary without a conditional watch point (e.g. '…를 되찾는지')"
+     ]
+    },
+    "errors": [
+     "conclusion: 관전 포인트: 20-day line phrase quoted outside the technical opinion (addendum 2)",
+     "conclusion: 관전 포인트: summary without a conditional watch point (e.g. '…를 되찾는지')"
+    ]
+   },
+   {
+    "round": "conclusion",
+    "keys": [
+     "conclusion"
+    ],
+    "attempt": 2,
+    "truncation_retry": 0,
+    "max_output_tokens": 2048,
+    "prompt_version": "live-v13",
+    "prompt_sha256": "f92ce48fea68c38c9e686db5a7e8cf79041216308b7d8533bc2a20de966693ea",
+    "reply": "{\"stage\": \"정상\", \"agree\": \"두 그룹은 종가가 E밴드 상단 위에 있다는 점에 동의합니다.\", \"disagree\": \"스윙 판정 0/3 충족 상태에서 과매수 해석을 반등 신호로 보기 어렵습니다.\", \"watch\": \"20일선은 하락 중이며 '가격이 그대로면 3일 뒤 상승 전환'을 살핍니다.\"}",
+    "usage": {
+     "prompt_tokens": 2549,
+     "output_tokens": 91,
+     "thinking_tokens": null,
+     "total_tokens": 2640,
+     "finish_reason": "STOP",
+     "thought_parts_dropped": 0,
+     "model": "gemini-3.5-flash-lite",
+     "max_output_tokens": 2048
+    },
+    "seconds": 4.08,
+    "parsed": {
+     "stage": "정상",
+     "agree": "두 그룹은 종가가 E밴드 상단 위에 있다는 점에 동의합니다.",
+     "disagree": "스윙 판정 0/3 충족 상태에서 과매수 해석을 반등 신호로 보기 어렵습니다.",
+     "watch": "20일선은 하락 중이며 '가격이 그대로면 3일 뒤 상승 전환'을 살핍니다."
+    },
+    "item_errors": {
+     "conclusion": [
+      "관전 포인트: 20-day line phrase quoted outside the technical opinion (addendum 2)",
+      "관전 포인트: summary without a conditional watch point (e.g. '…를 되찾는지')"
+     ]
+    },
+    "errors": [
+     "conclusion: 관전 포인트: 20-day line phrase quoted outside the technical opinion (addendum 2)",
+     "conclusion: 관전 포인트: summary without a conditional watch point (e.g. '…를 되찾는지')"
+    ]
+   }
+  ],
+  "opinions": {
+   "technical": "종가가 E밴드 상단 위에 있습니다. '가격이 그대로면 3일 뒤 상승 전환'입니다.",
+   "quant": "경보 단계는 정상입니다. 다음 거래일 변동성 빈도 상태입니다.",
+   "regime": "고변동 · 하락 추세 국면입니다. SOXX가 200일선 아래에 있습니다.",
+   "band": "볼린저 %B는 0.86이며, 밴드폭 1년 순위는 56%입니다. 볼린저 상단 대비 아래에 있습니다.",
+   "ma60": "중기 추세선 5일 기울기는 하락이며, 중기 추세선과의 거리는 -42%입니다.",
+   "oscillator": "RSI와 Signal이 있는 상태이며, 스토캐스틱 %K가 %D를 상향 교차했습니다."
+  },
+  "critiques": {
+   "cross_a": {
+    "target": "band",
+    "text": "볼린저 %B가 높은 상태여서 이 상단 인접 해석을 반등 신호로 보기 어렵습니다."
+   },
+   "cross_b": {
+    "target": "technical",
+    "text": "종가가 E밴드 상단 위에 있어 이 상승 해석은 신뢰도가 낮을 수 있습니다."
+   }
+  },
+  "answers": {
+   "answer_a": "볼린저 %B가 0.86이고 RSI가 54.65여서 과매수 해석을 반등 신호로 보기 어렵습니다.",
+   "answer_b": "종가가 E밴드 상단 위에 있고 볼린저 하단이 25.7달러여서 이 상승 신호는 신뢰도가 낮을 수 있습니다."
+  },
+  "conclusion": null,
+  "summary": null,
+  "swing_verdict": "0/3 충족",
+  "excluded": {
+   "conclusion": {
+    "code": "rejected",
+    "reason": "str: 관전 포인트: 20-day line phrase quoted outside the technical opinion (addendum 2); 관전 포인트: summary without a conditional watch point (e.g. '…를 되찾는지')"
+   }
+  },
+  "role_valid": {
+   "technical": true,
+   "quant": true,
+   "regime": true,
+   "band": true,
+   "oscillator": true,
+   "ma60": true,
+   "cross_a": true,
+   "cross_b": true,
+   "answer_a": true,
+   "answer_b": true,
+   "conclusion": false
+  },
+  "partial": true,
+  "chars": 456,
+  "reason": null,
+  "calls": 7,
+  "truncated_calls": 0,
+  "gemini": {
+   "requests": 11,
+   "rate_limited": 0,
+   "busy": 1,
+   "timeouts": 3,
+   "primary_model": "gemini-3.6-flash",
+   "fallback_model": "gemini-3.5-flash-lite",
+   "fallback_used": {
+    "from": "gemini-3.6-flash",
+    "to": "gemini-3.5-flash-lite",
+    "at_request": 5,
+    "reason": "timeout: one call used all 3 waits",
+    "busy_waited_s": 105.0
+   },
+   "waited_s": 105.0,
+   "min_interval_s": 4.0,
+   "request_cap": 12,
+   "errors": [
+    {
+     "timeout_s": 90,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "timeout_s": 90,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "http_status": 503,
+     "code": 503,
+     "status": "UNAVAILABLE",
+     "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "quota": [],
+     "retry_delay": null,
+     "retry_delay_s": null,
+     "body_json": true,
+     "model": "gemini-3.6-flash"
+    },
+    {
+     "timeout_s": 90,
+     "model": "gemini-3.6-flash"
+    }
+   ],
+   "error_docs": "https://aistudio.google.com/docs/api-errors, https://aistudio.google.com/docs/rate-limits, https://aistudio.google.com/docs/troubleshooting, https://google.aip.dev/193 (read 2026-11-11)"
+  },
+  "answer_critique_similarity": {
+   "answer_a": 0.327,
+   "answer_b": 0.396
+  }
+ }
+}
