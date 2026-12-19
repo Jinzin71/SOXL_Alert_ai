@@ -66,7 +66,8 @@ def test_build_end_to_end_offline():
     days = [d for d in days if d.weekday() < 5]
 
     def fred_csv(sid, base):
-        rows = [f"{d.isoformat()},{base + i * 0.01:.2f}" for i, d in enumerate(days)]
+        ds = days[:-1] if sid == "SP500" else days  # FRED posts the S&P 500 a day later
+        rows = [f"{d.isoformat()},{base + i * 0.01:.2f}" for i, d in enumerate(ds)]
         return ("observation_date," + sid + "\n" + "\n".join(rows) + "\n").encode()
 
     def get(url):
@@ -91,6 +92,8 @@ def test_build_end_to_end_offline():
     assert snap["vx2_symbol"] == "VX/G7" and len(snap["vix"]) == 3
     assert snap["judgment"]["level"] in judge.LEVELS
     assert snap["quotes"]["ust10"]["date"] == days[-1].isoformat()
+    assert snap["session"] == days[-1].isoformat()
+    assert snap["quotes"]["spx"]["date"] == days[-2].isoformat()
 
 
 def test_parse_vx_page():

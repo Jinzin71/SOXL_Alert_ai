@@ -26,6 +26,11 @@ FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={ids}"
 CBOE_VX = "https://www-api.cboe.com/us/futures/market_statistics/settlement/csv?dt={day}"
 
 CBOE_VIX = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+# Cboe's daily index history files (same-day closes); the SPX file is tried, FRED is the fallback.
+CBOE_HISTORY = {
+    "vix": CBOE_VIX,
+    "spx": "https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv",
+}
 QUOTES = {
     "nasdaq": "NASDAQCOM",
     "spx": "SP500",
@@ -115,22 +120,32 @@ def parse_cboe_vix(payload: bytes) -> list[tuple[dt.date, float]]:
     for row in csv.DictReader(io.StringIO(payload.decode("utf-8-sig"))):
         try:
             m, d, y = (int(x) for x in row["DATE"].split("/"))
-            out.append((dt.date(y, m, d), float(row["CLOSE"])))
+            close = row.get("CLOSE") or list(row.values())[-1]
+            out.append((dt.date(y, m, d), float(close)))
         except (KeyError, ValueError):
             continue
     return sorted(out)
 
 
 def series(key: str, start: dt.date, get=http_get) -> tuple[list[tuple[dt.date, float]], str]:
-    """Daily closes for one input: FRED, except VIX which tries Cboe first."""
-    if key == "vix":
+    """Daily closes for one input: Cboe history first where listed, else FRED."""
+    cboe: list[tuple[dt.date, float]] = []
+    if key in CBOE_HISTORY:
         try:
-            s = [x for x in parse_cboe_vix(_retry(CBOE_VIX, get)) if x[0] >= start]
-            if s:
-                return s, "Cboe"
-        except Exception:  # noqa: BLE001 (fall back to FRED VIXCLS)
-            pass
-    return fred_series(QUOTES[key], start, get), "FRED"
+            raw = _retry(CBOE_HISTORY[key], get, waits=(5, 15))
+            cboe = [x for x in parse_cboe_vix(raw) if x[0] >= start]
+        except Exception:  # noqa: BLE001 (fall back to FRED)
+            cboe = []
+    try:
+        fred = fred_series(QUOTES[key], start, get)
+    except RuntimeError:
+        if cboe:
+            return cboe, "Cboe"
+        raise
+    # the fresher of the two (a stale Cboe file must not win)
+    if cboe and (not fred or cboe[-1][0] >= fred[-1][0]):
+        return cboe, "Cboe"
+    return fred, "FRED"
 
 
 def fred_oas(start: dt.date, get=http_get) -> dict[str, list[tuple[dt.date, float]]]:

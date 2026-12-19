@@ -67,7 +67,9 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
     for k in fetch.QUOTES:
         series[k], sources[k] = fetch.series(k, start, get=get)
     spx = series["spx"]
-    session = spx[-1][0]
+    # FRED posts the S&P 500 about a day after Nasdaq and VIX: the session is the latest close
+    # among them, and a card whose own date is older says so.
+    session = max(series["nasdaq"][-1][0], series["vix"][-1][0], spx[-1][0])
 
     def chg(k):
         s = series[k]
@@ -90,7 +92,7 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
     oas = {k: [(d.isoformat(), v) for d, v in s[-6:]] for k, s in oas_all.items()}
     hy = oas_all["hy"]
 
-    sessions = [d for d, _ in spx[-VX_SESSIONS:]]
+    sessions = [d for d, _ in series["vix"] if d <= session][-VX_SESSIONS:]
     curves = {}
     for d in sessions:
         try:

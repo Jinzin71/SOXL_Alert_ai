@@ -260,7 +260,7 @@ def daily(snap: dict, narr: dict, path) -> None:
 
     c.footer(
         [
-            "자료  Yahoo Finance · Cboe VX · FRED ICE BofA OAS · "
+            "자료  FRED (지수·유가·금리, ICE BofA OAS) · Cboe VIX/VX · "
             + narr.get("news_sources", "")
             + "   /   1bp = 0.01%p"
         ]
