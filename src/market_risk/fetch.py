@@ -20,7 +20,7 @@ USER_AGENT = "market-risk-check/1.0 (personal daily report; GitHub Actions)"
 TIMEOUT_S = 30
 
 YAHOO = "https://query{host}.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d"
-FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={ids}&cosd={start}"
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={ids}"
 CBOE_VX = "https://www-api.cboe.com/us/futures/market_statistics/settlement/csv?dt={day}"
 
 TICKERS = {
@@ -104,9 +104,13 @@ def parse_fred(payload: bytes) -> dict[str, list[tuple[dt.date, float]]]:
 
 
 def fred_oas(start: dt.date, get=http_get) -> dict[str, list[tuple[dt.date, float]]]:
-    url = FRED.format(ids=",".join(OAS.values()), start=start.isoformat())
-    raw = parse_fred(_retry(url, get))
-    return {k: raw.get(sid, []) for k, sid in OAS.items()}
+    # One series per request and no cosd: the multi-series / date-filtered form answered 403
+    # from the cloud runner (2026-12-19 test run); the plain single-series CSV answered 200.
+    out = {}
+    for k, sid in OAS.items():
+        raw = parse_fred(_retry(FRED.format(ids=sid), get))
+        out[k] = [(d, v) for d, v in raw.get(sid, []) if d >= start]
+    return out
 
 
 # --- Cboe VX ---------------------------------------------------------------------------------
