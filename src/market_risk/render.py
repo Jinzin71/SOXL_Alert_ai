@@ -14,6 +14,7 @@ from matplotlib.patches import FancyBboxPatch  # noqa: E402
 from market_risk import history as hist_mod  # noqa: E402
 
 W, H = 1100, 1300
+DAILY_H = 1480
 NAVY = "#14263f"
 BG = "#eef2f6"
 INK = "#1d2939"
@@ -46,21 +47,26 @@ def fx(x: float) -> float:
     return x / W
 
 
+_CUR_H = [H]
+
+
 def fy(y: float) -> float:
-    return 1 - y / H
+    return 1 - y / _CUR_H[0]
 
 
 class Canvas:
-    def __init__(self):
+    def __init__(self, height: int = H):
         _font()
-        self.fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
+        _CUR_H[0] = height
+        self.h = height
+        self.fig = plt.figure(figsize=(W / 100, height / 100), dpi=100)
         self.fig.patch.set_facecolor(BG)
 
     def box(self, x, y, w, h, fc="white", r=14, ec="none"):
         p = FancyBboxPatch(
             (fx(x), fy(y + h)),
             fx(w),
-            h / H,
+            h / self.h,
             boxstyle=f"round,pad=0,rounding_size={r / W}",
             transform=self.fig.transFigure,
             fc=fc,
@@ -78,7 +84,7 @@ class Canvas:
         )
 
     def axes(self, x, y, w, h):
-        ax = self.fig.add_axes((fx(x), fy(y + h), fx(w), h / H))
+        ax = self.fig.add_axes((fx(x), fy(y + h), fx(w), h / self.h))
         ax.set_facecolor("none")
         for s in ax.spines.values():
             s.set_visible(False)
@@ -131,7 +137,7 @@ def _line(ax, xs, ys, color, labels=None):
 
 
 def daily(snap: dict, narr: dict, path) -> None:
-    c = Canvas()
+    c = Canvas(DAILY_H)
     lv = snap["judgment"]["level"]
     c.header(
         "미국 금융시장 위험 점검",
@@ -235,17 +241,26 @@ def daily(snap: dict, narr: dict, path) -> None:
         _ma_panel(c, snap)
 
     # event scenario
-    c.box(28, 1080, 1042, 128)
-    c.text(48, 1110, narr["scenario_title"], 20, INK, "bold")
-    c.text(48, 1149, narr["scenario_line1"], 15, INK)
-    c.text(48, 1182, narr["scenario_line2"], 15, SUB)
+    # overnight news (what moved the market), then the next-event scenario
+    c.box(28, 1080, 1042, 158)
+    c.text(48, 1110, "간밤 시장을 움직인 뉴스", 20, INK, "bold")
+    c.text(48, 1150, "•  " + narr["news_1"], 15, INK)
+    c.text(48, 1186, "•  " + narr["news_2"], 15, INK)
+    if narr.get("news_3"):
+        c.text(48, 1219, "•  " + narr["news_3"], 15, INK)
+
+    c.box(28, 1255, 1042, 128)
+    c.text(48, 1285, narr["scenario_title"], 20, INK, "bold")
+    c.text(48, 1324, narr["scenario_line1"], 15, INK)
+    c.text(48, 1357, narr["scenario_line2"], 15, SUB)
 
     c.footer(
         [
             "자료  FRED (지수·유가·금리, ICE BofA OAS) · Cboe VIX/VX · "
             + narr.get("news_sources", "")
             + "   /   1bp = 0.01%p"
-        ]
+        ],
+        y=1420,
     )
     c.save(path)
 

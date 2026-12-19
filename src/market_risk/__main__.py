@@ -18,6 +18,8 @@ NARRATIVE_KEYS = (
     "headline",
     "subline",
     "credit_note",
+    "news_1",
+    "news_2",
     "scenario_title",
     "scenario_line1",
     "scenario_line2",
@@ -25,6 +27,22 @@ NARRATIVE_KEYS = (
     "history_note",
     "day_note",
 )
+# Printed after `collect` (and with a missing-key error) so the scheduled run writes a
+# news-driven narrative even though its stored prompt predates these keys.
+NARRATIVE_GUIDE = """
+=== narrative.json guide (news-driven; all text Korean, casual tone) ===
+Search AP and Reuters (and other major outlets if needed) for what moved US markets in the last
+session and what is scheduled in the next 1-3 days. Use only facts you found; no invented numbers.
+- headline: the day's risk picture tied to its news driver (e.g. "신용시장도 반등에 동참").
+- subline: one concrete fact from snapshot numbers that backs the headline.
+- news_1, news_2 (required), news_3 (optional): what moved the market overnight, one line each,
+  concrete (who said what / which data / which stocks or sectors, with numbers from the article),
+  ending with the outlet in parentheses, e.g. "... (Reuters)". About 55 Korean characters max.
+- scenario_title: "<date> <specific scheduled event>에서 <specific outcome>이 나온다면".
+- scenario_line1: which sectors / named stocks (Korean and US) benefit or suffer and why.
+- scenario_line2: event time in KST, and what would weaken the scenario.
+- credit_note, history_note, day_note, news_sources: as before.
+"""
 
 
 def _json(p) -> dict:
@@ -66,11 +84,13 @@ def main(argv=None) -> int:
                 indent=1,
             )
         )
+        print(NARRATIVE_GUIDE)
     elif a.cmd == "render":
         snap, narr = _json(a.snapshot), _json(a.narrative)
         missing = [k for k in NARRATIVE_KEYS if k not in narr]
         if missing:
             print(f"narrative missing keys: {missing}", file=sys.stderr)
+            print(NARRATIVE_GUIDE, file=sys.stderr)
             return 2
         level = narr.get("level") or snap["judgment"]["level"]
         snap["judgment"]["level"] = level
