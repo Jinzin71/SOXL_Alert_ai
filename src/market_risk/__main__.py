@@ -69,6 +69,7 @@ def main(argv=None) -> int:
     cs.add_argument("--files", nargs="+", required=True, help="globs of saved snapshot responses")
     cs.add_argument("--snapshot", required=True, help="snapshot.json from collect (updated)")
     cs.add_argument("--spot", type=float, help="SPX level (default: snapshot S&P 500 close)")
+    sub.add_parser("should-send")
     m = sub.add_parser("message")
     m.add_argument("text")
     a = ap.parse_args(argv)
@@ -169,6 +170,15 @@ def main(argv=None) -> int:
                 ensure_ascii=False,
             )
         )
+    elif a.cmd == "should-send":
+        from market_risk import uscal
+
+        d = uscal.us_session_for_report(dt.datetime.now(dt.UTC))
+        if uscal.is_trading_day(d):
+            print(f"SEND: US session {d} was a trading day")
+            return 0
+        print(f"SKIP: US {d} was not a trading day (weekend or NYSE holiday); send nothing")
+        return 3
     elif a.cmd == "message":
         telegram.send_message(a.text)
         print("sent")

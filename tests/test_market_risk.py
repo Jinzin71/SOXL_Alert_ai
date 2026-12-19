@@ -213,3 +213,29 @@ def test_clearstreet_chain_from_theo_price():
     assert all(abs(o["iv"] - 0.18) < 0.002 for o in chain["options"])
     f = gamma.flip(gamma.load_chain_file(json.dumps(chain).encode()), dt.date(2026, 12, 19))
     assert f is not None and 7000 < f < 7600
+
+
+def test_nyse_holidays():
+    from market_risk import uscal
+
+    h = uscal.holidays(2026)
+    for d in (
+        "2026-01-01",
+        "2026-01-19",
+        "2026-02-16",
+        "2026-04-03",
+        "2026-05-25",
+        "2026-06-19",
+        "2026-07-03",
+        "2026-09-07",
+        "2026-11-26",
+        "2026-12-25",
+    ):
+        assert dt.date.fromisoformat(d) in h
+    assert dt.date(2027, 12, 31) not in uscal.holidays(2027)  # Jan 1 2028 is a Saturday
+    assert dt.date(2027, 3, 26) in uscal.holidays(2027)  # Good Friday 2027
+    assert uscal.is_trading_day(dt.date(2026, 12, 18))
+    assert not uscal.is_trading_day(dt.date(2026, 12, 19))
+    # Korean Saturday morning 2026-12-26 covers US Friday 12-25 (Christmas): skip
+    now = dt.datetime(2026, 12, 25, 22, 23, tzinfo=dt.UTC)
+    assert not uscal.is_trading_day(uscal.us_session_for_report(now))
