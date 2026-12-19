@@ -54,6 +54,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("collect")
     c.add_argument("--out", required=True)
+    c.add_argument("--chain", help="SPX option chain JSON from a connector (see gamma.py)")
     r = sub.add_parser("render")
     r.add_argument("--snapshot", required=True)
     r.add_argument("--narrative", required=True)
@@ -62,13 +63,14 @@ def main(argv=None) -> int:
     s = sub.add_parser("send")
     s.add_argument("--out", required=True)
     s.add_argument("--caption", default="")
-    sub.add_parser("gamma")
+    gp = sub.add_parser("gamma")
+    gp.add_argument("--chain", help="SPX option chain JSON from a connector (see gamma.py)")
     m = sub.add_parser("message")
     m.add_argument("text")
     a = ap.parse_args(argv)
 
     if a.cmd == "collect":
-        snap = collect.build()
+        snap = collect.build(chain_file=a.chain)
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
         print(
@@ -116,7 +118,10 @@ def main(argv=None) -> int:
     elif a.cmd == "gamma":
         from market_risk import fetch, gamma
 
-        chain = gamma.parse_chain(fetch.http_get(gamma.CHAIN, timeout=120))
+        if a.chain:
+            chain = gamma.load_chain_file(Path(a.chain).read_bytes())
+        else:
+            chain = gamma.parse_chain(fetch.http_get(gamma.CHAIN, timeout=120))
         today = dt.datetime.now(collect.KST).date()
         f = gamma.flip(chain, today)
         print(

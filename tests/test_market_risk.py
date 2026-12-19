@@ -160,3 +160,31 @@ def test_gamma_flip_between_put_and_call_walls():
     ).encode()
     p = gamma.parse_chain(payload)
     assert p["options"] == [(exp, True, 7500.0, 5.0, 0.15)]
+
+
+def test_chain_file_percent_iv():
+    from market_risk import gamma
+
+    raw = json.dumps(
+        {
+            "spot": 7300,
+            "options": [
+                {
+                    "expiry": "2027-01-15",
+                    "type": "put",
+                    "strike": 7000,
+                    "open_interest": 10,
+                    "iv": 20,
+                },
+                {
+                    "expiry": "2027-01-15",
+                    "type": "C",
+                    "strike": 7500,
+                    "open_interest": 0,
+                    "iv": 0.1,
+                },
+            ],
+        }
+    )
+    c = gamma.load_chain_file(raw.encode())
+    assert c["options"] == [(dt.date(2027, 1, 15), False, 7000.0, 10.0, 0.2)]

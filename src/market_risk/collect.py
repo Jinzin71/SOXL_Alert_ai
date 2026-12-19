@@ -59,7 +59,9 @@ def vol_stats(rows: list[tuple[str, float, float]]) -> dict:
     }
 
 
-def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
+def build(
+    now_utc: dt.datetime | None = None, get=fetch.http_get, chain_file: str | None = None
+) -> dict:
     now_utc = now_utc or dt.datetime.now(dt.UTC)
     report = now_utc.astimezone(KST).date()
     start = report - dt.timedelta(days=200)
@@ -114,7 +116,11 @@ def build(now_utc: dt.datetime | None = None, get=fetch.http_get) -> dict:
 
     gam = None
     try:
-        chain = gamma.parse_chain(fetch._retry(gamma.CHAIN, get, waits=(5, 15)))
+        if chain_file:
+            with open(chain_file, "rb") as fh:
+                chain = gamma.load_chain_file(fh.read())
+        else:
+            chain = gamma.parse_chain(fetch._retry(gamma.CHAIN, get, waits=(5, 15)))
         f = gamma.flip(chain, session)
         if f is not None:
             gam = {"flip": round(f, 2), "spot": chain["spot"], "asof": chain["asof"]}

@@ -80,3 +80,21 @@ def flip(chain: dict, today: dt.date) -> float | None:
             if best is None or abs(x - spot) < abs(best - spot):
                 best = x
     return best
+
+
+def load_chain_file(payload: bytes) -> dict:
+    """A chain prepared by the scheduled run from a connector (e.g. Clear Street):
+    {"spot": 7301.3, "asof": "...", "options": [{"expiry": "2027-01-15", "type": "C",
+    "strike": 7300, "open_interest": 1234, "iv": 0.15}, ...]}. iv as a fraction (0.15)."""
+    d = json.loads(payload)
+    out = []
+    for o in d.get("options", []):
+        oi, iv = float(o.get("open_interest") or 0), float(o.get("iv") or 0)
+        if iv > 3:  # given in percent
+            iv /= 100
+        if oi <= 0 or iv <= 0:
+            continue
+        exp = dt.date.fromisoformat(str(o["expiry"])[:10])
+        is_call = str(o["type"]).upper().startswith("C")
+        out.append((exp, is_call, float(o["strike"]), oi, iv))
+    return {"spot": float(d["spot"]), "asof": str(d.get("asof", "")), "options": out}
