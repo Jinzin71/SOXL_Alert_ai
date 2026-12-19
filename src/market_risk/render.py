@@ -257,6 +257,11 @@ def daily(snap: dict, narr: dict, path) -> None:
     c.footer(
         [
             "자료  FRED (지수·유가·금리, ICE BofA OAS) · Cboe VIX/VX · "
+            + (
+                f"{(snap.get('gamma') or {}).get('source') or 'Cboe'} 옵션 · "
+                if (snap.get("gamma") or {}).get("flip")
+                else ""
+            )
             + narr.get("news_sources", "")
             + "   /   1bp = 0.01%p"
         ],
@@ -415,4 +420,5 @@ def _gamma_panel(c, snap, g):
     ax.plot([i for i, _ in pts], [f for _, f in pts], color=RED, lw=2, marker="o", ms=5)
     ax.grid(axis="y", color=GRID)
     _gap_line(c, prev, spot - fl)
-    c.text(576, 1043, "감마 플립은 Cboe 옵션 미결제약정 기반 추정치", 14, SUB)
+    src = g.get("source") or "Cboe"
+    c.text(576, 1043, f"감마 플립은 {src} 옵션 미결제약정 기반 추정치", 14, SUB)

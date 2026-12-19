@@ -123,7 +123,12 @@ def build(
             chain = gamma.parse_chain(fetch._retry(gamma.CHAIN, get, waits=(5, 15)))
         f = gamma.flip(chain, session)
         if f is not None:
-            gam = {"flip": round(f, 2), "spot": chain["spot"], "asof": chain["asof"]}
+            gam = {
+                "flip": round(f, 2),
+                "spot": chain["spot"],
+                "asof": chain["asof"],
+                "source": "커넥터" if chain_file else "Cboe",
+            }
     except Exception as e:  # noqa: BLE001 (the report falls back to the 50-day panel)
         gam = {"error": f"{type(e).__name__}: {str(e)[:120]}"}
 
