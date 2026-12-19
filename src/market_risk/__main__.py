@@ -65,6 +65,10 @@ def main(argv=None) -> int:
     s.add_argument("--caption", default="")
     gp = sub.add_parser("gamma")
     gp.add_argument("--chain", help="SPX option chain JSON from a connector (see gamma.py)")
+    cs = sub.add_parser("gamma-clearstreet")
+    cs.add_argument("--files", nargs="+", required=True, help="globs of saved snapshot responses")
+    cs.add_argument("--snapshot", required=True, help="snapshot.json from collect (updated)")
+    cs.add_argument("--spot", type=float, help="SPX level (default: snapshot S&P 500 close)")
     m = sub.add_parser("message")
     m.add_argument("text")
     a = ap.parse_args(argv)
@@ -131,6 +135,36 @@ def main(argv=None) -> int:
                     "asof": chain["asof"],
                     "flip": f,
                     "contracts": len(chain["options"]),
+                },
+                ensure_ascii=False,
+            )
+        )
+    elif a.cmd == "gamma-clearstreet":
+        from market_risk import clearstreet, gamma
+
+        snap = _json(a.snapshot)
+        spot = a.spot or snap["quotes"]["spx"]["last"]
+        today = dt.date.fromisoformat(snap["report_date"])
+        rows = clearstreet.read_contracts(a.files)
+        chain_d = clearstreet.build_chain(rows, spot, today, asof=f"Clear Street {today}")
+        chain = gamma.load_chain_file(json.dumps(chain_d).encode())
+        f = gamma.flip(chain, today)
+        snap["gamma"] = (
+            {"flip": round(f, 2), "spot": spot, "asof": chain["asof"], "source": "Clear Street"}
+            if f is not None
+            else {"error": "no flip found", "contracts": len(chain["options"])}
+        )
+        Path(a.snapshot).write_text(json.dumps(snap, ensure_ascii=False, indent=1), "utf-8")
+        expiries = sorted({o["expiry"] for o in chain_d["options"]})
+        print(
+            json.dumps(
+                {
+                    "flip": snap["gamma"].get("flip"),
+                    "spot": spot,
+                    "contracts_read": len(rows),
+                    "contracts_used": len(chain["options"]),
+                    "dropped_strikes": chain_d["dropped_strikes"],
+                    "expiries": expiries,
                 },
                 ensure_ascii=False,
             )

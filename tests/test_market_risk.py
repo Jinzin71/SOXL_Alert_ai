@@ -188,3 +188,28 @@ def test_chain_file_percent_iv():
     )
     c = gamma.load_chain_file(raw.encode())
     assert c["options"] == [(dt.date(2027, 1, 15), False, 7000.0, 10.0, 0.2)]
+
+
+def test_clearstreet_chain_from_theo_price():
+    from market_risk import clearstreet, gamma
+
+    exp = "270115"
+    rows = {}
+    spot = 7300.0
+    t = (dt.date(2027, 1, 15) - dt.date(2026, 12, 19)).days / 365
+    for k, cp in ((7000, "P"), (7600, "C")):
+        fwd = spot * __import__("math").exp((clearstreet.RATE - clearstreet.DIV) * t)
+        theo = clearstreet._price(cp == "C", fwd, k, t, 0.18) * __import__("math").exp(
+            -clearstreet.RATE * t
+        )
+        sym = f"SPXW  {exp}{cp}{k * 1000:08d}"
+        rows[sym] = {
+            "symbol": sym,
+            "open_interest": 5000,
+            "greeks": {"iv": "0", "theo_price": str(theo)},
+        }
+    chain = clearstreet.build_chain(rows, spot, dt.date(2026, 12, 19))
+    assert len(chain["options"]) == 2
+    assert all(abs(o["iv"] - 0.18) < 0.002 for o in chain["options"])
+    f = gamma.flip(gamma.load_chain_file(json.dumps(chain).encode()), dt.date(2026, 12, 19))
+    assert f is not None and 7000 < f < 7600
